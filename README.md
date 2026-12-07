@@ -2,8 +2,6 @@
 
 Porting **exteraGram `v13.2.2`** features onto **`v9.6.6`** while keeping the classic `9.6.6` UI.
 
-> **For OpenCode / AI Agents:** See [`AGENTS.md`](./AGENTS.md) for full repository layout, toolchain paths, build commands, and porting architecture notes.
-
 ## Quick Setup Summary
 - **Base repo (`v9.6.6`):** `.` (branch `reext-9.6.6-port`)
 - **Reference (`v13.2.2`, read-only):** `.ref-13.2.2/` (git-excluded)
