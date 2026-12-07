@@ -26,8 +26,15 @@ jobs:
           packages: 'platform-tools platforms;android-33 build-tools;33.0.1 ndk;21.4.7075529 cmake;3.10.2.4988404'
 
       - name: Setup Signing Keystore & API_KEYS
+        env:
+          KEYSTORE_B64: ${{ secrets.REEXT_KEYSTORE_B64 }}
         run: |
-          keytool -genkeypair -v -keystore TMessagesProj/config/reext.jks -keyalg RSA -keysize 2048 -validity 10000 -alias reext -storepass reextpass -keypass reextpass -dname "CN=ReExt9, OU=Dev, O=ReExt9, L=Unknown, S=Unknown, C=US"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::REEXT_KEYSTORE_B64 secret is missing - add it so releases stay signed with the same key"
+            exit 1
+          fi
+          mkdir -p TMessagesProj/config
+          printf '%s' "$KEYSTORE_B64" | base64 -d > TMessagesProj/config/reext.jks
           cat << 'EOF' > API_KEYS
           APP_ID=4
           APP_HASH="014b35b6184100b085b0d0572f9b5103"
@@ -42,6 +49,12 @@ jobs:
 
       - name: Build Signed Arm64 Release APK
         run: ./gradlew assembleArm64Release --no-daemon --no-configuration-cache --console=plain
+
+      - name: Verify APK signature
+        run: |
+          APK=$(ls TMessagesProj/build/outputs/apk/arm64/release/*.apk | head -n1)
+          echo "APK: $APK"
+          "$ANDROID_HOME/build-tools/33.0.1/apksigner" verify --print-certs "$APK"
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
