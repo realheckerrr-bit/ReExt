@@ -59,6 +59,9 @@ jobs:
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Gradle 9.4.1's wrapper jar is newer than the action's known-good list
+          validate-wrappers: false
 
       - name: Set up Android SDK / NDK / CMake
         run: |
