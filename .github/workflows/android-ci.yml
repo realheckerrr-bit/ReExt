@@ -1,0 +1,88 @@
+name: Android CI
+
+# Fast, secret-free verification of the ReExt (v13.2.2 features on the v9.6.6 base) tree.
+# Mirrors the local check every agent runs before posting a Log line in AGENT_SYNC.md:
+#   ./gradlew :TMessagesProj:compileArm64ReleaseJavaWithJavac
+#
+# No secrets are required: API_KEYS is written with CI placeholders unless the
+# repository defines APP_ID / APP_HASH / MAPS_V2_API. The keystore is never needed
+# for a compile-only job, so `config/reext.jks` stays out of git.
+
+on:
+  push:
+    branches: ["reext-9.6.6-port", "main"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compile-arm64:
+    name: compile arm64Release (Java + Kotlin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-33" "build-tools;33.0.1"
+
+      # build.gradle reads APP_ID / APP_HASH / MAPS_V2_API from the (git-ignored) API_KEYS
+      # file and turns them into BuildConfig fields + a string resource, so the file must
+      # exist or the configuration phase fails. Secrets are optional for a compile check.
+      - name: Write API_KEYS (secrets if present, otherwise CI placeholders)
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+          MAPS_V2_API: ${{ secrets.MAPS_V2_API }}
+          SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          write_key() { printf '%s=%s\n' "$1" "${2:-$3}"; }
+          {
+            write_key APP_ID          "$APP_ID"                    1
+            write_key APP_HASH        "$APP_HASH"                  00000000000000000000000000000000
+            write_key MAPS_V2_API     "$MAPS_V2_API"               ci-placeholder
+            write_key SIGNING_KEY_STORE_PASSWORD "$SIGNING_KEY_STORE_PASSWORD" ci
+            write_key SIGNING_KEY_ALIAS          "$SIGNING_KEY_ALIAS"          ci
+            write_key SIGNING_KEY_PASSWORD       "$SIGNING_KEY_PASSWORD"       ci
+          } > API_KEYS
+          sed 's/=.*/=<set>/' API_KEYS
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Compile arm64Release (Java + Kotlin)
+        run: |
+          ./gradlew :TMessagesProj:compileArm64ReleaseJavaWithJavac \
+            --console=plain --stacktrace
+
+      # Keep the compiler output readable in the run summary even when the log is huge.
+      - name: Collect build reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compile-reports
+          if-no-files-found: ignore
+          retention-days: 7
+          path: |
+            TMessagesProj/build/reports/**
+            build/reports/**

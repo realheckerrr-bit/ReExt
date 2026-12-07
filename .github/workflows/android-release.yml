@@ -1,0 +1,134 @@
+name: Android Release APK
+
+# Signed release APK for ReExt (v13.2.2 features on the v9.6.6 base).
+# Manual only: native (NDK/CMake) + signing make this a 40-60 min job, so it never
+# runs on a plain push. Trigger it from the Actions tab or with `gh workflow run`.
+#
+# Signing: set the repository secrets below to reuse the release keystore.
+#   KEYSTORE_BASE64              - base64 of TMessagesProj/config/reext.jks
+#   SIGNING_KEY_STORE_PASSWORD   - keystore password
+#   SIGNING_KEY_ALIAS            - key alias
+#   SIGNING_KEY_PASSWORD         - key password
+#   APP_ID / APP_HASH            - Telegram API credentials (buildConfig fields)
+#   MAPS_V2_API                  - Google Maps key (string resource)
+# Without KEYSTORE_BASE64 the workflow generates a throwaway self-signed key so the
+# pipeline still produces an installable (but not updatable) APK for smoke testing.
+#
+# The resulting APK is uploaded as an artifact AND attached to the run summary page.
+# Bump APP_VERSION_NAME to 13.2.2 in gradle.properties only for the final release run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Gradle assemble task"
+        type: choice
+        default: assembleArm64Release
+        options:
+          - assembleArm64Release
+          - assembleAfatRelease
+      version_name:
+        description: "APP_VERSION_NAME override (empty = keep gradle.properties)"
+        type: string
+        required: false
+        default: ""
+
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: assemble release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      # NDK / CMake versions are the ones pinned by TMessagesProj/build.gradle.
+      - name: Install SDK/NDK/CMake packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" "platforms;android-33" "build-tools;33.0.1" \
+            "ndk;21.4.7075529" "cmake;3.10.2"
+
+      - name: Write API_KEYS
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+          MAPS_V2_API: ${{ secrets.MAPS_V2_API }}
+          SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p TMessagesProj/config
+          keystore_pw="${SIGNING_KEY_STORE_PASSWORD:-reext-ci}"
+          key_alias="${SIGNING_KEY_ALIAS:-reext}"
+          key_pw="${SIGNING_KEY_PASSWORD:-$keystore_pw}"
+
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > TMessagesProj/config/reext.jks
+            echo "using repository keystore secret"
+          else
+            keytool -genkeypair -v -keystore TMessagesProj/config/reext.jks \
+              -alias "$key_alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$keystore_pw" -keypass "$key_pw" \
+              -dname "CN=ReExt CI, OU=CI, O=ReExt, L=CI, S=CI, C=US"
+            echo "::warning::KEYSTORE_BASE64 is not set - built with a throwaway self-signed key"
+          fi
+
+          {
+            printf 'APP_ID=%s\n'               "${APP_ID:-1}"
+            printf 'APP_HASH=%s\n'             "${APP_HASH:-00000000000000000000000000000000}"
+            printf 'MAPS_V2_API=%s\n'          "${MAPS_V2_API:-ci-placeholder}"
+            printf 'SIGNING_KEY_STORE_PASSWORD=%s\n' "$keystore_pw"
+            printf 'SIGNING_KEY_ALIAS=%s\n'          "$key_alias"
+            printf 'SIGNING_KEY_PASSWORD=%s\n'       "$key_pw"
+          } > API_KEYS
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Apply version override
+        if: ${{ inputs.version_name != '' }}
+        run: sed -i "s/^APP_VERSION_NAME=.*/APP_VERSION_NAME=${{ inputs.version_name }}/" gradle.properties
+
+      - name: Build release APK
+        run: |
+          ./gradlew "${{ inputs.task || 'assembleArm64Release' }}" \
+            --console=plain --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: reext-release-apk
+          if-no-files-found: error
+          retention-days: 30
+          path: TMessagesProj/build/outputs/apk/**/*.apk
+
+      - name: Attach APK to the run summary
+        run: |
+          {
+            echo "### ReExt release APK"
+            echo ""
+            find TMessagesProj/build/outputs/apk -name '*.apk' -printf '- `%p` (%s bytes)\n'
+          } >> "$GITHUB_STEP_SUMMARY"
