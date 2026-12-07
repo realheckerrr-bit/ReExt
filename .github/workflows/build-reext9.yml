@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -46,3 +48,11 @@ jobs:
         with:
           name: ReExt9-13.2.2-arm64-release
           path: TMessagesProj/build/outputs/apk/arm64/release/*.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v13.2.2-build-${{ github.run_number }}
+          name: ReExt9 v13.2.2 (Build #${{ github.run_number }})
+          files: TMessagesProj/build/outputs/apk/arm64/release/*.apk
+          generate_release_notes: true
