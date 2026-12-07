@@ -66,6 +66,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v13.2.2-build-${{ github.run_number }}
-          name: ReExt9 v13.2.2 (Build #${{ github.run_number }})
+          name: "ReExt9 v13.2.2 (Build #${{ github.run_number }})"
           files: TMessagesProj/build/outputs/apk/arm64/release/*.apk
           generate_release_notes: true

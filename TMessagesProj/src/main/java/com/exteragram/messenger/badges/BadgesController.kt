@@ -1,9 +1,15 @@
 package com.exteragram.messenger.badges
 
 import com.exteragram.messenger.utils.network.RemoteUtils
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.BulletinFactory
 
 object BadgesController {
@@ -44,6 +50,36 @@ object BadgesController {
             return "Developer of ReExt9"
         }
         return null
+    }
+
+    /**
+     * Appends a small themed check mark to a user/chat name when the peer has a ReExt badge.
+     * Returns the original text untouched when there is no badge.
+     */
+    @JvmStatic
+    fun appendBadge(text: CharSequence?, userId: Long): CharSequence {
+        if (text == null) {
+            return ""
+        }
+        if (!hasBadge(userId)) {
+            return text
+        }
+        val builder = SpannableStringBuilder(text)
+        val start = builder.length
+        builder.append("\u00A0\u2714\uFE0E")
+        try {
+            builder.setSpan(
+                ForegroundColorSpan(Theme.getColor(Theme.key_featuredStickers_addButton)),
+                start, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            builder.setSpan(
+                StyleSpan(Typeface.BOLD),
+                start, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        } catch (ignore: Throwable) {
+            return text
+        }
+        return builder
     }
 
     @JvmStatic
