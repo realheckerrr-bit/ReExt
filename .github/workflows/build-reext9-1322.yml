@@ -104,6 +104,7 @@ jobs:
 
       - name: Build signed full arm64 release
         run: |
+          chmod +x gradlew
           ./gradlew :TMessagesProj:assembleFullArm64Release \
             --no-daemon --no-configuration-cache --console=plain \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
