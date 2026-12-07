@@ -1,0 +1,48 @@
+name: Build ReExt9 Signed APK
+
+on:
+  push:
+    branches: [ reext-9.6.6-port ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-33 build-tools;33.0.1 ndk;21.4.7075529 cmake;3.10.2.4988404'
+
+      - name: Setup Signing Keystore & API_KEYS
+        run: |
+          keytool -genkeypair -v -keystore TMessagesProj/config/reext.jks -keyalg RSA -keysize 2048 -validity 10000 -alias reext -storepass reextpass -keypass reextpass -dname "CN=ReExt9, OU=Dev, O=ReExt9, L=Unknown, S=Unknown, C=US"
+          cat << 'EOF' > API_KEYS
+          APP_ID=4
+          APP_HASH="014b35b6184100b085b0d0572f9b5103"
+          MAPS_V2_API=""
+          SIGNING_KEY_STORE_PASSWORD=reextpass
+          SIGNING_KEY_ALIAS=reext
+          SIGNING_KEY_PASSWORD=reextpass
+          EOF
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Signed Arm64 Release APK
+        run: ./gradlew assembleArm64Release --no-daemon --console=plain
+
+      - name: Upload Signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReExt9-13.2.2-arm64-release
+          path: TMessagesProj/build/outputs/apk/arm64/release/*.apk

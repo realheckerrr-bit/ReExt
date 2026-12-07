@@ -1,0 +1,60 @@
+package com.exteragram.messenger.badges
+
+import com.exteragram.messenger.utils.network.RemoteUtils
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.Components.BulletinFactory
+
+object BadgesController {
+
+    /**
+     * Add your Telegram user ID(s) here to display the "Developer of ReExt9" badge.
+     */
+    private val REEXT_DEV_IDS = mutableSetOf<Long>(6835761412L)
+
+    @JvmStatic
+    fun addReExtDeveloper(userId: Long) {
+        REEXT_DEV_IDS.add(userId)
+    }
+
+    @JvmStatic
+    fun isReExtDeveloper(userId: Long): Boolean {
+        return REEXT_DEV_IDS.contains(userId)
+    }
+
+    @JvmStatic
+    fun isExteraDeveloper(userId: Long): Boolean {
+        return isReExtDeveloper(userId) || RemoteUtils.getStringSetConfigValue("devs", emptySet()).contains(userId.toString())
+    }
+
+    @JvmStatic
+    fun isExteraSupporter(userId: Long): Boolean {
+        return RemoteUtils.getStringSetConfigValue("donates", emptySet()).contains(userId.toString())
+    }
+
+    @JvmStatic
+    fun hasBadge(userId: Long): Boolean {
+        return isExteraDeveloper(userId) || isExteraSupporter(userId)
+    }
+
+    @JvmStatic
+    fun getBadgeMessage(userId: Long): String? {
+        if (isReExtDeveloper(userId)) {
+            return "Developer of ReExt9"
+        }
+        return null
+    }
+
+    @JvmStatic
+    fun onBadgeClicked(fragment: BaseFragment?, userId: Long) {
+        val message = getBadgeMessage(userId) ?: return
+        if (fragment != null) {
+            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.verified, message).show()
+        } else {
+            AndroidUtilities.runOnUIThread {
+                // Fallback if no fragment is attached
+            }
+        }
+    }
+}
