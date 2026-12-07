@@ -12,6 +12,8 @@ import android.text.Spannable;
 import android.view.MotionEvent;
 import android.widget.EditText;
 
+import com.exteragram.messenger.components.ReceiveContentEditText;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.ui.Components.spoilers.SpoilerEffect;
@@ -21,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
-public class EditTextEffects extends EditText {
+public class EditTextEffects extends ReceiveContentEditText {
     private final static int SPOILER_TIMEOUT = 10000;
 
     private List<SpoilerEffect> spoilers = new ArrayList<>();

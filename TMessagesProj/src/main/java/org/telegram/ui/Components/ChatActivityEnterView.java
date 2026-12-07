@@ -102,6 +102,7 @@ import androidx.recyclerview.widget.ChatListItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.inline.InlineMathController;
 import com.exteragram.messenger.components.ChatActivityEnterViewStaticIconView;
 import com.exteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.exteragram.messenger.boost.BoostController;
@@ -4046,6 +4047,27 @@ public class ChatActivityEnterView extends BlurredFrameLayout implements Notific
             }
         });
         messageEditText.setWindowView(parentActivity.getWindow().getDecorView());
+        messageEditText.setInlineMath(new InlineMathController(messageEditText, new InlineMathController.Delegate() {
+            @Override
+            public void runProgrammatic(Runnable action) {
+                innerTextChange = 2;
+                try {
+                    action.run();
+                } finally {
+                    innerTextChange = 0;
+                }
+            }
+
+            @Override
+            public int accentColor() {
+                return getThemedColor(Theme.key_chat_messagePanelCursor);
+            }
+
+            @Override
+            public void onGhostBoundsChanged() {
+                checkSendButton(true);
+            }
+        }));
         TLRPC.EncryptedChat encryptedChat = parentFragment != null ? parentFragment.getCurrentEncryptedChat() : null;
         messageEditText.setAllowTextEntitiesIntersection(supportsSendingNewEntities());
         int flags = EditorInfo.IME_FLAG_NO_EXTRACT_UI;
