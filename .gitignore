@@ -13,3 +13,5 @@ API_KEYS
 *.iml
 *.apk
 *.so
+# prebuilt third-party native libraries that ship with the app
+!TMessagesProj/jni/*/libetgadblock.so
