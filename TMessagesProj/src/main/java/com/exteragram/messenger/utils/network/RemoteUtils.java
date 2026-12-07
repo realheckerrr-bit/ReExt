@@ -19,42 +19,26 @@ import android.content.SharedPreferences;
 
 import androidx.annotation.Nullable;
 
+import com.exteragram.messenger.utils.AppUtils;
+import com.exteragram.messenger.utils.chats.ChatUtils;
+
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
-import org.telegram.messenger.FileLog;
-import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Remote config reader (exteraGram "remote_config" channel message -> SharedPreferences).
- *
- * WAVE 0 port of v13.2.2 com.exteragram.messenger.utils.network.RemoteUtils, MINIMAL surface only:
- *  - prefs bootstrap: initCached(), init(), forceRefresh(), sharedPreferences
- *  - raw fetch: getMessages(Utilities.Callback2&lt;TLRPC.messages_Messages, TLRPC.TL_error&gt;)
- *  - typed getters: getInt/getLong/getFloat/getBoolean/getString/getStringSetConfigValue
- *  - key constants (DONATES*, TRUSTED_PLUGINS, HIDE_ADS, DNS_URL, ...)
- *
- * PORT NOTES (9.6.6 base):
- *  - java.time.Duration replaced by plain millis constants (minSdk 21 safe).
- *  - AppUtils.log(...) replaced by FileLog.e(...) (9.6.6 AppUtils has no log()).
- *  - ChatUtils.getInstance(account).resolveChannel(...) replaced by the private
- *    resolveChannel(...) below, which only needs 9.6.6 MessagesController.getUserNameResolver().
- *    (13.2.2 ChatUtils is instance-based; 9.6.6 ChatUtils is static and has no resolveChannel.)
- * TODO(deepseek): RemoteUtils.searchMessages(...) overloads are NOT ported - no caller in
- *    v13.2.2 outside this class itself. Add them together with the first caller.
- * TODO(deepseek): RemoteUtils.init() has no call site in 9.6.6 yet (13.2.2 calls it from
- *    ExteraServices / LaunchActivity). Owner of LaunchActivity must call it once at startup.
- */
 public class RemoteUtils {
 
     public static final String REMOTE_CONFIG_TAG = "remote_config";
@@ -81,11 +65,11 @@ public class RemoteUtils {
     private static final long CHANNEL_ID = 2227431611L;
     private static final String CHANNEL_USERNAME = "XS6GEcz5ZXMu82UvXQc";
     private static final String PREFS_NAME = "exteraremoteconfig";
+    private static final int SEARCH_MAX_ATTEMPTS = 3;
     private static final String LAST_FETCH_ATTEMPT_KEY = "__last_fetch_attempt_time";
-    private static final long CONFIG_REFRESH_INTERVAL = 10 * 60 * 1000L;
-    private static final long CONFIG_RETRY_INTERVAL = 30 * 1000L;
-    private static final long MESSAGES_REQUEST_TIMEOUT = 60 * 1000L;
-
+    private static final long CONFIG_REFRESH_INTERVAL = Duration.ofMinutes(10).toMillis();
+    private static final long CONFIG_RETRY_INTERVAL = Duration.ofSeconds(30).toMillis();
+    private static final long MESSAGES_REQUEST_TIMEOUT = Duration.ofSeconds(60).toMillis();
     public static SharedPreferences sharedPreferences;
 
     private static final AtomicBoolean fetchInProgress = new AtomicBoolean();
@@ -105,7 +89,7 @@ public class RemoteUtils {
     }
 
     public static void initCached() {
-        if (sharedPreferences == null && ApplicationLoader.applicationContext != null) {
+        if (sharedPreferences == null) {
             sharedPreferences = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         }
     }
@@ -253,10 +237,6 @@ public class RemoteUtils {
         }
     }
 
-    /**
-     * Fetches the last 100 messages of the remote-config channel.
-     * Callbacks are coalesced: concurrent callers share one network round-trip.
-     */
     public static void getMessages(Utilities.Callback2<TLRPC.messages_Messages, TLRPC.TL_error> callback) {
         final int generation;
         synchronized (messagesRequestLock) {
@@ -284,8 +264,7 @@ public class RemoteUtils {
             return;
         }
 
-        final int account = UserConfig.selectedAccount;
-        AccountInstance accountInstance = AccountInstance.getInstance(account);
+        AccountInstance accountInstance = AccountInstance.getInstance(UserConfig.selectedAccount);
         TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
         req.offset_id = 0;
         req.limit = 100;
@@ -306,7 +285,7 @@ public class RemoteUtils {
                 sendReq.run();
                 return;
             }
-            resolveChannel(account, CHANNEL_USERNAME, arg -> {
+            ChatUtils.getInstance().resolveChannel(CHANNEL_USERNAME, arg -> {
                 if (arg != null && arg.id == CHANNEL_ID) {
                     req.peer = new TLRPC.TL_inputPeerChannel();
                     req.peer.channel_id = arg.id;
@@ -319,19 +298,6 @@ public class RemoteUtils {
                     deliverMessagesResult(generation, null, error);
                 }
             });
-        });
-    }
-
-    /**
-     * 9.6.6 replacement for 13.2.2 ChatUtils.getInstance(account).resolveChannel(...).
-     */
-    private static void resolveChannel(int account, String username, Utilities.Callback<TLRPC.Chat> callback) {
-        MessagesController.getInstance(account).getUserNameResolver().resolve(username, peerId -> {
-            if (peerId != null && peerId < 0) {
-                callback.run(MessagesController.getInstance(account).getChat(-peerId));
-            } else {
-                callback.run(null);
-            }
         });
     }
 
@@ -355,6 +321,99 @@ public class RemoteUtils {
         }
     }
 
+    public static void searchMessages(String query, TLRPC.MessagesFilter filter, Utilities.Callback2<TLRPC.messages_Messages, TLRPC.TL_error> callback, int timeout) {
+        searchMessages(50, query, filter, callback, timeout);
+    }
+
+    public static void searchMessages(String query, Utilities.Callback2<TLRPC.messages_Messages, TLRPC.TL_error> callback, int timeout) {
+        searchMessages(50, query, new TLRPC.TL_inputMessagesFilterEmpty(), callback, timeout);
+    }
+
+    public static void searchMessages(int limit, String query, TLRPC.MessagesFilter filter, Utilities.Callback2<TLRPC.messages_Messages, TLRPC.TL_error> callback, int timeout) {
+        searchMessages(UserConfig.selectedAccount, limit, query, filter, callback, timeout);
+    }
+
+    public static void searchMessages(int account, int limit, String query, TLRPC.MessagesFilter filter, Utilities.Callback2<TLRPC.messages_Messages, TLRPC.TL_error> callback, int timeout) {
+        AccountInstance accountInstance = AccountInstance.getInstance(account);
+
+        TLRPC.TL_messages_search req = new TLRPC.TL_messages_search();
+        req.q = query;
+        req.offset_id = 0;
+        req.limit = limit;
+        req.filter = filter;
+
+        AtomicBoolean completed = new AtomicBoolean(false);
+        AtomicInteger attempts = new AtomicInteger();
+        AtomicInteger reqId = new AtomicInteger();
+        AtomicReference<Runnable> checkReq = new AtomicReference<>(() -> {});
+
+        Runnable timeoutCallback = () -> {
+            if (completed.compareAndSet(false, true)) {
+                TLRPC.TL_error error = new TLRPC.TL_error();
+                error.code = 408;
+                error.text = "REQUEST_TIMEOUT";
+                callback.run(null, error);
+            }
+        };
+
+        Runnable sendReq = () -> {
+            if (completed.get()) {
+                return;
+            }
+            attempts.incrementAndGet();
+            reqId.set(accountInstance.getConnectionsManager().sendRequest(req, (resp, error) -> {
+                if (!completed.compareAndSet(false, true)) {
+                    return;
+                }
+                AndroidUtilities.cancelRunOnUIThread(checkReq.get());
+                if (error != null || resp == null) {
+                    callback.run(null, error);
+                    return;
+                }
+                TLRPC.messages_Messages res = (TLRPC.messages_Messages) resp;
+                callback.run(res, null);
+            }));
+        };
+
+        checkReq.set(() -> {
+            if (completed.get()) {
+                return;
+            }
+            accountInstance.getConnectionsManager().cancelRequest(reqId.get(), false);
+            if (attempts.get() < SEARCH_MAX_ATTEMPTS) {
+                AndroidUtilities.runOnUIThread(sendReq);
+                AndroidUtilities.runOnUIThread(checkReq.get(), timeout);
+            } else {
+                timeoutCallback.run();
+            }
+        });
+
+        AndroidUtilities.runOnUIThread(() -> {
+            req.peer = accountInstance.getMessagesController().getInputPeer(-CHANNEL_ID);
+            if (req.peer.access_hash != 0L) {
+                sendReq.run();
+                AndroidUtilities.runOnUIThread(checkReq.get(), timeout);
+                return;
+            }
+            ChatUtils.getInstance(account).resolveChannel(CHANNEL_USERNAME, arg -> {
+                if (arg != null && arg.id == CHANNEL_ID) {
+                    req.peer = new TLRPC.TL_inputPeerChannel();
+                    req.peer.channel_id = arg.id;
+                    req.peer.access_hash = arg.access_hash;
+                    sendReq.run();
+                    AndroidUtilities.runOnUIThread(checkReq.get(), timeout);
+                } else {
+                    if (completed.compareAndSet(false, true)) {
+                        TLRPC.TL_error error = new TLRPC.TL_error();
+                        error.code = 400;
+                        error.text = "CHANNEL_RESOLVE_FAILED";
+                        callback.run(null, error);
+                    }
+                }
+            });
+        });
+    }
+
     public static Integer getIntConfigValue(String key, int defaultValue) {
         try {
             SharedPreferences prefs = getPrefs();
@@ -370,7 +429,7 @@ public class RemoteUtils {
                 return (Integer) value;
             }
         } catch (Exception e) {
-            FileLog.e("Error getting int config value for key: " + key, e);
+            AppUtils.log("Error getting int config value for key: " + key, e);
         }
         return defaultValue;
     }
@@ -388,7 +447,7 @@ public class RemoteUtils {
                 return (Long) value;
             }
         } catch (Exception e) {
-            FileLog.e("Error getting value for key: " + key, e);
+            AppUtils.log("Error getting value for key: " + key, e);
         }
         return defaultValue;
     }
@@ -410,7 +469,7 @@ public class RemoteUtils {
                 return ((Integer) value).floatValue();
             }
         } catch (Exception e) {
-            FileLog.e("Error getting value for key: " + key, e);
+            AppUtils.log("Error getting value for key: " + key, e);
         }
         return defaultValue;
     }
@@ -428,7 +487,7 @@ public class RemoteUtils {
                 return value instanceof String ? Boolean.parseBoolean((String) value) : defaultValue;
             }
         } catch (Exception e) {
-            FileLog.e("Error getting value for key: " + key, e);
+            AppUtils.log("Error getting value for key: " + key, e);
         }
         return defaultValue;
     }
@@ -448,7 +507,7 @@ public class RemoteUtils {
                 return new HashSet<>(Arrays.asList(items));
             }
         } catch (Exception e) {
-            FileLog.e("Error getting value for key: " + key, e);
+            AppUtils.log("Error getting value for key: " + key, e);
         }
         return defaultValue;
     }
@@ -464,7 +523,7 @@ public class RemoteUtils {
                 return String.valueOf(value);
             }
         } catch (Exception e) {
-            FileLog.e("Error getting value for key: " + key, e);
+            AppUtils.log("Error getting value for key: " + key, e);
         }
         return defaultValue;
     }

@@ -14,17 +14,17 @@
 
 package com.exteragram.messenger.adblock.backend;
 
-import android.content.Context;
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.exteragram.messenger.backup.PreferencesUtils;
+import com.exteragram.messenger.utils.network.ExteraHttpClient;
+
 import org.json.JSONArray;
 import org.json.JSONException;
-import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.Utilities;
 
@@ -107,8 +107,8 @@ public class ScriptletsManager {
 
     public ScriptletsManager() {
         this.queue = new DispatchQueue("ScriptletsManager");
-        this.client = new OkHttpClient();
-        this.prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.client = ExteraHttpClient.INSTANCE.getClient();
+        this.prefs = PreferencesUtils.getPreferences(PREFS_NAME);
     }
 
     public static ScriptletsManager getInstance() {

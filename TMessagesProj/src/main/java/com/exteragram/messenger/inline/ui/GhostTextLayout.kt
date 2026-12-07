@@ -25,6 +25,7 @@ import android.text.TextPaint
 import android.text.style.CharacterStyle
 import android.text.style.UpdateAppearance
 import android.widget.TextView
+import androidx.core.graphics.withTranslation
 
 import org.telegram.messenger.FileLog
 
@@ -152,10 +153,9 @@ class GhostTextLayout {
 
     fun draw(canvas: Canvas) {
         val current = layout ?: return
-        canvas.save()
-        canvas.translate(0f, drawTop)
-        current.draw(canvas)
-        canvas.restore()
+        canvas.withTranslation(0f, drawTop) {
+            current.draw(this)
+        }
     }
 
     fun readInsertedPositions(from: Int, count: Int, x: FloatArray, y: FloatArray) {

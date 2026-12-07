@@ -27,6 +27,7 @@ import android.text.style.UpdateAppearance
 import android.widget.TextView
 
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withScale
 
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.ui.Components.CubicBezierInterpolator
@@ -121,10 +122,9 @@ class MathRevealAnimation(private val view: TextView, private val onFinished: Ru
             val y = AndroidUtilities.lerp(fromY[i], toY[i], eased)
             val scale = AndroidUtilities.lerp(SCALE, 1f, popped)
             paint.alpha = (tintAlpha * AndroidUtilities.lerp(GHOST_ALPHA, 1f, eased)).toInt()
-            canvas.save()
-            canvas.scale(scale, scale, x + paint.measureText(text, offset, offset + 1) / 2f, y - pivotY)
-            canvas.drawText(text, offset, offset + 1, x, y, paint)
-            canvas.restore()
+            canvas.withScale(scale, scale, x + paint.measureText(text, offset, offset + 1) / 2f, y - pivotY) {
+                drawText(text, offset, offset + 1, x, y, paint)
+            }
         }
         if (progress < 1f || highlight < 1f) {
             view.invalidate()

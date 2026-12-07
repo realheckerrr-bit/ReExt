@@ -33,69 +33,70 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class WebAdBlocker {
     public static final int PAGE_BLOCKED_STATUS = 590;
 
-    private static final String COSMETIC_SCRIPT =
-            "(function() {\n" +
-            "    var name = '$BRIDGE';\n" +
-            "    var bridge = window[name];\n" +
-            "    if (!bridge || window[name + '_c']) return;\n" +
-            "    Object.defineProperty(window, name + '_c', {value: true});\n" +
-            "    function addStyle(css) {\n" +
-            "        if (!css) return;\n" +
-            "        var style = document.createElement('style');\n" +
-            "        style.textContent = css;\n" +
-            "        (document.head || document.documentElement).appendChild(style);\n" +
-            "    }\n" +
-            "    addStyle($CSS);\n" +
-            "    if (!$OBSERVE) return;\n" +
-            "    var seenClasses = new Set(), seenIds = new Set(), classes = [], ids = [], scheduled = false;\n" +
-            "    var delay = window.setTimeout.bind(window);\n" +
-            "    function collect(element) {\n" +
-            "        var list = element.classList;\n" +
-            "        if (list) {\n" +
-            "            for (var i = 0; i < list.length; i++) {\n" +
-            "                if (!seenClasses.has(list[i])) {\n" +
-            "                    seenClasses.add(list[i]);\n" +
-            "                    classes.push(list[i]);\n" +
-            "                }\n" +
-            "            }\n" +
-            "        }\n" +
-            "        var id = element.id;\n" +
-            "        if (typeof id === 'string' && id && !seenIds.has(id)) {\n" +
-            "            seenIds.add(id);\n" +
-            "            ids.push(id);\n" +
-            "        }\n" +
-            "    }\n" +
-            "    function collectTree(node) {\n" +
-            "        if (!node || node.nodeType !== 1) return;\n" +
-            "        collect(node);\n" +
-            "        var elements = node.querySelectorAll('[class],[id]');\n" +
-            "        for (var i = 0; i < elements.length; i++) collect(elements[i]);\n" +
-            "    }\n" +
-            "    function flush() {\n" +
-            "        scheduled = false;\n" +
-            "        if (!classes.length && !ids.length) return;\n" +
-            "        var found = bridge.onElementsFound(classes.join(' '), ids.join(' '));\n" +
-            "        classes = [];\n" +
-            "        ids = [];\n" +
-            "        addStyle(found);\n" +
-            "    }\n" +
-            "    new MutationObserver(function(mutations) {\n" +
-            "        for (var i = 0; i < mutations.length; i++) {\n" +
-            "            var mutation = mutations[i];\n" +
-            "            if (mutation.type === 'attributes') {\n" +
-            "                collect(mutation.target);\n" +
-            "            } else {\n" +
-            "                for (var j = 0; j < mutation.addedNodes.length; j++) collectTree(mutation.addedNodes[j]);\n" +
-            "            }\n" +
-            "        }\n" +
-            "        if (!scheduled && (classes.length || ids.length)) {\n" +
-            "            scheduled = true;\n" +
-            "            delay(flush, 100);\n" +
-            "        }\n" +
-            "    }).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id']});\n" +
-            "    collectTree(document.documentElement);\n" +
-            "    flush();\n" +
-            "})();\n";
+    private static final String COSMETIC_SCRIPT = """
+            (function() {
+                var name = '$BRIDGE';
+                var bridge = window[name];
+                if (!bridge || window[name + '_c']) return;
+                Object.defineProperty(window, name + '_c', {value: true});
+                function addStyle(css) {
+                    if (!css) return;
+                    var style = document.createElement('style');
+                    style.textContent = css;
+                    (document.head || document.documentElement).appendChild(style);
+                }
+                addStyle($CSS);
+                if (!$OBSERVE) return;
+                var seenClasses = new Set(), seenIds = new Set(), classes = [], ids = [], scheduled = false;
+                var delay = window.setTimeout.bind(window);
+                function collect(element) {
+                    var list = element.classList;
+                    if (list) {
+                        for (var i = 0; i < list.length; i++) {
+                            if (!seenClasses.has(list[i])) {
+                                seenClasses.add(list[i]);
+                                classes.push(list[i]);
+                            }
+                        }
+                    }
+                    var id = element.id;
+                    if (typeof id === 'string' && id && !seenIds.has(id)) {
+                        seenIds.add(id);
+                        ids.push(id);
+                    }
+                }
+                function collectTree(node) {
+                    if (!node || node.nodeType !== 1) return;
+                    collect(node);
+                    var elements = node.querySelectorAll('[class],[id]');
+                    for (var i = 0; i < elements.length; i++) collect(elements[i]);
+                }
+                function flush() {
+                    scheduled = false;
+                    if (!classes.length && !ids.length) return;
+                    var found = bridge.onElementsFound(classes.join(' '), ids.join(' '));
+                    classes = [];
+                    ids = [];
+                    addStyle(found);
+                }
+                new MutationObserver(function(mutations) {
+                    for (var i = 0; i < mutations.length; i++) {
+                        var mutation = mutations[i];
+                        if (mutation.type === 'attributes') {
+                            collect(mutation.target);
+                        } else {
+                            for (var j = 0; j < mutation.addedNodes.length; j++) collectTree(mutation.addedNodes[j]);
+                        }
+                    }
+                    if (!scheduled && (classes.length || ids.length)) {
+                        scheduled = true;
+                        delay(flush, 100);
+                    }
+                }).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id']});
+                collectTree(document.documentElement);
+                flush();
+            })();
+            """;
 
     private final WebView webView;
     private final String bridgeName;

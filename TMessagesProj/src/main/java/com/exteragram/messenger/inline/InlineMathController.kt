@@ -27,6 +27,7 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
 import android.widget.TextView
+import androidx.core.graphics.withClip
 
 import com.exteragram.messenger.inline.math.MathExpression
 import com.exteragram.messenger.inline.math.MathOptions
@@ -42,6 +43,7 @@ import org.telegram.messenger.R
 import org.telegram.ui.Components.AnimatedEmojiSpan
 import org.telegram.ui.Components.AnimatedFloat
 import org.telegram.ui.Components.CubicBezierInterpolator
+import org.telegram.ui.Components.QuoteSpan
 import org.telegram.ui.Components.TextStyleSpan
 
 import java.text.DecimalFormatSymbols
@@ -78,7 +80,7 @@ class InlineMathController(private val view: TextView, private val delegate: Del
         if (value != null) {
             announcedValue = value
             AndroidUtilities.makeAccessibilityAnnouncement(
-                "Result: $value"
+                LocaleController.formatString(R.string.InlineMathResultAnnouncement, value)
             )
         }
     }
@@ -133,16 +135,15 @@ class InlineMathController(private val view: TextView, private val delegate: Del
             appear.set(0f, true)
             return
         }
-        canvas.save()
-        canvas.clipRect(0f, clipTop, view.width.toFloat(), clipBottom)
-        canvas.translate(left.toFloat(), top.toFloat())
-        if (revealing) {
-            reveal.draw(canvas, delegate?.accentColor() ?: view.currentTextColor)
-        } else {
-            ghost.setAlpha(GHOST_ALPHA * appear.set(1f))
-            ghost.draw(canvas)
+        canvas.withClip(0f, clipTop, view.width.toFloat(), clipBottom) {
+            translate(left.toFloat(), top.toFloat())
+            if (revealing) {
+                reveal.draw(this, delegate?.accentColor() ?: view.currentTextColor)
+            } else {
+                ghost.setAlpha(GHOST_ALPHA * appear.set(1f))
+                ghost.draw(this)
+            }
         }
-        canvas.restore()
     }
 
     fun invalidateState() {
@@ -438,6 +439,9 @@ class InlineMathController(private val view: TextView, private val delegate: Del
             return false
         }
         if (text.getSpans(start, end, AnimatedEmojiSpan::class.java).isNotEmpty()) {
+            return true
+        }
+        if (text.getSpans(start, end, QuoteSpan::class.java).isNotEmpty()) {
             return true
         }
         return text.getSpans(start, end, TextStyleSpan::class.java).any { it.isSpoiler }

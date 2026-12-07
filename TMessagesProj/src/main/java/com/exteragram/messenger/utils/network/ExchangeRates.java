@@ -14,15 +14,14 @@
 
 package com.exteragram.messenger.utils.network;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-
 import androidx.annotation.NonNull;
 
-import com.google.gson.Gson;
+import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.pillstack.core.PillStackConfig;
 import com.google.gson.annotations.SerializedName;
 
-import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.BillingController;
+import org.telegram.messenger.CacheFetcher;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.Utilities;
 
@@ -43,19 +42,11 @@ import java.util.Set;
 
 import okhttp3.Call;
 import okhttp3.Callback;
-import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 public class ExchangeRates {
-
-    private static final Gson GSON = new Gson();
-    private static final OkHttpClient HTTP_CLIENT = new OkHttpClient();
-
-    private static SharedPreferences getPrefs() {
-        return ApplicationLoader.applicationContext.getSharedPreferences("exteraconfig", Context.MODE_PRIVATE);
-    }
 
     public static final String USD = "USD";
     public static final String EUR = "EUR";
@@ -104,7 +95,7 @@ public class ExchangeRates {
 
     private static volatile State cacheValue;
 
-    private static final ArrayList<Utilities.Callback<State>> pendingCallbacks = new ArrayList<>();
+    private static final ArrayList<Utilities.Callback4<Boolean, State, Long, Boolean>> pendingRemote = new ArrayList<>();
     private static boolean remoteInFlight;
 
     private static class CoinbaseResponse {
@@ -119,23 +110,7 @@ public class ExchangeRates {
         Map<String, String> rates;
     }
 
-    public static final class State {
-        private final Map<String, BigDecimal> usdRates;
-        private final long time;
-
-        public State(Map<String, BigDecimal> usdRates, long time) {
-            this.usdRates = usdRates;
-            this.time = time;
-        }
-
-        public Map<String, BigDecimal> usdRates() {
-            return usdRates;
-        }
-
-        public long time() {
-            return time;
-        }
-
+    public record State(Map<String, BigDecimal> usdRates, long time) {
         public static final DecimalFormat formatter = new DecimalFormat("#.##");
 
         static {
@@ -163,7 +138,7 @@ public class ExchangeRates {
             double finalAmount = rate * usdAmount;
 
             if ("ton".equalsIgnoreCase(currency)) {
-                int markupPercent = 10;
+                int markupPercent = RemoteUtils.getIntConfigValue(RemoteUtils.DONATES_TON_MARKUP_PERCENT, 10);
                 finalAmount += finalAmount * (markupPercent / 100.0);
             }
 
@@ -171,24 +146,101 @@ public class ExchangeRates {
         }
     }
 
-    private static void completeRemote(State state) {
-        ArrayList<Utilities.Callback<State>> callbacks;
-        synchronized (pendingCallbacks) {
-            remoteInFlight = false;
-            callbacks = new ArrayList<>(pendingCallbacks);
-            pendingCallbacks.clear();
+    private static final CacheFetcher<Integer, State> fetcher = new CacheFetcher<>(CACHE_TTL) {
+        @Override
+        protected void getLocal(int currentAccount, Integer arguments, Utilities.Callback2<Long, State> onResult) {
+            onResult.run(0L, getCached());
         }
-        for (Utilities.Callback<State> callback : callbacks) {
-            callback.run(state);
+
+        @Override
+        protected void setLocal(int currentAccount, Integer arguments, State data, long hash) {
+            if (data == null) {
+                return;
+            }
+            cacheValue = data;
+            try {
+                PillStackConfig.getEditor().putString(CACHE_KEY, ExteraConfig.getGSON().toJson(data)).apply();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+
+        @Override
+        protected void getRemote(int currentAccount, Integer arguments, long hash, Utilities.Callback4<Boolean, State, Long, Boolean> onResult) {
+            synchronized (pendingRemote) {
+                pendingRemote.add(onResult);
+                if (remoteInFlight) {
+                    return;
+                }
+                remoteInFlight = true;
+            }
+
+            Request request = new Request.Builder()
+                    .url("https://api.coinbase.com/v2/exchange-rates?currency=" + USD)
+                    .build();
+
+            ExteraHttpClient.INSTANCE.getClient().newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(@NonNull Call call, @NonNull IOException e) {
+                    FileLog.e(e);
+                    completeRemote(null);
+                }
+
+                @Override
+                public void onResponse(@NonNull Call call, @NonNull Response response) {
+                    if (!response.isSuccessful()) {
+                        response.close();
+                        onFailure(call, new IOException("Unexpected code " + response));
+                        return;
+                    }
+                    try (ResponseBody body = response.body()) {
+                        completeRemote(parseState(ExteraConfig.getGSON().fromJson(body.charStream(), CoinbaseResponse.class)));
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                        completeRemote(null);
+                    }
+                }
+            });
+        }
+
+        @Override
+        protected boolean saveLastTimeRequested() {
+            return true;
+        }
+
+        @Override
+        protected long getSavedLastTimeRequested(int hashCode) {
+            return PillStackConfig.getPreferences().getLong(TIMESTAMP_KEY, 0);
+        }
+
+        @Override
+        protected void setSavedLastTimeRequested(int hashCode, long time) {
+            PillStackConfig.getEditor().putLong(TIMESTAMP_KEY, time).apply();
+        }
+    };
+
+    private static void completeRemote(State state) {
+        ArrayList<Utilities.Callback4<Boolean, State, Long, Boolean>> callbacks;
+        synchronized (pendingRemote) {
+            remoteInFlight = false;
+            callbacks = new ArrayList<>(pendingRemote);
+            pendingRemote.clear();
+        }
+        for (Utilities.Callback4<Boolean, State, Long, Boolean> callback : callbacks) {
+            if (state == null) {
+                callback.run(true, null, 0L, false);
+            } else {
+                callback.run(false, state, 0L, true);
+            }
         }
     }
 
     public static State getCached() {
         if (cacheValue == null) {
             try {
-                String json = getPrefs().getString(CACHE_KEY, null);
+                String json = PillStackConfig.getPreferences().getString(CACHE_KEY, null);
                 if (json != null) {
-                    cacheValue = GSON.fromJson(json, State.class);
+                    cacheValue = ExteraConfig.getGSON().fromJson(json, State.class);
                 }
             } catch (Exception e) {
                 FileLog.e(e);
@@ -202,8 +254,8 @@ public class ExchangeRates {
     }
 
     public static void clearCache() {
-        getPrefs().edit().putLong(TIMESTAMP_KEY, 0).apply();
-        cacheValue = null;
+        PillStackConfig.getEditor().putLong(TIMESTAMP_KEY, 0).apply();
+        fetcher.forceRequest(0, 0);
     }
 
     public static List<String> getSupportedCurrencies() {
@@ -215,71 +267,15 @@ public class ExchangeRates {
     }
 
     public static String getLocalCurrency(int account) {
-        try {
-            String currency = normalize(java.util.Currency.getInstance(Locale.getDefault()).getCurrencyCode());
-            return CURRENCIES.contains(currency) ? currency : null;
-        } catch (Exception e) {
-            return null;
-        }
+        String currency = normalize(BillingController.getInstance().getTargetCurrency(account, false));
+        return CURRENCIES.contains(currency) ? currency : null;
     }
 
     public static void fetch(Utilities.Callback<State> callback) {
         if (callback == null) {
             return;
         }
-        State cached = getCached();
-        long lastTime = getPrefs().getLong(TIMESTAMP_KEY, 0);
-        if (cached != null && System.currentTimeMillis() - lastTime < CACHE_TTL) {
-            callback.run(cached);
-            return;
-        }
-
-        synchronized (pendingCallbacks) {
-            pendingCallbacks.add(callback);
-            if (remoteInFlight) {
-                return;
-            }
-            remoteInFlight = true;
-        }
-
-        Request request = new Request.Builder()
-                .url("https://api.coinbase.com/v2/exchange-rates?currency=" + USD)
-                .build();
-
-        HTTP_CLIENT.newCall(request).enqueue(new Callback() {
-            @Override
-            public void onFailure(@NonNull Call call, @NonNull IOException e) {
-                FileLog.e(e);
-                completeRemote(null);
-            }
-
-            @Override
-            public void onResponse(@NonNull Call call, @NonNull Response response) {
-                if (!response.isSuccessful()) {
-                    response.close();
-                    onFailure(call, new IOException("Unexpected code " + response));
-                    return;
-                }
-                try (ResponseBody body = response.body()) {
-                    State state = parseState(GSON.fromJson(body.charStream(), CoinbaseResponse.class));
-                    if (state != null) {
-                        cacheValue = state;
-                        try {
-                            getPrefs().edit()
-                                    .putString(CACHE_KEY, GSON.toJson(state))
-                                    .putLong(TIMESTAMP_KEY, System.currentTimeMillis())
-                                    .apply();
-                        } catch (Exception e) {
-                            FileLog.e(e);
-                        }
-                    }
-                    completeRemote(state);
-                } catch (Exception e) {
-                    FileLog.e(e);
-                    completeRemote(null);
-                }
-            }
-        });
+        fetcher.fetch(0, 0, callback);
     }
 
     private static State parseState(CoinbaseResponse response) {

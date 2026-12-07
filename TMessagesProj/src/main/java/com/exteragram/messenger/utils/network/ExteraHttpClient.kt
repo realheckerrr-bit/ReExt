@@ -17,15 +17,7 @@ package com.exteragram.messenger.utils.network
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-/**
- * Shared short-timeout OkHttp client for exteraGram network features.
- *
- * Ported from v13.2.2 verbatim (WAVE 0, engine/network layer).
- * Kotlin callers: `ExteraHttpClient.client`
- * Java callers:   `ExteraHttpClient.INSTANCE.getClient()` (the field also carries @JvmStatic)
- */
 object ExteraHttpClient {
-    @JvmStatic
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)

@@ -14,13 +14,14 @@
 
 package com.exteragram.messenger.adblock.backend;
 
-import android.content.Context;
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import com.exteragram.messenger.backup.PreferencesUtils;
+import com.exteragram.messenger.utils.network.ExteraHttpClient;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -58,8 +59,8 @@ public class SubscriptionsManager {
 
     public SubscriptionsManager() {
         this.queue = new DispatchQueue("SubscriptionsManager");
-        this.client = new OkHttpClient();
-        this.prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.client = ExteraHttpClient.INSTANCE.getClient();
+        this.prefs = PreferencesUtils.getPreferences(PREFS_NAME);
     }
 
     public static SubscriptionsManager getInstance() {
@@ -114,8 +115,7 @@ public class SubscriptionsManager {
             }
             var url = key.substring(KEY_LEGACY_CONTENT.length());
             if (values.containsKey(KEY_METADATA + url) && !values.containsKey(KEY_REDIRECT + url)
-                    && entry.getValue() instanceof String) {
-                String content = (String) entry.getValue();
+                    && entry.getValue() instanceof String content) {
                 var file = getFileForUrl(url);
                 if (!file.isFile() && !writeFilterFile(file, content)) {
                     continue;

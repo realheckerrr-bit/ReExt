@@ -19,6 +19,7 @@ import androidx.annotation.Nullable;
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.adblock.interop.AdBlock;
 import com.exteragram.messenger.adblock.interop.NativeAdBlock;
+import com.exteragram.messenger.utils.network.RemoteUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DispatchQueue;
@@ -54,7 +55,7 @@ public class AdBlockManager {
     }
 
     public static boolean isAvailable() {
-        return !NativeAdBlock.isLoadFailed();
+        return RemoteUtils.getBooleanConfigValue(RemoteUtils.USE_ADBLOCK, false) && !NativeAdBlock.isLoadFailed();
     }
 
     public static boolean isActive() {
@@ -95,7 +96,7 @@ public class AdBlockManager {
             }
             return;
         }
-        if (!NativeAdBlock.loadLibraries()) {
+        if (!RemoteUtils.getBooleanConfigValue(RemoteUtils.USE_ADBLOCK, false) || !NativeAdBlock.loadLibraries()) {
             return;
         }
         if (onReady != null) {

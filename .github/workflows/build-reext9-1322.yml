@@ -1,15 +1,16 @@
-name: Build ReExt9 (13.2.2 base)
+name: Build ReExt9 (13.2.2 engine)
 
-# Builds exteraGram v13.2.2 upstream as the ReExt9 base (all features present),
-# then the classic-UI adaptation is applied on top.
+# ReExt9 = exteraGram v13.2.2 (full feature set) with the classic 9.6.6 UI.
+# The 13.2.2 source tree lives in this repository; the 9.6.6 look is applied
+# progressively on top of it. No upstream clone: everything is built in place.
 on:
   workflow_dispatch:
   push:
     branches: [ reext-13.2.2-ui ]
 
-env:
-  UPSTREAM_REPO: https://github.com/exteraSquad/exteraGram.git
-  UPSTREAM_TAG: v13.2.2
+concurrency:
+  group: reext9-1322-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -19,10 +20,31 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout overlay repo
+      - name: Free disk space
+        run: |
+          echo "--- before ---"; df -h / | tail -n1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+                      /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/system-images
+          sudo apt-get remove -y '^dotnet-.*' '^llvm-.*' 2>/dev/null || true
+          sudo apt-get autoremove -y >/dev/null 2>&1 || true
+          sudo rm -rf /var/lib/apt/lists/* || true
+          echo "--- after ---"; df -h / | tail -n1
+
+      - name: Install host build tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build librsvg2-bin webp pkg-config
+
+      - name: Checkout ReExt9 (13.2.2 source + submodules)
         uses: actions/checkout@v4
         with:
-          path: reext
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Show submodule state
+        run: |
+          git submodule status --recursive | head -n 40
+          echo "submodule entries: $(git submodule status --recursive | wc -l)"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -30,42 +52,30 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Show available SDK components
+      - name: Set up Android SDK / NDK / CMake
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms" || true
-          ls "$ANDROID_HOME/build-tools" || true
-          ls "$ANDROID_HOME/ndk" || true
-          df -h / | tail -n1
+          sdkmanager --version || true
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          # platforms/build-tools/NDK/CMake required by exteraGram 13.2.2
+          sdkmanager --install "platform-tools" "platforms;android-37" \
+            "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.0" || true
+          sdkmanager --channel=3 --install "platforms;android-37" \
+            "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.0" || true
+          echo "--- platforms ---"; ls "$ANDROID_HOME/platforms" || true
+          echo "--- build-tools ---"; ls "$ANDROID_HOME/build-tools" || true
+          echo "--- ndk ---"; ls "$ANDROID_HOME/ndk" || true
+          echo "--- cmake ---"; ls "$ANDROID_HOME/cmake" || true
 
-      - name: Clone upstream 13.2.2 with submodules
-        run: |
-          git clone --depth 1 --branch "$UPSTREAM_TAG" \
-            --recurse-submodules --shallow-submodules "$UPSTREAM_REPO" src
-          cd src
-          git submodule update --init --recursive --depth 1
-          git log --oneline -1
-          git submodule status --recursive | wc -l
-          df -h / | tail -n1
-
-      - name: Apply ReExt9 overlay
-        run: |
-          cd src
-          # App name
-          sed -i 's|>exteraGram</string>|>ReExt9</string>|' TMessagesProj/src/main/res/values/extera.xml
-          grep -n 'exteraAppName' TMessagesProj/src/main/res/values/extera.xml | head -n3
-          # Optional overlay tree from our repo (UI adaptation files land here)
-          if [ -d ../reext/overlay-1322 ]; then
-            cp -a ../reext/overlay-1322/. ./
-            echo "overlay applied"
-          else
-            echo "no overlay-1322 directory yet"
-          fi
-
-      - name: Configure signing and API keys
+      - name: Write API keys and signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.REEXT_KEYSTORE_B64 }}
         run: |
@@ -73,7 +83,6 @@ jobs:
             echo "::error::REEXT_KEYSTORE_B64 secret is missing"
             exit 1
           fi
-          cd src
           mkdir -p TMessagesProj/config
           printf '%s' "$KEYSTORE_B64" | base64 -d > TMessagesProj/config/exteraGram.jks
           cat > API_KEYS <<'EOF'
@@ -84,34 +93,38 @@ jobs:
           SIGNING_KEY_ALIAS=reext
           SIGNING_KEY_PASSWORD=reextpass
           EOF
+          cat > local.properties <<EOF
+          sdk.dir=$ANDROID_HOME
+          EOF
+          echo "keystore bytes: $(stat -c%s TMessagesProj/config/exteraGram.jks)"
+          "$JAVA_HOME/bin/keytool" -list -keystore TMessagesProj/config/exteraGram.jks -storepass reextpass | tail -n2
 
       - name: Build signed full arm64 release
         run: |
-          cd src
           ./gradlew :TMessagesProj:assembleFullArm64Release \
-            --no-daemon --console=plain \
+            --no-daemon --no-configuration-cache --console=plain \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
-      - name: Locate APK and verify signature
+      - name: Verify APK signature
         run: |
-          cd src
           APK=$(find TMessagesProj/build/outputs/apk -name '*.apk' | head -n1)
           echo "APK=$APK"
           ls -lh "$APK"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner" verify --print-certs "$APK"
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK"
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ReExt9-13.2.2-upstream-arm64
-          path: src/TMessagesProj/build/outputs/apk/**/*.apk
+          name: ReExt9-13.2.2-full-arm64
+          path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
-      - name: Publish release
+      - name: Publish GitHub release
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v13.2.2-upstream-${{ github.run_number }}
-          name: "ReExt9 v13.2.2 upstream base (Build #${{ github.run_number }})"
-          files: src/TMessagesProj/build/outputs/apk/**/*.apk
+          tag_name: v13.2.2-reext-${{ github.run_number }}
+          name: "ReExt9 v13.2.2 (Build #${{ github.run_number }})"
+          files: TMessagesProj/build/outputs/apk/**/*.apk
           generate_release_notes: true
