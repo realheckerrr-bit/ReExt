@@ -1,0 +1,117 @@
+name: Build ReExt9 (13.2.2 base)
+
+# Builds exteraGram v13.2.2 upstream as the ReExt9 base (all features present),
+# then the classic-UI adaptation is applied on top.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ reext-13.2.2-ui ]
+
+env:
+  UPSTREAM_REPO: https://github.com/exteraSquad/exteraGram.git
+  UPSTREAM_TAG: v13.2.2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout overlay repo
+        uses: actions/checkout@v4
+        with:
+          path: reext
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Show available SDK components
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
+          ls "$ANDROID_HOME/ndk" || true
+          df -h / | tail -n1
+
+      - name: Clone upstream 13.2.2 with submodules
+        run: |
+          git clone --depth 1 --branch "$UPSTREAM_TAG" \
+            --recurse-submodules --shallow-submodules "$UPSTREAM_REPO" src
+          cd src
+          git submodule update --init --recursive --depth 1
+          git log --oneline -1
+          git submodule status --recursive | wc -l
+          df -h / | tail -n1
+
+      - name: Apply ReExt9 overlay
+        run: |
+          cd src
+          # App name
+          sed -i 's|>exteraGram</string>|>ReExt9</string>|' TMessagesProj/src/main/res/values/extera.xml
+          grep -n 'exteraAppName' TMessagesProj/src/main/res/values/extera.xml | head -n3
+          # Optional overlay tree from our repo (UI adaptation files land here)
+          if [ -d ../reext/overlay-1322 ]; then
+            cp -a ../reext/overlay-1322/. ./
+            echo "overlay applied"
+          else
+            echo "no overlay-1322 directory yet"
+          fi
+
+      - name: Configure signing and API keys
+        env:
+          KEYSTORE_B64: ${{ secrets.REEXT_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::REEXT_KEYSTORE_B64 secret is missing"
+            exit 1
+          fi
+          cd src
+          mkdir -p TMessagesProj/config
+          printf '%s' "$KEYSTORE_B64" | base64 -d > TMessagesProj/config/exteraGram.jks
+          cat > API_KEYS <<'EOF'
+          APP_ID=4
+          APP_HASH="014b35b6184100b085b0d0572f9b5103"
+          MAPS_V2_API=""
+          SIGNING_KEY_STORE_PASSWORD=reextpass
+          SIGNING_KEY_ALIAS=reext
+          SIGNING_KEY_PASSWORD=reextpass
+          EOF
+
+      - name: Build signed full arm64 release
+        run: |
+          cd src
+          ./gradlew :TMessagesProj:assembleFullArm64Release \
+            --no-daemon --console=plain \
+            -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+
+      - name: Locate APK and verify signature
+        run: |
+          cd src
+          APK=$(find TMessagesProj/build/outputs/apk -name '*.apk' | head -n1)
+          echo "APK=$APK"
+          ls -lh "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner" verify --print-certs "$APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReExt9-13.2.2-upstream-arm64
+          path: src/TMessagesProj/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v13.2.2-upstream-${{ github.run_number }}
+          name: "ReExt9 v13.2.2 upstream base (Build #${{ github.run_number }})"
+          files: src/TMessagesProj/build/outputs/apk/**/*.apk
+          generate_release_notes: true
