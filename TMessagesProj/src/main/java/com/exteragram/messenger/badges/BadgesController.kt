@@ -50,7 +50,7 @@ object BadgesController {
     fun onBadgeClicked(fragment: BaseFragment?, userId: Long) {
         val message = getBadgeMessage(userId) ?: return
         if (fragment != null) {
-            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.verified, message).show()
+            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.contact_check, message).show()
         } else {
             AndroidUtilities.runOnUIThread {
                 // Fallback if no fragment is attached

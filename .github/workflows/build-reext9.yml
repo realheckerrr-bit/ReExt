@@ -41,7 +41,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Signed Arm64 Release APK
-        run: ./gradlew assembleArm64Release --no-daemon --console=plain
+        run: ./gradlew assembleArm64Release --no-daemon --no-configuration-cache --console=plain
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
