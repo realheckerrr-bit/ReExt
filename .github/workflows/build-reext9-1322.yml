@@ -7,6 +7,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ reext-13.2.2-ui ]
+    # docs-only pushes do not need a 30-minute native build
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
 
 concurrency:
   group: reext9-1322-${{ github.ref }}

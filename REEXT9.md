@@ -1,0 +1,148 @@
+# ReExt9 — Handover (as of 2026-12-09)
+
+> Full 9.6.6-UI exteraGram-style app is being built as **ReExt9 v13.2.2** = exteraGram **13.2.2 source + classic 9.6.6 UI**.
+
+## Current position
+
+- Branch: `reext-13.2.2-ui`
+- HEAD: `eb9a843b` `ReExt9: apply classic-9.6.6 appearance defaults (stage 2)`
+- Last green CI build: `eb9a843b` (`ReExt9: apply classic-9.6.6 appearance defaults (stage 2)`) — see “Stage 1 shipped” / “Stage 2 shipped” below.
+- Base commit (vendored source): `fd545b87` `ReExt9: vendor exteraGram 13.2.2 source as the new base (classic 9.6.6 UI to be applied on top)`
+- Fallback branch: `reext-9.6.6-port` (9.6.6 base + badges/inline-math work, older signed APKs)
+
+### How the 13.2.2 base was vendored (2026-12-07 session)
+
+1. Stopped the CI run that cloned upstream `exteraSquad/exteraGram` (`47889922442` — cancelled).
+2. Vendored the full upstream **v13.2.2** source tree (`b4d852f4`, tag `v13.2.2`) into the repo:
+   - cleared tracked files via `git rm -rq .`,
+   - copied `.ref-13.2.2` → repo root (excluded `.git`), `/E /XD .git`,
+   - recreated **21 gitlinks** via `git ls-tree -r HEAD | grep ^160000` + `git update-index --add --cacheinfo 160000,<sha>,<path>`,
+   - forced-added 3 files wrongly ignored by upstream `.gitignore` (`**.patch`):
+     `TMessagesProj/jni/gram-wallet/wallet-engine.patch`,
+     `TMessagesProj/jni/prebuild/patches/ffmpeg/0001-*.patch`,
+     `TMessagesProj/jni/prebuild/patches/ffmpeg/0002-*.patch`,
+   - restored `.github/` from `/tmp/reext-preserve-1322`.
+3. Branding: `TMessagesProj/src/main/res/values/extera.xml` → `<string name="exteraAppName" translatable="false">ReExt9</string>`.
+4. APK naming: `TMessagesProj/build.gradle` `outputFileName.set("ReExt9-${APP_VERSION_NAME}-${appTypeFlavorName}${buildTypePrefix}-${abi}.apk")`.
+5. Workflow now builds **in place** (no upstream clone):
+   `.github/workflows/build-reext9-1322.yml` → `chmod +x gradlew`, `:TMessagesProj:assembleFullArm64Release`, apksigner verify, artifact `ReExt9-13.2.2-full-arm64`, release `v13.2.2-reext-N`.
+6. Fixed `gradle/actions/setup-gradle` `validate-wrappers: false` (Gradle 9.4.1 wrapper jar not in allowlist).
+
+## Stage 1 shipped (2026-12-07)
+
+The in-repo 13.2.2 build is green — the toolchain risk called out below never materialised:
+
+- Run `47896243988` on `64cdbd77`: **success** in 20m41s, all 14 steps green
+  (Android SDK/NDK/CMake → Build signed full arm64 release → apksigner verify → artifact → release).
+- Release **`v13.2.2-reext-4`** (marked Latest) ships
+  `ReExt9-13.2.2-full-arm64-v8a.apk`, 87,687,871 bytes,
+  sha256 `ed073ee96e7a078e9d5c56d451e3b45bd066f8ea33f89187eb1c9401cd1879d3`.
+  (The older `build-reext9.yml` path produced a 42 MB APK on `reext-9.6.6-port`; the 13.2.2
+  full build is roughly twice the size, mostly the native/python payload.)
+- Old failure `47894640582` (exit 126) is fixed and superseded; `gradlew` exec bit is restored.
+
+## Stage 2 shipped — classic 9.6.6 appearance defaults (2026-12-09)
+
+Commit `eb9a843b` flips the preference defaults that were listed in the old plan table, so a fresh
+install already starts in the 9.6.6 look. Run `48357092991` on `eb9a843b` is **green** (30m06s, all
+14 steps) and published release **`v13.2.2-reext-5`** (Latest):
+`ReExt9-13.2.2-full-arm64-v8a.apk`, 87,688,131 bytes,
+sha256 `cdd96880cc672cff0c0a1e367261bfb750d97650a87577a8625891cf80e960b7`.
+
+| Pref | 13.2.2 default | now (9.6.6) |
+|---|---|---|
+| `iconPack` | `IconPackType.DEFAULT` | `IconPackType.SOLAR` |
+| `navigationDrawer` | false | **true** |
+| `headerBlurStyle` | `PROGRESSIVE` | `DEFAULT` |
+| `glassOutlineStyle` | `GLARE` | `HIDDEN` |
+| `newLoadingStyle` | true | false |
+| `newSliderStyle` | true | false |
+| `sectionRadius` | `DEFAULT_SECTION_RADIUS_DP` | `0f` |
+| `gooeyAvatarAnimation` | true | false |
+| `senderMiniAvatars` | true | false |
+| `transitionAnimation` | `SPRING` | `DEFAULT` |
+| `stickerSize` | 12.0f | 14.0f |
+| `avatarCorners` | 28.0f | 28.0f (intentional, see below) |
+| `newSwitchStyle` | true | true (no change) |
+
+`avatarCorners`: 9.6.6 used 30.0f, but 13.2.2 has the same radius formula
+(`avatarCorners * size / 56`, `ExteraConfig.getAvatarCorners`) with a slider range of 0..28 and a
+backup validator that rejects > 28. 28 on a 56dp avatar is already a full circle, so 30 would render
+identically while leaving an unrepresentable value in the UI/backup path — hence 28.
+
+Drawer navigation is genuinely wired in 13.2.2: `LaunchActivity.syncDrawerContainerEnabled()`,
+`DrawerContainer`, `ActionBar`, `DialogsActivity` all branch on `ExteraConfig.getNavigationDrawer()`,
+and `DialogsActivity` hides the bottom tabs when it is on. `MainTabsActivity` still hosts the tabs,
+so this is a real mode switch, not a dead pref.
+
+Still to do for a convincing 9.6.6 revert (none of it started):
+- `LiteMode.kt` `FLAG_CHAT_BLUR` (256) / `FLAG_LIQUID_GLASS` (1<<18) — default them off / force off.
+- `BlurredBackgroundDrawable.updateColors()` — force opaque background, no stroke/shadow/outline.
+- Glass: `org.telegram.utils.glass.GlassEngine` / `GlassSettings` — bypass entirely.
+- Profile header layout (13.2.2 redesign) — real porting work, no pref flag exists.
+- Visual QA of the drawer mode, icon pack and section radius on device.
+
+## Build requirements for the in-repo 13.2.2 build (CI)
+
+- JDK 21 (temurin), Python 3.11, Android SDK:
+  - `platform-tools`, `platforms;android-37`, `build-tools;36.0.0`, `ndk;29.0.14206865`, `cmake;4.0.0` (second attempt `--channel=3`).
+- Host apt: `ninja-build`, `librsvg2-bin`, `webp`, `pkg-config`.
+- Keystore/secret: `REEXT_KEYSTORE_B64` (base64 of `TMessagesProj/config/reext.jks`, alias `reext`, pass `reextpass`).
+- `API_KEYS` file at repo root:
+  ```
+  APP_ID=4
+  APP_HASH="014b35b6184100b085b0d0572f9b5103"
+  MAPS_V2_API=""
+  SIGNING_KEY_STORE_PASSWORD=reextpass
+  SIGNING_KEY_ALIAS=reext
+  SIGNING_KEY_PASSWORD=reextpass
+  ```
+- Keystore is decoded to `TMessagesProj/config/exteraGram.jks`.
+- `local.properties`: `sdk.dir=$ANDROID_HOME`.
+
+## Toolchain (13.2.2 upstream contract)
+
+- Root `build.gradle`: AGP `9.1.1`, Kotlin `2.3.20`, KSP `2.3.14`, `com.chaquopy.python` `17.0.2`, baselineprofile plugin `1.5.0`.
+- Gradle wrapper: `gradle-9.4.1`.
+- `TMessagesProj/build.gradle`: compileSdk `37`, buildTools `36.0.0`, ndk `29.0.14206865`, minSdk 24, targetSdk 36, cmake `4.0.0+`, flavors `lite`/`full` × `x86`/`arm64`/`x64`/`afat`, `jniLibs.srcDirs = ['jni','jniLibs']`.
+- `full` flavor → Chaquopy python 3.11 + `TMessagesProj/gradle/extera-python.gradle`, pip installs bs4/debugpy/lxml/packaging/pillow/requests/PyYAML, `Tools/download_analyzer.py` downloads plugin analyzer.
+- `settings.gradle` requires submodules `TMessagesProj/lib/jlatexmath/jlatexmath` and `TMessagesProj_Modules/media/core_settings.gradle` (gitlinks created OK).
+- Version: `APP_VERSION_NAME=13.2.2`, `APP_VERSION_CODE=7303` → versionCode `7303*10 + abiVersionCode` (e.g. arm64=73035), which is above the old ReExt9 build's 33625 → installable as an update.
+
+## Verified completeness (important)
+
+- Source tree is complete; no missing closed-source modules. The `editor`/`preferences`/`translationProvider` imports resolve to top-level declarations inside `TMessagesProj/src/main/java/com/exteragram/messenger/ExteraConfig.kt` lines 200-202 etc.
+- `com/exteragram/messenger/ExteraConfig.kt` lines 200-202:
+  ```
+  const val CONFIG_NAME = "exteraconfig"
+  val preferences: SharedPreferences = PreferencesUtils.getPreferences(CONFIG_NAME)
+  val editor: SharedPreferences.Editor = preferences.edit()
+  ```
+- extera prefs files seen: `exteraconfig` (ExteraConfig), `aiConfig` (AiConfig), `pillstackconfig` (PillStackConfig), `mainconfig` (Telegram MAIN_CONFIG).
+- `ExteraConfig.reloadConfig()`, `ExteraConfig.getEditor()` used by backup code — all exist in the file.
+- No `.github/workflows` in upstream ref — they only exist in our repo now.
+
+## Reference: where the remaining revert work lives
+
+- `LiteMode.kt`: `FLAG_CHAT_BLUR` (256) / `FLAG_LIQUID_GLASS` (1<<18) gating glass & blur. 9.6.6 had none → default them off / force off when classic mode on.
+- `BlurredBackgroundDrawable.updateColors()` (in `org.telegram.ui.Components.blur3.drawable`) → force opaque background, zero stroke/shadow/outline for the classic flat look.
+- Glass: `org.telegram.utils.glass.GlassEngine` + `GlassSettings`; `GlassUiHelper` already treats `GlassOutlineStyle.HIDDEN` as “no outline”.
+- Profile header: 13.2.2 redesign (`AvatarContainer`/`RichMessageLayout`-era) — needs porting of the 9.6.6 profile layout; no pref flag found → real revert work.
+- Bottom navigation: `MainTabsActivity` hosts the tabs; the classic drawer is the `navigationDrawer` pref (`LaunchActivity.syncDrawerContainerEnabled`, `DrawerContainer`, `ActionBar`, `DialogsActivity`).
+- Icons: `res-solar`, `res-remix`, `res-tabs` source sets already present.
+
+## Known good results on branch `reext-9.6.6-port` (context)
+
+- Release #9 green: `ReExt9-13.2.2-arm64-v8a-release.apk` (42.16 MB) via `build-reext9.yml` with persistent keystore (`REEXT_KEYSTORE_B64` secret, SHA-256 `86:06:D1:...:10:0D`) + Maven Central mirror.
+- Badge wiring (`BadgesController.appendBadge` → DialogCell/ChatMessageCell/ProfileActivity) commit `ff7b5612`.
+- Inline math wiring commit `1b3ffa65`.
+- Commits on the 9.6.6-port side: `c5b800d1, e60b0176, 58defa3f, e97c22f3, ecf826b2, ff7b5612, 1b3ffa65`.
+
+## Open items / next actions (for the next agent)
+
+1. The stage-2 run on `eb9a843b` is green and `v13.2.2-reext-5` is published; CI remains the only
+   build path (the workflow builds every push to `reext-13.2.2-ui`, except docs-only pushes).
+2. Finish the non-default parts of the revert: `LiteMode` blur/glass flags, `BlurredBackgroundDrawable`, profile header, glass engine — each as its own commit so a regression is easy to bisect.
+3. Visual QA on device: drawer mode vs bottom tabs, solar icon coverage, flat sections, no glass outlines.
+4. If a change turns out to be too divergent, the previous signed APK is always available:
+   `v13.2.2-reext-4` (stage-1 build) and the `reext-9.6.6-port` artifacts.
