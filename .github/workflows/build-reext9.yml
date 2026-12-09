@@ -28,16 +28,22 @@ jobs:
       - name: Setup Signing Keystore & API_KEYS
         env:
           KEYSTORE_B64: ${{ secrets.REEXT_KEYSTORE_B64 }}
+          TELEGRAM_API_ID: ${{ secrets.REEXT_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.REEXT_API_HASH }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
             echo "::error::REEXT_KEYSTORE_B64 secret is missing - add it so releases stay signed with the same key"
             exit 1
           fi
+          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            echo "::error::REEXT_API_ID / REEXT_API_HASH secrets are missing - published APP_ID=4 gets API_ID_PUBLISHED_FLOOD"
+            exit 1
+          fi
           mkdir -p TMessagesProj/config
           printf '%s' "$KEYSTORE_B64" | base64 -d > TMessagesProj/config/reext.jks
-          cat << 'EOF' > API_KEYS
-          APP_ID=4
-          APP_HASH="014b35b6184100b085b0d0572f9b5103"
+          cat > API_KEYS <<EOF
+          APP_ID=$TELEGRAM_API_ID
+          APP_HASH="$TELEGRAM_API_HASH"
           MAPS_V2_API=""
           SIGNING_KEY_STORE_PASSWORD=reextpass
           SIGNING_KEY_ALIAS=reext
