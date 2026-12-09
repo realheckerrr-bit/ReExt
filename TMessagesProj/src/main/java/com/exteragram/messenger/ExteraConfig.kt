@@ -236,7 +236,7 @@ var doNotMarkAsNew = ArrayList<String>()
 var newFeaturesShowedAt = HashMap<String, Long>()
 
 // Icon Packs
-var iconPack by EnumPref(IconPackType.DEFAULT)
+var iconPack by EnumPref(IconPackType.SOLAR)
 var editingIconPackId by NullableStringPref(null)
 
 // Appearance
@@ -249,22 +249,22 @@ var centerTitle by BooleanPref(false)
 var hideStories by BooleanPref(false)
 var hideFloatingButton by BooleanPref(false)
 var hideDialogsSearchBar by BooleanPref(false)
-var senderMiniAvatars by BooleanPref(true)
+var senderMiniAvatars by BooleanPref(false)
 var titleText by IntegerPref(0)
 var tabIcons by EnumPref(TITLES_ONLY)
 var tabCounterMode by EnumPref(TabCounterMode.ALL)
 var hideAllChats by BooleanPref(false)
 
 var squareFab by BooleanPref(true)
-var sectionRadius by FloatPref(DEFAULT_SECTION_RADIUS_DP.toFloat())
+var sectionRadius by FloatPref(0f)
 private var sectionsSeparatedHeadersPreference by BooleanPref(true, "sectionsSeparatedHeaders")
 var sectionsSeparatedHeaders: Boolean
     get() = dividerStyle == DividerStyle.SEGMENTS || sectionsSeparatedHeadersPreference
     set(value) {
         sectionsSeparatedHeadersPreference = if (dividerStyle == DividerStyle.SEGMENTS) true else value
     }
-var newLoadingStyle by BooleanPref(true)
-var newSliderStyle by BooleanPref(true)
+var newLoadingStyle by BooleanPref(false)
+var newSliderStyle by BooleanPref(false)
 var newSwitchStyle by BooleanPref(true)
 var newChatHeaderStyle by BooleanPref(false)
 var newNavigationBarStyle by BooleanPref(false)
@@ -288,22 +288,22 @@ var playerMode by IntegerPref(0)
 var tabletMode by IntegerPref(0)
 var tabletLeftFraction by FloatPref(0.35f)
 var useSystemFonts by BooleanPref(true)
-var gooeyAvatarAnimation by BooleanPref(true)
+var gooeyAvatarAnimation by BooleanPref(false)
 var customThemes by BooleanPref(true)
 var predictiveBackIntensity by FloatPref(1.0f)
-var transitionAnimation by EnumPref(TransitionAnimation.SPRING)
+var transitionAnimation by EnumPref(TransitionAnimation.DEFAULT)
 val springAnimations get() = transitionAnimation == TransitionAnimation.SPRING
 val aospTransitions get() = transitionAnimation == TransitionAnimation.AOSP
 val springSwipeback get() = transitionAnimation != TransitionAnimation.DEFAULT
 
 // Blur Preferences
-var glassOutlineStyle by EnumPref(GlassOutlineStyle.GLARE)
+var glassOutlineStyle by EnumPref(GlassOutlineStyle.HIDDEN)
 var glassMessageMenu by BooleanPref(true)
-var headerBlurStyle by EnumPref(HeaderBlurStyle.PROGRESSIVE)
+var headerBlurStyle by EnumPref(HeaderBlurStyle.DEFAULT)
 
 // Event icon style
 var eventType by IntegerPref(0)
-var navigationDrawer by BooleanPref(false)
+var navigationDrawer by BooleanPref(true)
 var immersiveDrawerAnimation by BooleanPref(false)
 var hideNavigationBarLabels by BooleanPref(false)
 
@@ -311,7 +311,7 @@ var showFeedTab by BooleanPref(false)
 var showFeedUnreadCounter by BooleanPref(true)
 
 // Chats
-var stickerSize by FloatPref(12.0f)
+var stickerSize by FloatPref(14.0f)
 var stickerTimeMode by EnumPref(StickerTimeMode.DEFAULT)
 var replyColors by BooleanPref(true)
 var replyEmoji by BooleanPref(true)
