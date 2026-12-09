@@ -81,14 +81,13 @@ public class LiteMode {
         FLAG_CHAT_BACKGROUND |
         FLAG_CHAT_FORUM_TWOCOLUMN |
         FLAG_CHAT_SPOILER |
-        FLAG_CHAT_BLUR |
         FLAG_CHAT_SCALE |
         FLAG_CHAT_THANOS |
         FLAG_CALLS_ANIMATIONS |
         FLAG_AUTOPLAY_VIDEOS |
         FLAG_AUTOPLAY_GIFS |
         FLAG_PARTICLES
-    ); // 262143
+    ); // 261887
     public static int PRESET_POWER_SAVER = 0;
 
     private static int BATTERY_LOW = 10;
