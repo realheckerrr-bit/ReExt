@@ -122,6 +122,29 @@ Still to do for a convincing 9.6.6 revert (none of it started):
 - `ExteraConfig.reloadConfig()`, `ExteraConfig.getEditor()` used by backup code — all exist in the file.
 - No `.github/workflows` in upstream ref — they only exist in our repo now.
 
+## Login blocker: `API_ID_PUBLISHED_FLOOD` (2026-12-09)
+
+The 13.2.2 build installs and reaches the phone-number screen, but confirming the number (or
+starting QR login) returns Telegram's **`API_ID_PUBLISHED_FLOOD`** dialog and drops back to the
+number screen. The cause is the credential, not the app: `APP_ID=4` /
+`APP_HASH=014b35b6184100b085b0d0572f9b5103` is the published exteraGram/Telegram-fork pair, and
+Telegram throttles/invalidates auth calls made with it.
+
+Fix (both workflows, `build-reext9.yml` and `build-reext9-1322.yml`): `API_KEYS` is now generated from
+the `REEXT_API_ID` / `REEXT_API_HASH` repository secrets, and the build fails early with a clear error
+if they are absent. Create your own pair at <https://my.telegram.org> → API development tools (app
+title/name arbitrary, platform Android), then:
+
+```bash
+gh secret set REEXT_API_ID   --body "<your api_id>"
+gh secret set REEXT_API_HASH --body "<your api_hash>"
+```
+
+Debugging notes for the next session: the phone connects fine (`ping 149.154.167.51` works), the app
+process stays alive at the login screen, and the error surfaces as an in-app `AlertDialog` (title
+`ReExt9`, message `API_ID_PUBLISHED_FLOOD`), so `uiautomator dump` is enough to read server errors
+without any app-side logging.
+
 ## Reference: where the remaining revert work lives
 
 - `LiteMode.kt`: `FLAG_CHAT_BLUR` (256) / `FLAG_LIQUID_GLASS` (1<<18) gating glass & blur. 9.6.6 had none → default them off / force off when classic mode on.

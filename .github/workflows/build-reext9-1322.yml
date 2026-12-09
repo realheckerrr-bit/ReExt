@@ -85,16 +85,24 @@ jobs:
       - name: Write API keys and signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.REEXT_KEYSTORE_B64 }}
+          TELEGRAM_API_ID: ${{ secrets.REEXT_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.REEXT_API_HASH }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
             echo "::error::REEXT_KEYSTORE_B64 secret is missing"
             exit 1
           fi
+          # Telegram answers the published exteraGram/Telegram-fork credentials with
+          # API_ID_PUBLISHED_FLOOD, so the app must ship the developer's own api_id/api_hash.
+          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            echo "::error::REEXT_API_ID / REEXT_API_HASH secrets are missing - create your own app at https://my.telegram.org and add both secrets"
+            exit 1
+          fi
           mkdir -p TMessagesProj/config
           printf '%s' "$KEYSTORE_B64" | base64 -d > TMessagesProj/config/exteraGram.jks
-          cat > API_KEYS <<'EOF'
-          APP_ID=4
-          APP_HASH="014b35b6184100b085b0d0572f9b5103"
+          cat > API_KEYS <<EOF
+          APP_ID=$TELEGRAM_API_ID
+          APP_HASH="$TELEGRAM_API_HASH"
           MAPS_V2_API=""
           SIGNING_KEY_STORE_PASSWORD=reextpass
           SIGNING_KEY_ALIAS=reext
