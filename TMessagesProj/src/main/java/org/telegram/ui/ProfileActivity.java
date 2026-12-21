@@ -344,6 +344,7 @@ import org.telegram.ui.Components.VectorAvatarThumbDrawable;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.ViewGroupPartRenderer;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
+import org.telegram.utils.glass.GlassEngine;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
@@ -3371,8 +3372,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         nameTextView.setTextColor(Color.WHITE);
                         nameTextView.setPivotY(nameTextView.getMeasuredHeight());
-                        nameTextView.setScaleX(1.38f);
-                        nameTextView.setScaleY(1.38f);
+                        nameTextView.setScaleX(1.67f);
+                        nameTextView.setScaleY(1.67f);
                         if (scamDrawable != null) {
                             scamDrawable.setColor(Color.argb(179, 255, 255, 255));
                         }
@@ -4157,6 +4158,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             });
 
+            // ReExt9 classic: no iOS-style action-buttons row. The legacy floating write button and
+            // the action bar's call/video/edit items stay wired when actionsView is null.
+            if (getActionsExtraHeight() > 0) {
             actionsView = new ProfileActionsView(context, ProfileUiHelper.getBandHeight(), resourcesProvider);
             actionsView.setKeepColorsOnPhoto(DebugConfig.getProfileColorDesign());
             setActionsMode();
@@ -4259,6 +4263,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         break;
                 }
             });
+            }
         }
 
         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
@@ -4365,7 +4370,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         listAdapter = new ListAdapter(context);
         searchAdapter = new SearchAdapter(this, context);
         avatarDrawable = new AvatarDrawable();
-        avatarDrawable.setScaleSize(100f / 42f);
+        avatarDrawable.setScaleSize(1f); // ReExt9 classic: 42dp base avatar (was 100/42 for the redesign)
         avatarDrawable.setProfile(true);
 
         fragmentView.setWillNotDraw(false);
@@ -5643,10 +5648,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
         avatarContainer.setPivotX(0);
         avatarContainer.setPivotY(0);
+        // ReExt9 classic: parent the avatar directly (42dp, left-aligned). avatarGooey stays
+        // constructed but detached so its guards short-circuit and the classic look is preserved.
         avatarGooey = new ProfileGooeyView(context);
-        avatarGooey.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT));
-        avatarContainer2.addView(avatarGooey, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-//        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
+        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(42, 42, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
         avatarImage = new AvatarImageView(context) {
             @Override
             public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
@@ -5707,6 +5712,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 return;
             }
+            // ReExt9 classic: tap expands the header inline first, then falls back to the gallery.
+            if (expandAvatar()) {
+                return;
+            }
             openAvatar();
         });
 
@@ -5714,9 +5723,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarImage.setOnLongClickListener(v -> {
             if (avatarBig != null || isTopic) {
                 return false;
-            }
-            if (expandAvatar()) {
-                return true;
             }
             openAvatar();
             return false;
@@ -5733,7 +5739,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             protected void onDraw(Canvas canvas) {
                 if (avatarImage != null && avatarImage.getImageReceiver().hasNotThumb()) {
                     paint.setAlpha((int) (0x55 * avatarImage.getImageReceiver().getCurrentAlpha()));
-                    float cornerRadius = isTopic ? AndroidUtilities.dp(8) : ExteraConfig.getAvatarCorners(100, false, isForum());
+                    float cornerRadius = isTopic ? AndroidUtilities.dp(8) : ExteraConfig.getAvatarCorners(42, false, isForum());
                     canvas.drawRoundRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), cornerRadius, cornerRadius, paint);
                 }
                 super.onDraw(canvas);
@@ -5789,8 +5795,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //            metaball.destroy();
 //        }
         overlaysView = new OverlaysView(context);
-        avatarsBlurView = new ProfileGalleryBlurView(context);
-        avatarsBlurView.setSize(getActionsExtraHeight());
+        // ReExt9 classic: no ProfileGalleryBlurView — the profile photo is always shown sharp.
+        avatarsBlurView = null;
         avatarsViewPager = new ProfileGalleryView(context, userId != 0 ? userId : -chatId, actionBar, listView, avatarImage, getClassGuid(), overlaysView, avatarsBlurView) {
             @Override
             protected void setCustomAvatarProgress(float progress) {
@@ -5805,7 +5811,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarsViewPager.setChatInfo(chatInfo);
         }
         avatarContainer2.addView(avatarsViewPager);
-        avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
+        if (avatarsBlurView != null) {
+            avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
+        }
         avatarContainer2.addView(overlaysView);
         if (actionsView != null) {
             avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
@@ -6022,7 +6030,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else if (chatInfo != null && chatInfo.stories != null && !chatInfo.stories.stories.isEmpty()) {
                     getOrCreateStoryViewer().open(context, chatInfo.stories, provider);
                 } else {
-                    openAvatar();
+                    expandAvatar();
                 }
             }
 
@@ -6492,13 +6500,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int lastHeaderGlassColor;
 
     private void updateHeaderButtonsColors() {
-        if (simpleActionBar == null || headerMenuGlassColors == null) {
+        if (simpleActionBar == null) {
+            return;
+        }
+        final int iconsColor = ColorUtils.blendARGB(profileIconsColor, getThemedColor(Theme.key_windowBackgroundWhiteBlackText), getHeaderSimpleFactor());
+        if (headerMenuGlassColors == null) {
+            // ReExt9 classic: flat header, the buttons are plain icons colored like the header's
+            if (headerIconsColor != iconsColor) {
+                headerIconsColor = iconsColor;
+                simpleActionBar.setItemsColor(iconsColor, false);
+            }
             return;
         }
         if (buttonsGlass != null) {
             buttonsGlass.setSimpleProgress(getHeaderSimpleFactor());
         }
-        final int iconsColor = ColorUtils.blendARGB(profileIconsColor, getThemedColor(Theme.key_windowBackgroundWhiteBlackText), getHeaderSimpleFactor());
         if (headerIconsColor != iconsColor) {
             headerIconsColor = iconsColor;
             simpleActionBar.setItemsColor(iconsColor, false);
@@ -6573,25 +6589,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         final float powProgress = (float) Math.pow(pull, 1.5f);
         final boolean hasStoryView = storyView != null && playProfileAnimation != 2;
 
-        if (isTopic || !ExteraConfig.getGooeyAvatarAnimation()) {
-            avatarGooey.setAlpha(1f - powProgress);
-            giftsView.setAlpha(1f - (float) Math.pow(Math.min(pull, 0.6f) / 0.6f, 1.5f));
+        if (avatarGooey != null) {
+            if (isTopic || !ExteraConfig.getGooeyAvatarAnimation()) {
+                avatarGooey.setAlpha(1f - powProgress);
+                if (giftsView != null) {
+                    giftsView.setAlpha(1f - (float) Math.pow(Math.min(pull, 0.6f) / 0.6f, 1.5f));
+                }
 
-            avatarGooey.setBlurIntensity(0f);
-            avatarGooey.setGooeyEnabled(false);
+                avatarGooey.setBlurIntensity(0f);
+                avatarGooey.setGooeyEnabled(false);
 
-            if (hasStoryView) {
-                storyView.setAlpha(1f - powProgress);
+                if (hasStoryView) {
+                    storyView.setAlpha(1f - powProgress);
+                }
+            } else {
+                avatarGooey.setHideProgress(pull);
+
+                if (hasStoryView) {
+                    storyView.setAlpha(pull > 0 ? lerp(1.0f, 0.0f, ilerp(pull, 0, 0.5f)) : 1.0f);
+                }
             }
-        } else {
-            avatarGooey.setHideProgress(pull);
 
-            if (hasStoryView) {
-                storyView.setAlpha(pull > 0 ? lerp(1.0f, 0.0f, ilerp(pull, 0, 0.5f)) : 1.0f);
-            }
+            avatarGooey.setVisibility(pull >= 1.0f ? View.GONE : View.VISIBLE);
         }
-
-        avatarGooey.setVisibility(pull >= 1.0f ? View.GONE : View.VISIBLE);
         updateHeaderBlur();
     }
 
@@ -6619,19 +6639,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int getHeaderOnlyExtraHeight() {
-        if (getActionsExtraHeight() == 0) {
-            return dp(168f);
-        }
-        return dp(152f);
+        // ReExt9 classic: classic flat header height (was 168/152 for the redesign).
+        return dp(88f);
     }
 
     private int getActionsExtraHeight() {
         return getActionsExtraHeight(true);
     }
     private int getActionsExtraHeight(boolean withPills) {
-        if (userId != 0 && imageUpdater != null && !myProfile)
-            return 0;
-        return ProfileUiHelper.getBandHeight() + dp(withPills && (hasMusic || hasBalance) ? 25 : 0);
+        // ReExt9 classic: no action-buttons band anywhere; the legacy floating write button and
+        // the action bar items are used instead.
+        return 0;
     }
 
     private int getHeaderExtraHeight() {
@@ -6690,7 +6708,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int getAvatarBaseRadius() {
-        return isTopic ? AndroidUtilities.dp(8) : ExteraConfig.getAvatarCorners(needInsetForStories() ? 92 : 100, false, isForum());
+        // ReExt9 classic: 42dp base avatar (was 100dp for the redesign).
+        return isTopic ? AndroidUtilities.dp(8) : ExteraConfig.getAvatarCorners(42, false, isForum());
     }
 
     private void updateAvatarStories() {
@@ -6914,7 +6933,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (!isPulledDown) {
-            refreshNameAndOnlineYBasedOnExpand(diff, newTop);
+            if (expandAnimator != null && expandAnimator.isRunning()) {
+                // ReExt9 classic: freeze the collapsed name/online anchor at the same seed the
+                // expand used instead of recomputing it from the expanded geometry every frame.
+                nameY = expandNameYStartedFrom;
+                onlineY = expandOnlineYStartedFrom;
+            } else {
+                refreshNameAndOnlineYBasedOnExpand(diff, newTop);
+            }
         } else if (extraHeight >= getHeaderOnlyExtraHeight() && expandProgress < 0.33f) {
             refreshNameAndOnlineY();
         }
@@ -6924,7 +6950,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (lockIconDrawable != null) {
-            lockIconDrawable.setColorFilter(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : ColorUtils.blendARGB(getThemedColor(Theme.key_chat_lockIcon), Color.WHITE, value), PorterDuff.Mode.MULTIPLY);
+            lockIconDrawable.setColorFilter(ColorUtils.blendARGB(getThemedColor(Theme.key_chat_lockIcon), Color.WHITE, value), PorterDuff.Mode.MULTIPLY);
         }
 
         if (verifiedCrossfadeDrawable != null) {
@@ -6938,20 +6964,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         updateEmojiStatusDrawableColor(value);
 
         // the centred name and status (also with the header collapsed) go to the bottom left of the photo
-        final float nameX = this.nameX;
-        final float onlineX = this.onlineX;
+        float nameX = this.nameX;
+        float onlineX = this.onlineX;
+        if (diff < 1f) {
+            nameX = AndroidUtilities.lerp(-dpf2(42 + 21), nameX, diff);
+            onlineX = AndroidUtilities.lerp(-dpf2(42 + 21), onlineX, diff);
+        }
         final float kx = dpf2(8);
-        final float ky = isPulledDown ? dpf2(8) : dpf2(-24);
+        final float ky = dpf2(8);
 
         final float nameTextViewXEnd = AndroidUtilities.dpf2(18f) - ((FrameLayout.LayoutParams) nameTextView.getLayoutParams()).leftMargin;
-        final float nameTextViewYEnd = newTop + extraHeight - getActionsExtraHeight() - AndroidUtilities.dpf2(30f) - nameTextView.getBottom();
+        final float nameTextViewYEnd = newTop + extraHeight - getActionsExtraHeight() - AndroidUtilities.dpf2(38f) - nameTextView.getBottom();
         final float nameTextViewCx = kx + nameX + (nameTextViewXEnd - nameX) / 2f;
         final float nameTextViewCy = ky + nameY + (nameTextViewYEnd - nameY) / 2f;
         final float nameTextViewX = (1 - value) * (1 - value) * nameX + 2 * (1 - value) * value * nameTextViewCx + value * value * nameTextViewXEnd;
         final float nameTextViewY = (1 - value) * (1 - value) * nameY + 2 * (1 - value) * value * nameTextViewCy + value * value * nameTextViewYEnd;
 
         final float onlineTextViewXEnd = AndroidUtilities.dpf2(16f) - ((FrameLayout.LayoutParams) onlineTextView.getLayoutParams()).leftMargin;
-        final float onlineTextViewYEnd = newTop + extraHeight - getActionsExtraHeight() - AndroidUtilities.dpf2(10f) - onlineTextView.getBottom();
+        final float onlineTextViewYEnd = newTop + extraHeight - getActionsExtraHeight() - AndroidUtilities.dpf2(18f) - onlineTextView.getBottom();
         final float onlineTextViewCx = kx + onlineX + (onlineTextViewXEnd - onlineX) / 2f;
         final float onlineTextViewCy = ky + onlineY + (onlineTextViewYEnd - onlineY) / 2f;
         final float onlineTextViewX = (1 - value) * (1 - value) * onlineX + 2 * (1 - value) * value * onlineTextViewCx + value * value * onlineTextViewXEnd;
@@ -6991,8 +7021,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         onlineTextView.setTextColor(ColorUtils.blendARGB(applyPeerColor(statusColor, true, online), 0xB3FFFFFF, value));
         if (extraHeight > getHeaderOnlyExtraHeight()) {
             nameTextView.setPivotY(AndroidUtilities.lerp(0, nameTextView.getMeasuredHeight(), value));
-            nameTextView.setScaleX(AndroidUtilities.lerp(1f + 0.12f * diff, 1.38f, value));
-            nameTextView.setScaleY(AndroidUtilities.lerp(1f + 0.12f * diff, 1.38f, value));
+            nameTextView.setScaleX(AndroidUtilities.lerp(1f + 0.12f * diff, 1.67f, value));
+            nameTextView.setScaleY(AndroidUtilities.lerp(1f + 0.12f * diff, 1.67f, value));
         }
         needLayoutText(Math.min(1f, diff));
 
@@ -7000,16 +7030,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             showStatusButton.setBackgroundColor(ColorUtils.blendARGB(Theme.multAlpha(Theme.adaptHSV(actionBarBackgroundColor, +0.18f, -0.1f), 0.5f), 0x23ffffff, currentExpandAnimatorValue));
         }
 
-        nameTextView.setTextColor(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : ColorUtils.blendARGB(getThemedColor(Theme.key_profile_title), Color.WHITE, currentExpandAnimatorValue));
-        actionBar.setItemsColor(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : ColorUtils.blendARGB(getThemedColor(Theme.key_actionBarDefaultIcon), Color.WHITE, value), false);
+        nameTextView.setTextColor(ColorUtils.blendARGB(headerTitleColor(), Color.WHITE, currentExpandAnimatorValue));
+        actionBar.setItemsColor(ColorUtils.blendARGB(headerIconColor(), Color.WHITE, value), false);
         actionBar.setMenuOffsetSuppressed(true);
 
         avatarImage.setForegroundAlpha(value);
 
         final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) avatarContainer.getLayoutParams();
-        params.width = (int) lerp(dpf2(100), listView.getMeasuredWidth() / avatarScale, value);
-        params.height = (int) lerp(dpf2(100), (extraHeight + newTop) / avatarScale, value);
-        fixAvatarImageInCenter();
+        params.width = (int) lerp(dpf2(42), listView.getMeasuredWidth() / avatarScale, value);
+        params.height = (int) lerp(dpf2(42), (extraHeight + newTop) / avatarScale, value);
+        params.leftMargin = (int) lerp(dpf2(64f), 0f, value);
+        // ReExt9 classic: left-anchored slide to the top-left corner during the expand animation.
+        avatarContainer.setTranslationX(AndroidUtilities.lerp(avatarX, 0f, value));
         avatarContainer.requestLayout();
 
         if (giftsView != null) {
@@ -7026,12 +7058,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return Utilities.clamp01((extraHeight - getActionsExtraHeight()) / (getHeaderOnlyExtraHeight()));
     }
 
+    // ReExt9 classic: header icons/title/subtitle follow the header background brightness, not the avatar's color scheme.
+    private boolean isHeaderBackgroundDark() {
+        final int bg = actionBarBackgroundColor != 0 ? actionBarBackgroundColor : getThemedColor(Theme.key_actionBarDefault);
+        return AndroidUtilities.computePerceivedBrightness(bg) < 0.721f;
+    }
+
+    private int headerTitleColor() {
+        return isHeaderBackgroundDark() ? Color.WHITE : getThemedColor(Theme.key_profile_title);
+    }
+
+    private int headerIconColor() {
+        return isHeaderBackgroundDark() ? Color.WHITE : getThemedColor(Theme.key_actionBarDefaultIcon);
+    }
+
     private void fixAvatarImageInCenter() {
         if (listView == null) return;
         final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) avatarContainer.getLayoutParams();
-        avatarX = listView.getMeasuredWidth() / 2f - (params.width * avatarScale * 0.5f);
+        avatarX = listView.getMeasuredWidth() / 2f - (params.leftMargin + params.width * avatarScale * 0.5f);
         if (openAnimationInProgress) {
-            avatarX = lerp(previousChatAvatarTransition.getAvatarTranslation(), avatarX, avatarAnimationProgress);
+            avatarX = lerp(0, avatarX, avatarAnimationProgress);
         }
         avatarContainer.setTranslationX(avatarX);
     }
@@ -7098,7 +7144,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             getNotificationsController().muteDialog(did, topicId, newMuted);
             BulletinFactory.createMuteBulletin(ProfileActivity.this, newMuted, null).show();
             updateExceptions();
-            actionsView.setNotifications(!newMuted);
+            if (actionsView != null) {
+                actionsView.setNotifications(!newMuted);
+            }
             return;
         }
 
@@ -7223,7 +7271,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             x += v.getX() + v.getPaddingLeft();
             y += v.getY() + v.getPaddingTop();
         }
-        if (fromActions) {
+        if (fromActions && actionsView != null) {
             y += actionsView.getHeight() - dp(12);
         }
         chatNotificationsPopupWrapper.showAsOptions(ProfileActivity.this, view, x, y, fromActions);
@@ -8390,12 +8438,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             topView.invalidate();
 
-            int color1 = peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_profile_title);
+            // ReExt9 classic (adapted from Forkgram Classic): bg-adaptive title/icons.
+            int color1 = headerTitleColor();
             int color2 = getThemedColor(Theme.key_player_actionBarTitle);
             int c = AndroidUtilities.getOffsetColor(color1, color2, value, 1.0f);
             nameTextView.setTextColor(c);
             if (lockIconDrawable != null) {
-                lockIconDrawable.setColorFilter(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : c, PorterDuff.Mode.MULTIPLY);
+                lockIconDrawable.setColorFilter(c, PorterDuff.Mode.MULTIPLY);
             }
 
             if (scamDrawable != null) {
@@ -8403,7 +8452,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 scamDrawable.setColor(AndroidUtilities.getOffsetColor(color1, color2, value, 1.0f));
             }
 
-            color1 = peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_actionBarDefaultIcon);
+            color1 = headerIconColor();
             color2 = getThemedColor(Theme.key_actionBarActionModeDefaultIcon);
             actionBar.setItemsColor(AndroidUtilities.getOffsetColor(color1, color2, value, 1.0f), false);
 
@@ -8583,6 +8632,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void setupHeaderGlass() {
+        final org.telegram.utils.glass.GlassSettings glassSettings = GlassEngine.getCurrentGlassSettings();
+        if (glassSettings == null || !glassSettings.isBlurEnabled || !glassSettings.isLiquidGlassEnabled) {
+            // ReExt9 classic: no glass header. The flat action bar sits over the content
+            // and the buttons / music pills keep their legacy flat look (no glass factory).
+            buttonsGlass = null;
+            headerMenuGlassColors = null;
+            if (simpleActionBar != null) {
+                AndroidUtilities.removeFromParent(simpleActionBar);
+                contentView.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+                simpleActionBar.setBackground(null);
+            }
+            updateHeaderButtonsColors();
+            if (sharedMediaLayout != null) {
+                sharedMediaLayout.setOnTopPanelShiftChanged(this::applyPagesInsets);
+            }
+            applyPagesInsets();
+            return;
+        }
         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
         buttonsGlass = new ProfileButtonsGlass(glassEngine, glass);
         if (topView != null) {
@@ -9025,10 +9092,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         final float backwardDiffHalf = (backwardDiff - 0.5f) / 0.5f;
 
-        float startAvatarY = previousChatAvatarTransition.getAvatarStartY(actionBar);
+        float startAvatarY =
+            (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                + ActionBar.getCurrentActionBarHeight() / 2f
+                - dp(21)
+                + actionBar.getTranslationY();
 
-        avatarScale = lerp(previousChatAvatarTransition.getAvatarStartScale(), backwardInitialValues[0], backwardDiff);
-        avatarX = lerp(previousChatAvatarTransition.getAvatarTranslation(), backwardInitialValues[1], backwardDiff);
+        avatarScale = lerp(1.0f, backwardInitialValues[0], backwardDiff);
+        avatarX = lerp(0, backwardInitialValues[1], backwardDiff);
         avatarY = lerp(startAvatarY, backwardInitialValues[2], backwardDiff);
         pullUpProgress = lerp(backwardInitialValues[11], 0f, backwardDiff);
         avatarContainer.setScaleX(avatarScale);
@@ -9060,19 +9131,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             showStatusButton.setAlpha((int) AndroidUtilities.lerp(0, backwardInitialValues[6], backwardDiff));
         }
 
-        previousChatAvatarTransition.updateBadgePositionsFromCollapsedAvatar(avatarContainer, avatarScale, timeItem, communityItem, starBgItem, starFgItem);
+        float extra = dp(42) * avatarScale - dp(42);
+        timeItem.setTranslationX(avatarContainer.getX() + dp(16) + extra);
+        timeItem.setTranslationY(avatarContainer.getY() + dp(15) + extra);
+        starBgItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+        starBgItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
+        starFgItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+        starFgItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
 
-        float nameScale = AndroidUtilities.lerp(getPreviousHeaderTextScale(PREVIOUS_HEADER_TITLE), backwardInitialValues[7], backwardDiff);
+        float nameScale = AndroidUtilities.lerp(1f, backwardInitialValues[7], backwardDiff);
 
-        final float minNameY = previousChatAvatarTransition.getNameTranslationY(actionBar);
-        final float minOnlineY = previousChatAvatarTransition.getOnlineTranslationY(actionBar);
+        final float minEndNameY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                + ActionBar.getCurrentActionBarHeight() / 2f
+                - 21 * AndroidUtilities.density
+                + actionBar.getTranslationY();
+
+        final float minNameY = (float) (Math.floor(minEndNameY)) + AndroidUtilities.dp(1.3f);
+        final float minOnlineY = minNameY + AndroidUtilities.dpf2(22.7f);
 
         nameY = AndroidUtilities.lerp(minNameY, backwardInitialValues[8], backwardDiff);
         onlineY = AndroidUtilities.lerp(minOnlineY, backwardInitialValues[9], backwardDiff);
 
-        final float minimizedX = previousChatAvatarTransition.getTextTranslationXFallback();
-        final float nameX = lerp(getPreviousHeaderTranslationX(nameTextView, PREVIOUS_HEADER_TITLE, minimizedX), backwardInitialValues[12], backwardDiff);
-        final float onlineX = lerp(getPreviousHeaderTranslationX(onlineTextView, PREVIOUS_HEADER_SUBTITLE, minimizedX + customPhotoOffset) - customPhotoOffset, backwardInitialValues[13], backwardDiff);
+        float nameX = lerp(0f, backwardInitialValues[12], backwardDiff);
+        float onlineX = lerp(0f, backwardInitialValues[13], backwardDiff);
         nameTextView.setTranslationX(nameX);
         nameTextView.setTranslationY(nameY);
         onlineTextView.setTranslationX(onlineX + customPhotoOffset);
@@ -9081,9 +9162,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         this.onlineX = onlineX;
         nameTextView.setScaleX(nameScale);
         nameTextView.setScaleY(nameScale);
-        final float onlineScale = AndroidUtilities.lerp(getPreviousHeaderTextScale(PREVIOUS_HEADER_SUBTITLE), 1f, backwardDiff);
-        onlineTextView.setScaleX(onlineScale);
-        onlineTextView.setScaleY(onlineScale);
         updateCollectibleHint();
 
         final int newTop = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight();
@@ -9209,28 +9287,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             updateWriteButtonLayout(animated);
 
-            float endNameY =
-                (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
-                + ActionBar.getCurrentActionBarHeight() / 2f * (1f + diff)
-                - dp(21)
+            // ReExt9 classic (adapted from Forkgram Classic): classic left-aligned avatar X/Y.
+            avatarX = -AndroidUtilities.dpf2(47f) * diff;
+            avatarY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                + ActionBar.getCurrentActionBarHeight() / 2.0f * (1.0f + diff)
+                - 21 * AndroidUtilities.density
+                + 27 * AndroidUtilities.density * diff
                 + actionBar.getTranslationY();
-
-            if (!openAnimationInProgress) {
-                final float endY = avatarGooey != null ? avatarGooey.getHiddenAvatarCenterY(-dp(29)) : -dp(29);
-                float startY =
-                    (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
-                        + ActionBar.getCurrentActionBarHeight()
-                        - dp(21)
-                        + actionBar.getTranslationY();
-                avatarY = lerp(endY, startY, diff);
-            } else {
-                avatarY = lerp(previousChatAvatarTransition.getAvatarStartY(actionBar), endNameY, avatarAnimationProgress);
-            }
 
             float h = openAnimationInProgress ? initialAnimationExtraHeight : extraHeight;
             if (h > headerExtraHeight || isPulledDown) {
                 expandProgress = Math.max(0f, Math.min(1f, (h - headerExtraHeight) / (listView.getMeasuredWidth() - newTop - getHeaderOnlyExtraHeight())));
-                avatarScale = lerp(96 / 42f, 138 / 42f, Math.min(1f, expandProgress * 3f)) / 100f * 42f;
+                // ReExt9 classic: 42dp-based expand scale (was 100-based).
+                avatarScale = AndroidUtilities.lerp((42f + 18f) / 42f, (42f + 42f + 18f) / 42f, Math.min(1f, expandProgress * 3f));
                 pullUpProgress = 0.0f;
 
                 if (storyView != null) {
@@ -9304,13 +9373,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 listView.canStopFlinger = true;
                             }
                         });
-                        final View view = layoutManager.findViewByPosition(0);
-                        if (!ignoreScrollOnFullExpand && view != null /*&& hasActions*/) {
-                            justFullyExpanded = true;
-                            final int actionBarHeight = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
-                            listView.smoothScrollBy(0, view.getTop() - listView.getMeasuredWidth() - getActionsExtraHeight() + actionBarHeight, (int) expandAnimator.getDuration(), (Interpolator) expandAnimator.getInterpolator());
-                            listView.canStopFlinger = false;
-                        }
+                        // ReExt9 classic: no auto-scroll to full height at the 0.33 commit; the drag keeps driving the list.
                         expandNameYStartedFrom = nameTextView.getTranslationY();
                         expandOnlineYStartedFrom = onlineTextView.getTranslationY();
                         expandAnimator.start();
@@ -9325,7 +9388,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     ViewGroup.LayoutParams params = avatarsViewPager.getLayoutParams();
                     int oldHeight = params.height;
                     params.width = listView.getMeasuredWidth();
-                    params.height = /*hasActions && avatarsViewPager.getAlpha() <= 0f ? params.width + getActionsExtraHeight() :*/ (int) (h + newTop);
+                    params.height = hasActions && avatarsViewPager.getAlpha() <= 0f ? params.width + getActionsExtraHeight() : (int) (h + newTop);
                     if (oldHeight != params.height) {
                         avatarsViewPager.requestLayout();
                     }
@@ -9335,9 +9398,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             additionalTranslationY = -(1.0f - avatarAnimationProgress) * dp(50);
                         }
                         nameTextView.setTranslationX(AndroidUtilities.dpf2(18f) - nameTextView.getLeft());
-                        nameTextView.setTranslationY(newTop + h - getActionsExtraHeight() - dpf2(30f) - nameTextView.getBottom() + additionalTranslationY);
+                        // ReExt9 classic: classic expanded-name offsets 38/18.
+                        nameTextView.setTranslationY(newTop + h - getActionsExtraHeight() - dpf2(38f) - nameTextView.getBottom() + additionalTranslationY);
                         onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(dpf2(16) - onlineTextView.getLeft(), 0));
-                        onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(newTop + h - getActionsExtraHeight() - dpf2(10) - onlineTextView.getBottom() + additionalTranslationY));
+                        onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(newTop + h - getActionsExtraHeight() - dpf2(18) - onlineTextView.getBottom() + additionalTranslationY));
                         updateCollectibleHint();
                     }
                 } else {
@@ -9407,10 +9471,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
                     avatarContainer.setScaleX(avatarScale);
                     avatarContainer.setScaleY(avatarScale);
-                    fixAvatarImageInCenter();
+                    // ReExt9 classic: keep the avatar LEFT-anchored while pulling.
+                    avatarContainer.setTranslationX(avatarX);
 
                     if (expandAnimator == null || !expandAnimator.isRunning()) {
-                        refreshNameAndOnlineY();
+                        refreshNameAndOnlineXY();
+                        nameTextView.setTranslationX(nameX);
                         nameTextView.setTranslationY(nameY);
                         onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(onlineX));
                         onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(onlineY));
@@ -9420,15 +9486,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
 
             if (openAnimationInProgress && playProfileAnimation == 2) {
-                float avX = previousChatAvatarTransition.getAvatarTranslation();
-                float avY = previousChatAvatarTransition.getAvatarStartY(actionBar);
+                float avX = 0;
+                float avY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight() / 2.0f - 21 * AndroidUtilities.density + actionBar.getTranslationY();
 //                metaball.setVisibility(View.GONE);
 
                 nameTextView.setPivotY(nameTextView.getMeasuredHeight());
-                nameTextView.setScaleX(1.38f);
-                nameTextView.setScaleY(1.38f);
+                nameTextView.setScaleX(1.67f);
+                nameTextView.setScaleY(1.67f);
 
-                avatarScale = lerp(previousChatAvatarTransition.getAvatarSizeDp(), 138, avatarAnimationProgress) / 100f;
+                // ReExt9 classic: 42dp-based avatar-zoom entrance scale (was 100-based).
+                avatarScale = AndroidUtilities.lerp(1.0f, (42f + 42f + 18f) / 42f, avatarAnimationProgress);
                 pullUpProgress = 0.0f;
                 if (storyView != null) {
                     storyView.setExpandProgress(1f);
@@ -9440,7 +9507,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setRoundRadiusForExpand((int) AndroidUtilities.lerp(getAvatarBaseRadius(), 0f, avatarAnimationProgress));
                 avatarContainer.setTranslationX(AndroidUtilities.lerp(avX, 0, avatarAnimationProgress));
                 avatarContainer.setTranslationY(AndroidUtilities.lerp((float) Math.ceil(avY), 0f, avatarAnimationProgress));
-                previousChatAvatarTransition.updateBadgePositionsFromExpandedAvatar(avatarContainer, avatarScale, timeItem, communityItem, starBgItem, starFgItem);
+                float extra = dp(42) * avatarScale - dp(42);
+                timeItem.setTranslationX(avatarContainer.getX() + dp(16) + extra);
+                timeItem.setTranslationY(avatarContainer.getY() + dp(15) + extra);
+                communityItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+                communityItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
+                starBgItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+                starBgItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
+                starFgItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+                starFgItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
                 avatarContainer.setScaleX(avatarScale);
                 avatarContainer.setScaleY(avatarScale);
 
@@ -9449,13 +9524,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setBlurRadiusProgressForExpand(avatarAnimationProgress, avatarScale, true);
 
                 overlaysView.setAlphaValue(avatarAnimationProgress, false);
-                actionBar.setItemsColor(ColorUtils.blendARGB(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_actionBarDefaultIcon), Color.WHITE, avatarAnimationProgress), false);
+                actionBar.setItemsColor(ColorUtils.blendARGB(headerIconColor(), Color.WHITE, avatarAnimationProgress), false);
 
                 if (scamDrawable != null) {
                     scamDrawable.setColor(ColorUtils.blendARGB(getThemedColor(Theme.key_avatar_subtitleInProfileBlue), Color.argb(179, 255, 255, 255), avatarAnimationProgress));
                 }
                 if (lockIconDrawable != null) {
-                    lockIconDrawable.setColorFilter(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : ColorUtils.blendARGB(getThemedColor(Theme.key_chat_lockIcon), Color.WHITE, avatarAnimationProgress), PorterDuff.Mode.MULTIPLY);
+                    lockIconDrawable.setColorFilter(ColorUtils.blendARGB(getThemedColor(Theme.key_chat_lockIcon), Color.WHITE, avatarAnimationProgress), PorterDuff.Mode.MULTIPLY);
                 }
                 if (premiumCrossfadeDrawable != null) {
                     premiumCrossfadeDrawable.setProgress(avatarAnimationProgress);
@@ -9464,20 +9539,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateEmojiStatusDrawableColor(avatarAnimationProgress);
 
                 final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) avatarContainer.getLayoutParams();
-                params.width = (int) AndroidUtilities.lerp(AndroidUtilities.dpf2(100), listView.getMeasuredWidth() / avatarScale, avatarAnimationProgress);
-                params.height = (int) AndroidUtilities.lerp(AndroidUtilities.dpf2(100), (extraHeight + newTop) / avatarScale, avatarAnimationProgress);
+                params.width = (int) AndroidUtilities.lerp(AndroidUtilities.dpf2(42), listView.getMeasuredWidth() / avatarScale, avatarAnimationProgress);
+                params.height = (int) AndroidUtilities.lerp(AndroidUtilities.dpf2(42), (extraHeight + newTop) / avatarScale, avatarAnimationProgress);
+                params.leftMargin = (int) AndroidUtilities.lerp(AndroidUtilities.dpf2(64f), 0f, avatarAnimationProgress);
                 avatarContainer.requestLayout();
 
                 updateCollectibleHint();
-            } else if (h <= headerExtraHeight) {
-                if (openAnimationInProgress) {
-                    avatarScale = lerp(previousChatAvatarTransition.getAvatarSizeDp(), 96, diff) / 100f;
-                    pullUpProgress = 0.0f;
-                } else {
-                    final float intoSize = avatarGooey != null ? avatarGooey.getHiddenAvatarSizeDp() : 24f;
-                    avatarScale = lerp(intoSize, 96, diff) / 100f;
-                    pullUpProgress = 1.0f - diff;
-                }
+            } else if (extraHeight <= getHeaderExtraHeight()) {
+                // ReExt9 classic: classic collapsed header - small left-aligned avatar + left name/online.
+                avatarScale = (42 + 18 * diff) / 42.0f;
+                pullUpProgress = 0.0f;
 
                 if (actionsView != null) {
                     if (openAnimationInProgress) {
@@ -9493,65 +9564,55 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (giftsView != null) {
                     giftsView.setCollapseProgress(diff, openAnimationInProgress);
                 }
-                final float nameScale = openAnimationInProgress ? AndroidUtilities.lerp(getPreviousHeaderTextScale(PREVIOUS_HEADER_TITLE), 1.12f, diff) : 1.0f + 0.12f * diff;
+                final float nameScale = 1.0f + 0.12f * diff;
                 if (expandAnimator == null || !expandAnimator.isRunning()) {
+                    // ReExt9 classic: restore the 42dp base avatar params at rest.
+                    final FrameLayout.LayoutParams aparams = (FrameLayout.LayoutParams) avatarContainer.getLayoutParams();
+                    final int baseSize = (int) dpf2(42);
+                    final int baseMargin = (int) dpf2(64f);
+                    if (aparams.width != baseSize || aparams.height != baseSize || aparams.leftMargin != baseMargin) {
+                        aparams.width = baseSize;
+                        aparams.height = baseSize;
+                        aparams.leftMargin = baseMargin;
+                        avatarContainer.requestLayout();
+                    }
                     avatarContainer.setScaleX(avatarScale);
                     avatarContainer.setScaleY(avatarScale);
-                    fixAvatarImageInCenter();
+                    avatarContainer.setTranslationX(avatarX);
                     avatarContainer.setTranslationY((float) Math.ceil(avatarY));
-//                    if (!openAnimationInProgress) {
-//                        metaball.setVisibility(View.VISIBLE);
-//                        metaball.invalidate();
-//                    }
-                    previousChatAvatarTransition.updateBadgePositionsFromCollapsedAvatar(avatarContainer, avatarScale, timeItem, communityItem, starBgItem, starFgItem);
+                    final float extra = dp(42) * avatarScale - dp(42);
+                    timeItem.setTranslationX(avatarContainer.getX() + dp(16) + extra);
+                    timeItem.setTranslationY(avatarContainer.getY() + dp(15) + extra);
+                    communityItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+                    communityItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
+                    starBgItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+                    starBgItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
+                    starFgItem.setTranslationX(avatarContainer.getX() + dp(28) + extra);
+                    starFgItem.setTranslationY(avatarContainer.getY() + dp(24) + extra);
                 } else {
                     expandAnimator.removeListener(resetListener);
                     expandAnimator.addListener(resetListener);
                 }
-                final float avatarBottom = (float) Math.floor(endNameY) + (avatarContainer.getHeight() * avatarContainer.getScaleY() + dpf2(8)) * (openAnimationInProgress ? avatarAnimationProgress : diff);
-                final float targetNameY = avatarBottom + dp(1.3f) + dp(7) * diff + titleAnimationsYDiff * (1f - avatarAnimationProgress);
-                final float targetOnlineY = avatarBottom + dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
-                if (openAnimationInProgress) {
-                    nameY = AndroidUtilities.lerp(previousChatAvatarTransition.getNameTranslationY(actionBar), targetNameY, avatarAnimationProgress);
-                    onlineY = AndroidUtilities.lerp(previousChatAvatarTransition.getOnlineTranslationY(actionBar), targetOnlineY, avatarAnimationProgress);
-                } else {
-                    nameY = targetNameY;
-                    onlineY = targetOnlineY;
-                }
+                nameX = -21 * AndroidUtilities.density * diff;
+                nameY = (float) Math.floor(avatarY) + AndroidUtilities.dp(1.3f) + AndroidUtilities.dp(7) * diff + titleAnimationsYDiff * (1f - avatarAnimationProgress);
+                onlineX = -21 * AndroidUtilities.density * diff;
+                onlineY = (float) Math.floor(avatarY) + AndroidUtilities.dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
 
                 if (showStatusButton != null) {
                     showStatusButton.setAlpha((int) (0xFF * diff));
                 }
 
-                int viewportWidth = listView.getMeasuredWidth();
                 nameTextView.setScaleX(nameScale);
                 nameTextView.setScaleY(nameScale);
-                final float onlineScale = openAnimationInProgress ? AndroidUtilities.lerp(getPreviousHeaderTextScale(PREVIOUS_HEADER_SUBTITLE), 1f, diff) : 1f;
-                onlineTextView.setScaleX(onlineScale);
-                onlineTextView.setScaleY(onlineScale);
+                onlineTextView.setScaleX(1f);
+                onlineTextView.setScaleY(1f);
                 textMeasured = true;
                 needLayoutText(diff, 0, false);
-
-                final FrameLayout.LayoutParams params1 = (FrameLayout.LayoutParams) nameTextView.getLayoutParams();
-                float nameX = viewportWidth / 2f - (params1.leftMargin + Math.min(nameTextView.getExactWidth(), params1.width) * nameScale * 0.5f);
-                final FrameLayout.LayoutParams params2 = (FrameLayout.LayoutParams) onlineTextView.getLayoutParams();
-                final float onlineMaxWidth = params2.width;
-                final float onlinePadding = !hasFallbackPhoto && onlineTextView.getExactWidth() <= onlineMaxWidth - onlineTextView.getPaddingLeft() - onlineTextView.getPaddingRight() ? onlineTextView.getPaddingLeft() : 0;
-                float onlineX = viewportWidth / 2f - (params2.leftMargin + onlinePadding + Math.min(onlineTextView.getExactWidth(), onlineMaxWidth) * 0.5f);
-
-                this.nameX = nameX;
-                this.onlineX = onlineX;
-                onlineTextRatingPadding = onlinePadding;
-                if (openAnimationInProgress) {
-                    final float minimizedX = previousChatAvatarTransition.getTextTranslationXFallback();
-                    nameX = AndroidUtilities.lerp(getPreviousHeaderTranslationX(nameTextView, PREVIOUS_HEADER_TITLE, minimizedX), nameX, avatarAnimationProgress);
-                    onlineX = AndroidUtilities.lerp(getPreviousHeaderTranslationX(onlineTextView, PREVIOUS_HEADER_SUBTITLE, minimizedX), onlineX, avatarAnimationProgress);
-                }
 
                 if (expandAnimator == null || !expandAnimator.isRunning()) {
                     nameTextView.setTranslationX(nameX);
                     nameTextView.setTranslationY(nameY);
-                    onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(onlineX, onlineTextRatingPadding * diff));
+                    onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(onlineX));
                     onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(onlineY));
                 }
                 updateTextLayoutBasedOnTranslation();
@@ -9592,7 +9653,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 + actionBar.getTranslationY();
 
         avatarY = endNameY;
-        avatarScale = 138 / 100f;
+        // ReExt9 classic (adapted from Forkgram Classic): 42dp-based fullscreen scale + left-aligned expanded name/online.
+        avatarScale = (42f + 42f + 18f) / 42f;
         pullUpProgress = 0.0f;
         fixAvatarImageInCenter();
 
@@ -9600,11 +9662,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         needLayoutText(1f);
 
-        float nameScale = 1.0f + 0.12f;
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) nameTextView.getLayoutParams();
-        nameX = listView.getMeasuredWidth() / 2f - (params.leftMargin + nameTextView.getExactWidth() * nameScale * 0.5f);
+        nameX = AndroidUtilities.dpf2(18f) - params.leftMargin;
         params = (FrameLayout.LayoutParams) onlineTextView.getLayoutParams();
-        onlineX = listView.getMeasuredWidth() / 2f - (params.leftMargin + (hasFallbackPhoto ? 0 : onlineTextView.getPaddingLeft()) + onlineTextView.getExactWidth() * 0.5f);
+        onlineX = AndroidUtilities.dpf2(16f) - params.leftMargin;
         onlineTextRatingPadding = hasFallbackPhoto ? 0 : onlineTextView.getPaddingLeft();
 
         if (playProfileAnimation != 2)
@@ -9651,24 +9712,31 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         );
     }
 
+    // ReExt9 classic (adapted from Forkgram Classic): classic left-aligned name/online while pulling the header down.
+    private void refreshNameAndOnlineXY() {
+        final float grow = avatarContainer.getMeasuredWidth() * (avatarScale - (42f + 18f) / 42f);
+        final float growH = avatarContainer.getMeasuredHeight() * (avatarScale - (42f + 18f) / 42f) / 2f;
+        nameX = AndroidUtilities.dp(-21f) + grow;
+        nameY = (float) Math.floor(avatarY) + AndroidUtilities.dp(1.3f) + AndroidUtilities.dp(7f) + growH;
+        onlineX = AndroidUtilities.dp(-21f) + grow;
+        onlineY = (float) Math.floor(avatarY) + AndroidUtilities.dp(24) + (float) Math.floor(11 * AndroidUtilities.density) + growH;
+    }
+
     private void refreshNameAndOnlineYBasedOnExpand(float diff, float newTop) {
         float scale;
         float expand = Math.max(0f, Math.min(1f, (extraHeight - getHeaderExtraHeight()) / (listView.getMeasuredWidth() - newTop - getHeaderOnlyExtraHeight())));
-        float sourceAvatarSizeDp = openAnimationInProgress ? previousChatAvatarTransition.getAvatarSizeDp() : 42f;
         if (extraHeight < getHeaderExtraHeight() && expand < 0.33f) {
-            scale = (24 + (54f + (sourceAvatarSizeDp - 24)) * diff) / sourceAvatarSizeDp;
+            scale = (24 + (54f + (42 - 24)) * diff) / 42.0f;
         } else {
-            scale = AndroidUtilities.lerp((sourceAvatarSizeDp + 54f) / sourceAvatarSizeDp, (sourceAvatarSizeDp + sourceAvatarSizeDp + 54f) / sourceAvatarSizeDp, Math.min(1f, expand * 3f));
+            scale = AndroidUtilities.lerp((42f + 54f) / 42f, (42f + 42f + 54f) / 42f, Math.min(1f, expand * 3f));
         }
 
-        float endNameY = openAnimationInProgress
-                ? previousChatAvatarTransition.getAvatarStartY(actionBar)
-                : (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
-                    + ActionBar.getCurrentActionBarHeight() / 2f * (1f + diff)
-                    - 21 * AndroidUtilities.density
-                    + actionBar.getTranslationY();
+        float endNameY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                + ActionBar.getCurrentActionBarHeight() / 2f * (1f + diff)
+                - 21 * AndroidUtilities.density
+                + actionBar.getTranslationY();
 
-        float avatarBottom = (float) Math.floor(endNameY) + (AndroidUtilities.dp(sourceAvatarSizeDp) * scale + dpf2(8)) * diff;
+        float avatarBottom = (float) Math.floor(endNameY) + (AndroidUtilities.dp(42) * scale + dpf2(8)) * diff;
         nameY = avatarBottom + AndroidUtilities.dp(1.3f) + AndroidUtilities.dp(7) * diff;
         onlineY = avatarBottom + AndroidUtilities.dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
     }
@@ -9681,12 +9749,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         needLayoutText(diff, 0, true);
     }
 
+    // ReExt9 classic (adapted from Forkgram Classic): total width of the right-hand action buttons
+    // (call/video/edit/qr/search + the overflow menu). The left-aligned title/subtitle must keep
+    // clear of them when it sits in the action bar (collapsed).
+    private int getRightControlsWidth() {
+        int extra = 0;
+        if (editItemVisible) extra += 48;
+        if (callItemVisible) extra += 48;
+        if (videoCallItemVisible) extra += 48;
+        if (isQrItemVisible && qrItem != null) extra += 48;
+        if (searchItem != null) extra += 48;
+        return AndroidUtilities.dp(extra + 48);
+    }
+
+    private float headerTextRightLimit(float diff) {
+        int viewWidth = AndroidUtilities.isTablet() ? AndroidUtilities.dp(490) : AndroidUtilities.displaySize.x;
+        return viewWidth - AndroidUtilities.dp(18f) - getRightControlsWidth() * (1f - Utilities.clamp01(diff));
+    }
+
     private void updateTextLayoutBasedOnTranslation() {
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) nameTextView.getLayoutParams();
         int old = params.width;
-        int viewWidth = AndroidUtilities.isTablet() ? AndroidUtilities.dp(490) : AndroidUtilities.displaySize.x;
         float x = params.leftMargin + nameTextView.getTranslationX();
-        params.width = Math.min(params.width,(int) ((viewWidth - AndroidUtilities.dp(18f)) / nameTextView.getScaleX() - x));
+        params.width = Math.min(params.width, (int) (headerTextRightLimit(calculateHeaderExtraDiff()) / nameTextView.getScaleX() - x));
         if (params.width != old) {
             nameTextView.requestLayout();
         }
@@ -9705,10 +9790,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         int viewWidth = AndroidUtilities.isTablet() ? AndroidUtilities.dp(490) : AndroidUtilities.displaySize.x;
-        // centered between the buttons of the header, as the title of a simple header
-        final float pillWidth = simpleActionBar != null ? simpleActionBar.createMenu().getTargetPillWidth() : dp(46);
-        final int titleSide = (int) Math.max(dp(GlassUiHelper.SIDE_PADDING_DP + 58), pillWidth + dp(GlassUiHelper.SIDE_PADDING_DP + 12));
-        int minOnlineWidth = viewWidth - titleSide * 2;
+        int extra = 0;
+        if (editItemVisible) {
+            extra += 48;
+        }
+        if (callItemVisible) {
+            extra += 48;
+        }
+        if (videoCallItemVisible) {
+            extra += 48;
+        }
+        if (isQrItemVisible && qrItem != null) {
+            extra += 48;
+        }
+        if (searchItem != null) {
+            extra += 48;
+        }
+        int buttonsWidth = AndroidUtilities.dp((openAnimationInProgress ? 118 : 56) + 8 + (40 + extra * (1.0f - mediaHeaderAnimationProgress)));
+        int minOnlineWidth = viewWidth - buttonsWidth;
         int minWidth = (int) (minOnlineWidth / (startWidth != 0 ? 1f : minScale));
         int maxOnlineWidth = startWidth != 0 ? startWidth : viewWidth - AndroidUtilities.dp(18) * 2;
         int maxWidth = startWidth != 0 ? startWidth : (int) (maxOnlineWidth / maxScale);
@@ -9720,7 +9819,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         if (invalidate) {
             float x = layoutParams.leftMargin + nameTextView.getTranslationX();
-            layoutParams.width = Math.min(layoutParams.width, (int) ((viewWidth - AndroidUtilities.dp(18f)) / nameTextView.getScaleX() - x));
+            layoutParams.width = Math.min(layoutParams.width, (int) (headerTextRightLimit(diff) / nameTextView.getScaleX() - x));
         }
         if (invalidate && layoutParams.width != prevWidth) {
             nameTextView.requestLayout();
@@ -9729,6 +9828,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         width = AndroidUtilities.lerp(minOnlineWidth, maxOnlineWidth, CubicBezierInterpolator.EASE_IN.getInterpolation(diff));
         layoutParams = (FrameLayout.LayoutParams) onlineTextView.getLayoutParams();
         prevWidth = layoutParams.width;
+        // ReExt9 classic: keep the left-aligned subtitle clear of the right action buttons when collapsed.
+        final float onlineX = layoutParams.leftMargin + onlineTextView.getTranslationX();
+        width = Math.min(width, Math.max(0, (int) (headerTextRightLimit(diff) - onlineX)));
         layoutParams.width = (int) Math.ceil(width);
 
         if (prevWidth != layoutParams.width) {
@@ -10631,21 +10733,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         int actionBarColor = actionBarAnimationColorFrom != 0 ? actionBarAnimationColorFrom : getThemedColor(Theme.key_actionBarDefault);
         int actionBarColor2 = actionBarColor;
-        actionBarColor = ColorUtils.setAlphaComponent(actionBarColor, 0);
+        // ReExt9 classic (adapted from Forkgram Classic): keep the opaque flat header unless chat blur is on.
+        if (SharedConfig.chatBlurEnabled()) {
+            actionBarColor = ColorUtils.setAlphaComponent(actionBarColor, 0);
+        }
         topView.setBackgroundColor(ColorUtils.blendARGB(actionBarColor, color, progress));
         timerDrawable.setBackgroundColor(ColorUtils.blendARGB(actionBarColor2, color, progress));
 
-        color = peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_actionBarDefaultIcon);
-        int iconColor = getThemedColor(Theme.key_actionBarDefaultIcon);
-        actionBar.setItemsColor(ColorUtils.blendARGB(iconColor, color, avatarAnimationProgress), false);
+        // ReExt9 classic: header icons/title/subtitle follow the header background brightness.
+        actionBar.setItemsColor(headerIconColor(), false);
 
-        color = peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_profile_title);
+        color = headerTitleColor();
         int titleColor = /*peerColor != null ? Color.WHITE :*/ getThemedColor(Theme.key_actionBarDefaultTitle);
         if (nameTextView != null && playProfileAnimation != 2) {
             nameTextView.setTextColor(ColorUtils.blendARGB(titleColor, color, progress));
         }
 
-        color = isOnline[0] ? getThemedColor(Theme.key_profile_status) : AvatarDrawable.getProfileTextColorForId(userId != 0 || ChatObject.isChannel(chatId, currentAccount) && !currentChat.megagroup ? 5 : chatId, resourcesProvider);
+        color = isHeaderBackgroundDark() ? 0xB3FFFFFF : (isOnline[0] ? getThemedColor(Theme.key_profile_status) : AvatarDrawable.getProfileTextColorForId(userId != 0 || ChatObject.isChannel(chatId, currentAccount) && !currentChat.megagroup ? 5 : chatId, resourcesProvider));
         int subtitleColor = getThemedColor(isOnline[0] ? Theme.key_chat_status : Theme.key_actionBarDefaultSubtitle);
         if (onlineTextView != null && playProfileAnimation != 2) {
             // from the colors of the header of the chat, where the status moves from
@@ -10781,7 +10885,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 initialAnimationExtraHeight = getHeaderExtraHeight();
             } else {
                 FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) nameTextView.getLayoutParams();
-                layoutParams.width = (int) ((AndroidUtilities.displaySize.x - dp(32)) / 1.38f);
+                layoutParams.width = (int) ((AndroidUtilities.displaySize.x - dp(32)) / 1.67f);
                 nameTextView.setLayoutParams(layoutParams);
             }
             fragmentView.setBackgroundColor(0);
@@ -12880,13 +12984,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusColor = getThemedColor(Theme.key_actionBarDefaultSubtitle);
             }
-            onlineTextView.setTextColor(ColorUtils.blendARGB(applyPeerColor(statusColor, true, isOnline[0]), 0xB3FFFFFF, currentExpandAnimatorValue));
+            onlineTextView.setTextColor(ColorUtils.blendARGB(isHeaderBackgroundDark() ? 0xB3FFFFFF : applyPeerColor(statusColor, true, isOnline[0]), 0xB3FFFFFF, currentExpandAnimatorValue));
         }
         if (showStatusButton != null) {
             showStatusButton.setBackgroundColor(ColorUtils.blendARGB(Theme.multAlpha(Theme.adaptHSV(actionBarBackgroundColor, +0.18f, -0.1f), 0.5f), 0x23ffffff, currentExpandAnimatorValue));
         }
         if (actionBar != null) {
-            actionBar.setItemsColor(ColorUtils.blendARGB(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_actionBarDefaultIcon), getThemedColor(Theme.key_actionBarActionModeDefaultIcon), mediaHeaderAnimationProgress), false);
+            actionBar.setItemsColor(ColorUtils.blendARGB(headerIconColor(), getThemedColor(Theme.key_actionBarActionModeDefaultIcon), mediaHeaderAnimationProgress), false);
             actionBar.setItemsBackgroundColor(ColorUtils.blendARGB(peerColor != null ? Theme.ACTION_BAR_WHITE_SELECTOR_COLOR : peerColor != null ? 0x20ffffff : getThemedColor(Theme.key_avatar_actionBarSelectorBlue), getThemedColor(Theme.key_actionBarActionModeDefaultSelector), mediaHeaderAnimationProgress), false);
         }
         if (verifiedDrawable != null) {
@@ -12900,13 +13004,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             verifiedCheckDrawable.setColorFilter(AndroidUtilities.getOffsetColor(color1, color2, mediaHeaderAnimationProgress, 1.0f), PorterDuff.Mode.MULTIPLY);
         }
         if (nameTextView != null) {
-            nameTextView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_profile_title), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress), Color.WHITE, currentExpandAnimatorValue));
+            nameTextView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(headerTitleColor(), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress), Color.WHITE, currentExpandAnimatorValue));
         }
         if (autoDeletePopupWrapper != null && autoDeletePopupWrapper.textView != null) {
             autoDeletePopupWrapper.textView.invalidate();
         }
         if (lockIconDrawable != null) {
-            lockIconDrawable.setColorFilter(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : ColorUtils.blendARGB(getThemedColor(Theme.key_chat_lockIcon), Color.WHITE, avatarAnimationProgress), PorterDuff.Mode.MULTIPLY);
+            lockIconDrawable.setColorFilter(ColorUtils.blendARGB(getThemedColor(Theme.key_chat_lockIcon), Color.WHITE, avatarAnimationProgress), PorterDuff.Mode.MULTIPLY);
         }
         if (musicView != null) {
             musicView.setColor(peerColor);
@@ -18240,8 +18344,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         ACTIONBAR_HEADER_PROGRESS.set(actionBar, mediaHeaderAnimationProgress);
         if (mediaHeaderAnimationProgress <= 0 && currentExpandAnimatorValue > 0) {
-            nameTextView.setTextColor(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : ColorUtils.blendARGB(getThemedColor(Theme.key_profile_title), Color.WHITE, currentExpandAnimatorValue));
-            actionBar.setItemsColor(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : ColorUtils.blendARGB(getThemedColor(Theme.key_actionBarDefaultIcon), Color.WHITE, currentExpandAnimatorValue), false);
+            nameTextView.setTextColor(ColorUtils.blendARGB(headerTitleColor(), Color.WHITE, currentExpandAnimatorValue));
+            actionBar.setItemsColor(ColorUtils.blendARGB(headerIconColor(), Color.WHITE, currentExpandAnimatorValue), false);
         }
     }
 
@@ -18250,22 +18354,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         if (onlineTextView != null) {
                             final Object onlineTextViewTag = onlineTextView.getTag();
                             if (onlineTextViewTag instanceof Integer) {
-                                onlineTextView.setTextColor(applyPeerColor(getThemedColor((Integer) onlineTextViewTag), true, isOnline[0]));
+                                onlineTextView.setTextColor(isHeaderBackgroundDark() ? 0xB3FFFFFF : applyPeerColor(getThemedColor((Integer) onlineTextViewTag), true, isOnline[0]));
                             } else {
-                                onlineTextView.setTextColor(applyPeerColor(getThemedColor(Theme.key_actionBarDefaultSubtitle), true, true));
+                                onlineTextView.setTextColor(isHeaderBackgroundDark() ? 0xB3FFFFFF : applyPeerColor(getThemedColor(Theme.key_actionBarDefaultSubtitle), true, true));
                             }
                         }
                         if (lockIconDrawable != null) {
-                            lockIconDrawable.setColorFilter(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_chat_lockIcon), PorterDuff.Mode.MULTIPLY);
+                            lockIconDrawable.setColorFilter(getThemedColor(Theme.key_chat_lockIcon), PorterDuff.Mode.MULTIPLY);
                         }
                         if (scamDrawable != null) {
                             scamDrawable.setColor(getThemedColor(Theme.key_avatar_subtitleInProfileBlue));
                         }
                         if (nameTextView != null) {
-                            nameTextView.setTextColor(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_profile_title));
+                            nameTextView.setTextColor(headerTitleColor());
                         }
                         if (actionBar != null) {
-                            actionBar.setItemsColor(peerColor != null ? profileColorTheme.getHeaderContentColor(currentExpandAnimatorValue) : getThemedColor(Theme.key_actionBarDefaultIcon), false);
+                            actionBar.setItemsColor(headerIconColor(), false);
                             actionBar.setItemsBackgroundColor(peerColor != null ? 0x20ffffff : getThemedColor(Theme.key_avatar_actionBarSelectorBlue), false);
                         }
         //                if (sharedMediaLayout != null) {
