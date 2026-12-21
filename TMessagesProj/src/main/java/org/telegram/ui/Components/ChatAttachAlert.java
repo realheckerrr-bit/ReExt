@@ -2180,7 +2180,8 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     }
                 }
                 if (emojiViewChildBg != null) {
-                    emojiViewChildBg.setRadius(dp(29), dp(29), rightBottomRadius, leftBottomRadius, true);
+                    // top corners must match sheet_shadow_round.9.png, which is 12dp in the classic UI
+                    emojiViewChildBg.setRadius(dp(12), dp(12), rightBottomRadius, leftBottomRadius, true);
                 }
             }
         };
@@ -3101,7 +3102,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
         emojiViewChildBg = iBlur3FactoryFrostedLiquidGlass.create(sizeNotifierFrameLayout, BlurredBackgroundProviderImpl.inputFieldDialogActivity(resourcesProvider));
         emojiViewChildBg.enableInAppKeyboardOptimization();
-        emojiViewChildBg.setRadius(dp(29), dp(29), 0, 0);
+        emojiViewChildBg.setRadius(dp(12), dp(12), 0, 0);
         emojiViewChildBg.setThickness(dp(32));
         emojiViewChildBg.setIntensity(0.4f);
 

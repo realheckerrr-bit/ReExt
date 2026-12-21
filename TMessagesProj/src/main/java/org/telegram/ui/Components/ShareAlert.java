@@ -1013,7 +1013,8 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             public void draw(@NonNull Canvas canvas) {
                 // the sheet's rounded top starts above the header: cut the header's corners along the same curve
                 final android.graphics.Rect b = getBounds();
-                final float r = dp(25);
+                // must equal the corner baked into sheet_shadow_round.9.png (12dp in 9.6.6)
+                final float r = dp(12);
                 final float sheetTop = Math.min(b.top, sheetBackgroundTop - frameLayout.getY());
                 paint.setColor(getThemedColor(Theme.key_dialogBackground));
                 path.rewind();
@@ -1829,7 +1830,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
         emojiViewChildBg = iBlur3FactoryFrostedLiquidGlass.create(sizeNotifierFrameLayout, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
         emojiViewChildBg.enableInAppKeyboardOptimization();
-        emojiViewChildBg.setRadius(dp(29), dp(29), 0, 0);
+        emojiViewChildBg.setRadius(dp(12), dp(12), 0, 0);
         emojiViewChildBg.setThickness(dp(32));
         emojiViewChildBg.setIntensity(0.4f);
 
