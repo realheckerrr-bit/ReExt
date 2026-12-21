@@ -3,8 +3,12 @@ pluginManagement {
         maven {
             url = uri("./Tools/maven")
         }
-        gradlePluginPortal()
         google()
+        // Google-hosted Maven Central mirror (avoids 429 rate limits on shared CI runners)
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
+        gradlePluginPortal()
         mavenCentral()
     }
 }
@@ -44,6 +48,10 @@ if (!mediaSettings.exists()) {
 dependencyResolutionManagement {
     repositories {
         google()
+        // Google-hosted Maven Central mirror (avoids 429 rate limits on shared CI runners)
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
     }
 }
