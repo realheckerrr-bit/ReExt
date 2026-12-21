@@ -66,8 +66,7 @@ class MicrosoftTranslator private constructor() : HttpTranslator() {
             .header("X-Mt-Signature", signature(path))
             .header("User-Agent", USER_AGENT)
             .post(
-                body.toString().toByteArray(StandardCharsets.UTF_8)
-                    .toRequestBody("application/json; charset=UTF-8".toMediaTypeOrNull())
+                RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), body.toString().toByteArray(StandardCharsets.UTF_8))
             )
             .build()
     }

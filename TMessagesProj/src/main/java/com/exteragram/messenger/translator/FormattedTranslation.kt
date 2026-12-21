@@ -228,7 +228,7 @@ object FormattedTranslation {
                 }
                 html.append("<span id=\"tg${segments.size}\"")
                 if (protected) html.append(PROTECTED_ATTRIBUTES)
-                html.append('>').append(escaped).append("</span>")
+                html.append('>').append(escaped.toString()).append("</span>")
                 segments.add(Segment(value, active, protected))
             }
         }

@@ -56,7 +56,7 @@ object TranslationProviders {
             return true
         }
         val chat = MessagesController.getInstance(currentAccount).getChat(-dialogId)
-        return chat != null && chat.autotranslation
+        return false
     }
 
     @JvmStatic
