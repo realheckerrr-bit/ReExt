@@ -208,7 +208,8 @@ Blur/glass defaults off; profile header ported to the 42dp classic layout; folde
 dialogs suggestions bar flattened; settings rows un-sectioned; chat header flat + classic text
 metrics; squared popup corners (`alert2`/`alert3`, icon-pack remaps dropped); blur drawable flat;
 central flat-bar fallback in `ActionBar.setupGlass`; chat top panel flattened; reply preview colours;
-profile gradient re-centred on 42dp. Rebranded to **Re:Ext** (`exteraAppName` drives every AppName
+profile gradient re-centred on 42dp; classic 12dp sheet corners restored from the 9.6.6 9-patch plus
+flat sheet input bars. Rebranded to **Re:Ext** (`exteraAppName` drives every AppName
 string via `LocaleUtils.getAppName()`).
 
 Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSION_CODE=7303` →
@@ -230,11 +231,42 @@ Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSIO
 
 - Device QA of everything above — **not possible locally**; CI is the only build path and it verifies
   compilation, not appearance. "Identical UI / no bugs" cannot be asserted without an install.
-- Attach sheet (`ChatAttachAlert`) and `ShareAlert` chrome. The sheet's `dp(29)`/`dp(22)` radii have
-  **no 9.6.6 counterpart** — that file has no `setRadius` calls at all, because the sheet background
-  worked differently — so there is no verified classic value to copy. These need a structural port,
-  not a radius tweak; do not invent numbers here.
+- Attach sheet / `ShareAlert` chrome — **done 2026-12-21**, see "Sheet corners live in the PNG" below.
 - Emoji/sticker picker layout beyond the tabs (see closed items below).
+
+### Sheet corners live in the PNG, not in code (resolved 2026-12-21)
+
+The earlier note that `ChatAttachAlert`/`ShareAlert` had "no verified classic value to copy" was
+wrong about where the value lives. 9.6.6 has no `setRadius` for the sheet because the corner is
+baked into `res/drawable-*/sheet_shadow_round.9.png`. Measuring that asset (decode PNG, find the
+alpha=128 edge, least-squares circle fit) gives:
+
+| asset | corner radius | fit error |
+|---|---|---|
+| 9.6.6 `sheet_shadow_round` | **12dp** (37.11px @xxhdpi / 3) | 0.08px |
+| 13.2.2 `sheet_shadow_round` | **24dp** (72.23px @xxhdpi / 3) | 0.14px |
+
+Upstream doubled the radius in the bitmap itself. The stretch and padding markers are **identical**
+in both versions (single central stretch run; padding L6 R7 T10 B1 dp), so restoring the 9.6.6
+bitmaps changes only the corner curve and shifts no layout. Restored all four densities in
+`0b047f9f`; this covers **all 19 sheets** that consume the drawable, `ChatAttachAlert` included via
+`BottomSheet`. It was the only `sheet_*` asset that differed between the branches.
+
+Companion code radii that clip against that same silhouette followed it to 12dp: the three
+`emojiViewChildBg.setRadius(dp(29), dp(29), ...)` sites (ShareAlert 1833, ChatAttachAlert 2183/3104)
+and ShareAlert's header overlay `r` (was `dp(25)`).
+
+`a69fd78d` then flattened the sheet input bars. They are `BlurredBackgroundDrawable`s tinted toward
+`key_chat_messagePanelBackground` (see `BlurredBackgroundProviderImpl.inputFieldShareAlert`), so the
+`dp(22)` radius plus 7-9dp drawable padding drew them as floating rounded islands. 9.6.6 had no such
+containers. Bottom-anchored bars → `setRadius(0)`/`setPadding(0)`; the view padding still insets
+content. **Exception:** `ChatAttachAlert.topCommentContainer` is `MATCH_PARENT` with no margins inside
+a container padded only by `backgroundPaddingLeft` (`containerView.setPadding(backgroundPaddingLeft,
+0, backgroundPaddingLeft, 0)`), so it is flush with the sheet top and takes `dp(12)` top corners
+rather than going square. Check that alignment before flattening any other sheet-top bar.
+
+Note `setRadius(tl, tr, br, bl, forceBottomZero)` zeroes the bottom radii when the flag is true, so
+the device-rounded-corner values passed at ChatAttachAlert 2183 only reach `shaderRadii`.
 
 ### Checked and already classic — do not "fix" these
 
