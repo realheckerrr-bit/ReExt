@@ -231,8 +231,31 @@ Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSIO
 
 - Device QA of everything above — **not possible locally**; CI is the only build path and it verifies
   compilation, not appearance. "Identical UI / no bugs" cannot be asserted without an install.
-- Attach sheet / `ShareAlert` chrome — **done 2026-12-21**, see "Sheet corners live in the PNG" below.
-- Emoji/sticker picker — **done 2026-12-21** (`a9dc8afc`), see below.
+- Updateability has been verified on paper only (package, versionCode, signing key); an actual
+  over-the-top install has not been performed.
+
+### forkgram's pin list is fully audited (2026-12-21)
+
+Every entry in `classic/DESIGN_FROZEN.txt` has now been either cut or checked:
+
+| file | outcome |
+|---|---|
+| drawer / side menu | `DRAWER_ROUNDING_MAX_DP` 24 → 0 (`bbf39aba`); extera extras kept |
+| `ChatActivity` | flat header + classic metrics, top panel, reply colours, overflow menu |
+| `ChatActivityEnterView` | shapes already classic; emoji `glassDesign` gated (`a9dc8afc`) |
+| `EmojiView` | glass pills removed, palette gated (`a9dc8afc`) |
+| `ChatAttachAlert` | 12dp sheet corners + flat input bars (`0b047f9f`, `a69fd78d`) |
+| `ChatAttachAlertPollLayout` | **clean** — no radius/glass/outline code at all |
+| `ShareAlert` | 12dp corners, header overlay, flat bars |
+| `ProfileActivity` | 42dp classic header, gradient re-centred |
+| `ActionBar`/`ActionBarLayout`/`BaseFragment` | central flat-bar fallback in `setupGlass` |
+| `DialogCell` | **clean** — only the thumb's own round radius |
+| `ChatActivityTopPanelLayout` | neutralised in place (flat full-width strip) |
+| `ChatReplyContainer` | neutralised in place (classic reply colours) |
+| `ChatAttachAlertEmojiLayout` | **clean** — no radius/glass/outline code at all |
+
+The three forkgram *deletes* cannot be deletes here (our un-pinned `ChatActivity` references them), so
+they are neutralised in place instead — see constraint 1.
 
 ### Emoji panel (resolved 2026-12-21)
 
