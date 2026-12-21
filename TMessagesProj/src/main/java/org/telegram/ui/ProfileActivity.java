@@ -1456,7 +1456,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 backgroundPaint.setShader(backgroundGradient);
                 backgroundPaint.setDither(true);
             }
-            backgroundGradientMatrix.setTranslate(0f, avatarY + dp(100) * avatarScale / 2f - dp(96));
+            backgroundGradientMatrix.setTranslate(0f, avatarY + dp(42) * avatarScale / 2f - dp(96));
             backgroundGradient.setLocalMatrix(backgroundGradientMatrix);
         }
 
