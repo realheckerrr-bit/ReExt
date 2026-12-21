@@ -77,7 +77,9 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
     private static final float PROGRESS_EPSILON = 0.001f;
     private static final int DRAWER_MAX_WIDTH_DP = 300;
     private static final int DRAWER_REMAINING_WIDTH_DP = 56;
-    private static final int DRAWER_ROUNDING_MAX_DP = 24;
+    // ReExt9 classic: the 9.6.6 drawer is a square-edged panel. The inset logic still takes
+    // Math.max against the device's own rounded corners, so curved screens stay artifact-free.
+    private static final int DRAWER_ROUNDING_MAX_DP = 0;
     private static final int HEADER_HEIGHT_DP = 160;
     private static final int POPUP_MAX_WIDTH_DP = 340;
     private static final int POPUP_WIDTH_PADDING_DP = 16;
