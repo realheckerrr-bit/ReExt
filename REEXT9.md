@@ -5,8 +5,11 @@
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: `eb9a843b` `ReExt9: apply classic-9.6.6 appearance defaults (stage 2)`
-- Last green CI build: `eb9a843b` (`ReExt9: apply classic-9.6.6 appearance defaults (stage 2)`) — see “Stage 1 shipped” / “Stage 2 shipped” below.
+- HEAD: `9fcd23dd` (docs); last code commit `a9dc8afc` `ReExt9: keep the emoji panel classic when glass is off`
+- Last green CI build: run `50885512769` on `b925bacb` — **success**, published release
+  **`v13.2.2-reext-15`** (Latest), "Re:Ext v13.2.2 (Build #15)",
+  `ReExt-13.2.2-full-arm64-v8a.apk`, 87,705,179 bytes. This build contains the sheet-corner restore,
+  the flat sheet input bars and the emoji-panel fixes.
 - Base commit (vendored source): `fd545b87` `ReExt9: vendor exteraGram 13.2.2 source as the new base (classic 9.6.6 UI to be applied on top)`
 - Fallback branch: `reext-9.6.6-port` (9.6.6 base + badges/inline-math work, older signed APKs)
 
