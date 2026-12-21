@@ -9757,7 +9757,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (editItemVisible) extra += 48;
         if (callItemVisible) extra += 48;
         if (videoCallItemVisible) extra += 48;
-        if (isQrItemVisible && qrItem != null) extra += 48;
         if (searchItem != null) extra += 48;
         return AndroidUtilities.dp(extra + 48);
     }
@@ -9798,9 +9797,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             extra += 48;
         }
         if (videoCallItemVisible) {
-            extra += 48;
-        }
-        if (isQrItemVisible && qrItem != null) {
             extra += 48;
         }
         if (searchItem != null) {
