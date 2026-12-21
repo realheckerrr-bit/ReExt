@@ -3107,8 +3107,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         emojiViewChildBg.setIntensity(0.4f);
 
         captionContainerBg = iBlur3FactoryLiquidGlass.create(captionContainer, BlurredBackgroundProviderImpl.inputFieldDialogActivity(resourcesProvider));
-        captionContainerBg.setRadius(dp(22));
-        captionContainerBg.setPadding(dp(7));
+        // ReExt9 classic: full-width flat caption bar, not a floating rounded island.
+        captionContainerBg.setRadius(0);
+        captionContainerBg.setPadding(0);
         captionContainer.setPadding(dp(7), dp(5), dp(7), dp(5));
 
         frameLayout2.setWillNotDraw(false);
@@ -3519,8 +3520,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         commentTextView.addView(moveCaptionButton, LayoutHelper.createFrame(40, 40, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 0, 4));
 
         BlurredBackgroundDrawable drawable2 = iBlur3FactoryLiquidGlass.create(topCommentContainer, BlurredBackgroundProviderImpl.inputFieldDialogActivity(resourcesProvider));
-        drawable2.setRadius(dp(22));
-        drawable2.setPadding(dp(7));
+        // this bar is flush with the sheet top, so it carries the sheet's own 12dp corners
+        drawable2.setRadius(dp(12), dp(12), 0, 0);
+        drawable2.setPadding(0);
         topCommentContainer.setBackground(drawable2);
         topCommentContainer.setPadding(dp(11), dp(9), dp(11), dp(9));
 

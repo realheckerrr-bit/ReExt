@@ -1835,22 +1835,23 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         emojiViewChildBg.setIntensity(0.4f);
 
         captionContainerBg = iBlur3FactoryLiquidGlass.create(frameLayout2, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
-        captionContainerBg.setRadius(dp(22));
-        captionContainerBg.setPadding(dp(9));
+        // ReExt9 classic: full-width flat caption bar, not a floating rounded island.
+        captionContainerBg.setRadius(0);
+        captionContainerBg.setPadding(0);
         frameLayout2.setPadding(dp(9), dp(7), dp(9), dp(7));
 
         if (pickerBottomLayout != null) {
             BlurredBackgroundDrawable d = iBlur3FactoryLiquidGlass.create(pickerBottomLayout, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
-            d.setPadding(dp(9));
-            d.setRadius(dp(22));
+            d.setPadding(0);
+            d.setRadius(0);
             pickerBottomLayout.setBackground(d);
             pickerBottomLayout.setPadding(dp(9), dp(9), dp(9), dp(9));
         }
 
         if (timestampFrameLayout != null) {
             BlurredBackgroundDrawable d = iBlur3FactoryLiquidGlass.create(timestampFrameLayout, BlurredBackgroundProviderImpl.inputFieldShareAlert(resourcesProvider));
-            d.setPadding(dp(9));
-            d.setRadius(dp(22));
+            d.setPadding(0);
+            d.setRadius(0);
             timestampFrameLayout.setBackground(d);
             timestampFrameLayout.setPadding(dp(9), dp(9), dp(9), dp(9));
         }
