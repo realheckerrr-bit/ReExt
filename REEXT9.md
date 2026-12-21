@@ -232,7 +232,27 @@ Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSIO
 - Device QA of everything above — **not possible locally**; CI is the only build path and it verifies
   compilation, not appearance. "Identical UI / no bugs" cannot be asserted without an install.
 - Attach sheet / `ShareAlert` chrome — **done 2026-12-21**, see "Sheet corners live in the PNG" below.
-- Emoji/sticker picker layout beyond the tabs (see closed items below).
+- Emoji/sticker picker — **done 2026-12-21** (`a9dc8afc`), see below.
+
+### Emoji panel (resolved 2026-12-21)
+
+Two real defects, both invisible to a grep for "glass":
+
+1. `ChatActivityEnterView` passed `windowInsetsInAppController != null` as `EmojiView`'s
+   `glassDesign` argument. That tracks the **in-app keyboard controller**, not the glass setting, so
+   with glass off the search field still took `getGlassIconColor(0.06f)` instead of
+   `key_chat_emojiSearchBackground` and the icons took glass tints. Now gated on
+   `GlassEngine.getCurrentGlassSettings()`.
+2. `EmojiView.setBlurredBackgroundDrawableFactory` overwrote the backspace / search / `typeTabs` /
+   sticker-settings buttons' **ripple selectors** with persistent 18dp glass pills
+   (`emojiViewButton` provider = `multAlpha(key_windowBackgroundWhite, 0.76)`). 9.6.6 had only
+   `Theme.createSelectorDrawable(color, RIPPLE_MASK_CIRCLE_20DP, dp(18))` there. The method now
+   returns early when glass is off — signature preserved for the plugins engine.
+
+Note `glassDesign` also feeds `super(context, resourcesProvider, glassDesign)` (the tabs strip) and
+the icon selectors, so gating it fixes those too. `getGlassIconColor` reads `key_glass_defaultIcon`,
+which `Theme.fallbackKeys` resolves — readable, but the *alpha* differs from the classic key, which
+is why it still looked wrong.
 
 ### Sheet corners live in the PNG, not in code (resolved 2026-12-21)
 
@@ -283,3 +303,13 @@ Verified 2026-12-21; each was suspected modern chrome and turned out fine:
 - **extera drawer extras** (account picker, theme toggle, proxy button, rounded unread badges) are
   extera features rather than Telegram redesign chrome; rounded badges are classic anyway. Keep.
 - **Glass colour tokens**: handled by `Theme.fallbackKeys` (see constraint 3).
+- **Emoji search box**: `box.setBackground(Theme.createRoundRectDrawable(dp(18),
+  key_chat_emojiSearchBackground))` — 9.6.6 line 682 is the same radius and key. The added
+  `setClipToOutline`/`setOutlineProvider(…dp(18))` clip to that same shape, so they are harmless.
+- **`ChatActivityEnterView` shapes**: the audio/video button is `size=40, r=20`, `SendButton`'s
+  `setRadius(dp(22))` is a circle at its normal size, and the record lock/period drawables use
+  `DEFAULT_HEIGHT/2`. All circles/pills already. Its panel background is flat
+  `key_chat_messagePanelBackground`; `ChatActivity` creates no glass surface for it.
+- **`ChatActivityBlurredRoundButton`**: radius is `BUTTON_SIZE/2f` — a circle, the classic shape.
+- **`DialogCell`**: the only `addRoundRect` uses the thumb image's own `getRoundRadius()`. No
+  modern chrome.
