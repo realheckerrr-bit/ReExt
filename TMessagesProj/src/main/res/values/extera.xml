@@ -12,8 +12,8 @@
 -->
 
 <resources>
-    <string name="exteraAppName" translatable="false">ReExt9</string>
-    <string name="Preferences">exteraGram Preferences</string>
+    <string name="exteraAppName" translatable="false">Re:Ext</string>
+    <string name="Preferences">Re:Ext Preferences</string>
 
     <!-- Main Menu -->
     <string name="Links">Links</string>

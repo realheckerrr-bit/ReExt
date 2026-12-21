@@ -297,7 +297,7 @@ androidComponents {
         def baseVersionCode = android.defaultConfig.versionCode
 
         variant.outputs.each { output ->
-            output.outputFileName.set("ReExt9-${APP_VERSION_NAME}-${appTypeFlavorName}${buildTypePrefix}-${abi}.apk")
+            output.outputFileName.set("ReExt-${APP_VERSION_NAME}-${appTypeFlavorName}${buildTypePrefix}-${abi}.apk")
             output.versionCode.set(baseVersionCode * (isPmBuild == "true" ? 100 : 10) + abiVersionCode)
         }
     }

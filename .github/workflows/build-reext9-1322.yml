@@ -132,7 +132,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ReExt9-13.2.2-full-arm64
+          name: ReExt-13.2.2-full-arm64
           path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
@@ -141,6 +141,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v13.2.2-reext-${{ github.run_number }}
-          name: "ReExt9 v13.2.2 (Build #${{ github.run_number }})"
+          name: "Re:Ext v13.2.2 (Build #${{ github.run_number }})"
           files: TMessagesProj/build/outputs/apk/**/*.apk
           generate_release_notes: true
