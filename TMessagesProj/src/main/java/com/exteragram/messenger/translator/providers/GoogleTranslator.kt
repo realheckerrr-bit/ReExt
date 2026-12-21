@@ -64,7 +64,7 @@ class GoogleTranslator private constructor() : HttpTranslator() {
         if (!response.isSuccessful) {
             return ProviderResponse.Failure(httpError(response))
         }
-        val body = response.body.string()
+        val body = (response.body()?.string() ?: "")
         if (body.isEmpty()) {
             return ProviderResponse.Failure(TranslationError.Transient)
         }

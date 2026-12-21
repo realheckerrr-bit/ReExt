@@ -77,8 +77,8 @@ abstract class HttpTranslator : BaseTranslator() {
     }
 
     protected fun httpError(response: Response): TranslationError = when {
-        response.code == 429 -> TranslationError.RateLimited(retryAfterMs(response))
-        response.code in 500..599 -> TranslationError.Transient
+        response.code() == 429 -> TranslationError.RateLimited(retryAfterMs(response))
+        response.code() in 500..599 -> TranslationError.Transient
         else -> TranslationError.Fatal
     }
 

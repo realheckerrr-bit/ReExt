@@ -61,7 +61,7 @@ class YandexTranslator private constructor() : HttpTranslator() {
     }
 
     override fun parseResponse(response: Response, expected: Int): ProviderResponse {
-        val body = response.body.string()
+        val body = (response.body()?.string() ?: "")
         if (body.isEmpty()) {
             return ProviderResponse.Failure(
                 if (response.isSuccessful) TranslationError.Transient else httpError(response)
@@ -69,14 +69,14 @@ class YandexTranslator private constructor() : HttpTranslator() {
         }
 
         val json = JSONObject(body)
-        val code = json.optInt("code", if (response.isSuccessful) 200 else response.code)
+        val code = json.optInt("code", if (response.isSuccessful) 200 else response.code())
         if (code != 200 || !json.has("text")) {
             return ProviderResponse.Failure(
                 when {
-                    code == 429 || code == 1052 || response.code == 429 ->
+                    code == 429 || code == 1052 || response.code() == 429 ->
                         TranslationError.RateLimited(retryAfterMs(response))
                     code == 501 -> TranslationError.LanguageUnsupported
-                    response.code in 500..599 -> TranslationError.Transient
+                    response.code() in 500..599 -> TranslationError.Transient
                     else -> TranslationError.Fatal
                 }
             )

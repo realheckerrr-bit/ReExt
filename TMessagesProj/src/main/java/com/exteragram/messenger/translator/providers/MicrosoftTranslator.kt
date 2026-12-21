@@ -22,9 +22,9 @@ import com.exteragram.messenger.utils.text.SealedString
 
 import android.util.Base64
 
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MediaType
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
 import okhttp3.Response
 
 import org.json.JSONArray
@@ -94,7 +94,7 @@ class MicrosoftTranslator private constructor() : HttpTranslator() {
     }
 
     override fun parseResponse(response: Response, expected: Int): ProviderResponse {
-        val body = response.body.string()
+        val body = (response.body()?.string() ?: "")
         if (body.isEmpty()) {
             return ProviderResponse.Failure(
                 if (response.isSuccessful) TranslationError.Transient else httpError(response)
@@ -118,12 +118,12 @@ class MicrosoftTranslator private constructor() : HttpTranslator() {
     private fun failure(response: Response, body: String): TranslationError {
         val code = JSONObject(body).optJSONObject("error")?.optInt("code") ?: 0
         return when {
-            response.code == 429 -> TranslationError.RateLimited(retryAfterMs(response))
+            response.code() == 429 -> TranslationError.RateLimited(retryAfterMs(response))
             code / 1000 == 401 -> {
                 FileLog.e("translator: Microsoft rejected the signature, invalid credentials")
                 TranslationError.Fatal
             }
-            response.code in 500..599 -> TranslationError.Transient
+            response.code() in 500..599 -> TranslationError.Transient
             else -> TranslationError.Fatal
         }
     }
