@@ -570,11 +570,12 @@ public class TranslatorUtils {
         int reqId = ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req, (res, err) -> {
             if (err != null && "TRANSLATIONS_DISABLED_ALT".equalsIgnoreCase(err.text)) {
                 GoogleTranslator.getInstance().translate(textWithEntities.text, "auto", resolvedToLang, entities, callback);
-            } else if (res instanceof TLRPC.TL_messages_translateResult tr &&
-                    !tr.result.isEmpty() &&
-                    tr.result.get(0) != null &&
-                    tr.result.get(0).text != null
+            } else if (res instanceof TLRPC.TL_messages_translateResult &&
+                    !((TLRPC.TL_messages_translateResult) res).result.isEmpty() &&
+                    ((TLRPC.TL_messages_translateResult) res).result.get(0) != null &&
+                    ((TLRPC.TL_messages_translateResult) res).result.get(0).text != null
             ) {
+                TLRPC.TL_messages_translateResult tr = (TLRPC.TL_messages_translateResult) res;
                 TLRPC.TL_textWithEntities translatedTextWithEntities = tr.result.get(0);
                 TLRPC.TL_textWithEntities preprocessedText = TranslateAlert2.preprocess(textWithEntities, translatedTextWithEntities);
                 String translatedText = preprocessedText != null && preprocessedText.text != null ? preprocessedText.text : translatedTextWithEntities.text;
