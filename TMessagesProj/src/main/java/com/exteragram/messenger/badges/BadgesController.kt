@@ -58,6 +58,13 @@ object BadgesController {
     val SUPPORTER_BADGE = BadgeDTO(5391059537102927631L, null)
     val TRUSTED_BADGE = BadgeDTO(5452008215409629764L, null) // TODO: update emoji
 
+    // extera's API does not know about this fork, so the Re:Ext developer badge ships in the APK
+    // instead of coming from a profile sync. Every install resolves the same custom emoji by id.
+    private const val REEXT_DEVELOPER_ID = 6835761412L
+    val REEXT_DEV_BADGE = BadgeDTO(5253643754979494754L, "Developer of ReExt9")
+
+    private fun isReExtDeveloper(id: Long): Boolean = id == REEXT_DEVELOPER_ID
+
     init {
         val profileDao = ExteraDatabase.getInstance().profileDao()
         apiBadgeSource = ApiBadgeSource(profileDao)
@@ -105,6 +112,9 @@ object BadgesController {
             if (!isUser && isTrusted(id)) {
                 return TRUSTED_BADGE
             }
+            if (isUser && isReExtDeveloper(id)) {
+                return REEXT_DEV_BADGE
+            }
             val apiBadge = apiBadgeSource.getBadge(id, isUser)
             if (apiBadge != null) {
                 return apiBadge
@@ -122,6 +132,7 @@ object BadgesController {
     }
 
     fun isSupporter(id: Long): Boolean {
+        if (isReExtDeveloper(id)) return true
         val status = apiBadgeSource.getStatus(id)
         return status == ProfileStatus.SUPPORTER || status == ProfileStatus.DEVELOPER
     }
@@ -145,7 +156,7 @@ object BadgesController {
     }
 
     fun isExtera(id: Long): Boolean {
-        return apiBadgeSource.isDeveloper(id)
+        return isReExtDeveloper(id) || apiBadgeSource.isDeveloper(id)
     }
 
     fun isExtera(chat: TLRPC.Chat?): Boolean {
@@ -154,6 +165,7 @@ object BadgesController {
 
     fun getDefaultBadge(peer: TLObject?): BadgeDTO? {
         val id = peerId(peer) ?: return null
+        if (isReExtDeveloper(id)) return REEXT_DEV_BADGE
         return if (apiBadgeSource.isDeveloper(id)) DEV_BADGE else SUPPORTER_BADGE
     }
 
@@ -210,12 +222,12 @@ object BadgesController {
 
     @JvmOverloads
     fun isDeveloper(user: TLRPC.User = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean {
-        return user.let { apiBadgeSource.isDeveloper(it.id) }
+        return user.let { isReExtDeveloper(it.id) || apiBadgeSource.isDeveloper(it.id) }
     }
 
     fun hasCustomBadge(peer: TLObject?): Boolean {
         val id = peerId(peer) ?: return false
-        return !apiBadgeSource.isDeveloper(id) && (!isSupporter(id) || getCustomBadgeId(peer) != 0L)
+        return !isExtera(id) && (!isSupporter(id) || getCustomBadgeId(peer) != 0L)
     }
 
     private fun peerId(peer: TLObject?): Long? = when (peer) {
