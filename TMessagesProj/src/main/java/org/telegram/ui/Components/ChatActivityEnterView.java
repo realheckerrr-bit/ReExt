@@ -12659,7 +12659,15 @@ public class ChatActivityEnterView extends FrameLayout implements
         boolean canUseLocalEmojis = localPremiumEmojis && !isSelfChat && !hasEmojiSet;
         boolean canUseEmojis = allowAnimatedEmoji && (isSelfChat || hasEmojiSet || canUseLocalEmojis || isPremium);
 
-        emojiView = new EmojiView(parentFragment, canUseEmojis, true, true, getContext(), true, info, sizeNotifierLayout, shouldDrawBackground, resourcesProvider, emojiViewFrozen, windowInsetsInAppController != null, localPremiumEmojis) {
+        // ReExt9 classic: the emoji panel's glass palette must follow the glass setting, not the
+        // in-app keyboard controller, or the search field and icons take glass tints while the
+        // rest of the chat is flat.
+        final org.telegram.utils.glass.GlassSettings emojiGlassSettings =
+                org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+        final boolean emojiGlassDesign = windowInsetsInAppController != null
+                && emojiGlassSettings != null && emojiGlassSettings.isBlurEnabled && emojiGlassSettings.isLiquidGlassEnabled;
+
+        emojiView = new EmojiView(parentFragment, canUseEmojis, true, true, getContext(), true, info, sizeNotifierLayout, shouldDrawBackground, resourcesProvider, emojiViewFrozen, emojiGlassDesign, localPremiumEmojis) {
             @Override
             public void setTranslationY(float translationY) {
                 super.setTranslationY(translationY);

@@ -2986,6 +2986,12 @@ public class EmojiView extends FrameLayout implements
     }
 
     public void setBlurredBackgroundDrawableFactory(BlurredBackgroundDrawableViewFactory factory) {
+        // ReExt9 classic: these would overwrite the buttons' ripple selectors with persistent
+        // glass pills. 9.6.6 had only the selectors, so leave them alone when glass is off.
+        final org.telegram.utils.glass.GlassSettings glassSettings = GlassEngine.getCurrentGlassSettings();
+        if (glassSettings == null || !glassSettings.isBlurEnabled || !glassSettings.isLiquidGlassEnabled) {
+            return;
+        }
         if (backspaceButton != null) {
             backspaceButton.setBackground(factory.create(backspaceButton)
                 .setColorProvider(BlurredBackgroundProviderImpl.emojiViewButton(resourcesProvider))
