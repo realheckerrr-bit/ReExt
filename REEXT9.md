@@ -169,3 +169,55 @@ without any app-side logging.
 3. Visual QA on device: drawer mode vs bottom tabs, solar icon coverage, flat sections, no glass outlines.
 4. If a change turns out to be too divergent, the previous signed APK is always available:
    `v13.2.2-reext-4` (stage-1 build) and the `reext-9.6.6-port` artifacts.
+
+## Architecture constraints established 2026-12-21 (read before planning more UI work)
+
+These three findings correct earlier assumptions in this document and shrink the remaining scope.
+
+1. **Whole-file pinning is impossible here.** forkgram-classic gets its UI by checking files out at
+   the Telegram 12.1.1 baseline (`tools/classic/restore-frozen.sh`). We cannot copy that technique:
+   the Python plugins engine resolves Java methods *by reflection at runtime* — e.g.
+   `plugins-pysdk/src/file_utils.py` calls `ChatMessageCell.getClass().getDeclaredMethod("getFileIcon")`.
+   Reverting a file to 12.1.1 deletes methods plugins look up by name, so plugins break at runtime
+   rather than at compile time. Every classic cut must therefore be a **surgical in-place re-skin
+   that preserves method signatures**.
+2. **`ChatMessageCell` is out of scope.** forkgram's own device-checked notes (`MODERN_UI_CUTS.md`,
+   the 12.9.7 bump section) say classic keeps `ChatMessageCell` *un-pinned* — pinning it froze modern
+   poll v2 for no redesign gain — and "device-checked, the bubbles still read as classic". The classic
+   bubble look comes from the surrounding chrome, not from the bubble layer. `bubbleRadius` defaults
+   to 17 in both 13.2.2 and 9.6.6, confirming radius is not the difference. Do not spend effort
+   reverting the bubble/cell layer.
+3. **Glass colour tokens are already safe.** `Theme.fallbackKeys` maps them to standard keys
+   (`key_glass_defaultText` → `key_chat_messagePanelText`) and is consulted in four `getColor` paths.
+   Remaining `key_glass_*` usages are therefore *not* bugs and must not be mass-swapped. Only change
+   one where 9.6.6 demonstrably used a different key — as with the reply preview, which used
+   `key_windowBackgroundWhiteGrayText`, not the input-text colour.
+
+### forkgram's authoritative cut list (reference only)
+
+`classic/DESIGN_FROZEN.txt` pins: drawer + side menu, `ChatActivity`, `ChatActivityEnterView`,
+`EmojiView`, `ChatAttachAlert`, `ChatAttachAlertPollLayout`, `ShareAlert`, `ProfileActivity`,
+`ActionBar`/`ActionBarLayout`/`BaseFragment` (semi-pin), `DialogCell` (semi-pin). It *deletes*
+`ChatActivityTopPanelLayout`, `ChatReplyContainer`, `ChatAttachAlertEmojiLayout` — we cannot delete
+those, since our un-pinned `ChatActivity` references them, so they get neutralised in place instead.
+Its "squared corners (#7)" section is a precise mechanical recipe and has been applied.
+
+### Applied since this doc's original handover
+
+Blur/glass defaults off; profile header ported to the 42dp classic layout; folder tabs un-clipped;
+dialogs suggestions bar flattened; settings rows un-sectioned; chat header flat + classic text
+metrics; squared popup corners (`alert2`/`alert3`, icon-pack remaps dropped); blur drawable flat;
+central flat-bar fallback in `ActionBar.setupGlass`; chat top panel flattened; reply preview colours;
+profile gradient re-centred on 42dp. Rebranded to **Re:Ext** (`exteraAppName` drives every AppName
+string via `LocaleUtils.getAppName()`).
+
+Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSION_CODE=7303` →
+`7303*10 + 5 = 73035` for arm64 (above the old 33625), same `REEXT_KEYSTORE_B64` signing key.
+
+### Still open
+
+- Device QA of everything above — **not possible locally**; CI is the only build path and it verifies
+  compilation, not appearance. "Identical UI / no bugs" cannot be asserted without an install.
+- Emoji/sticker picker (`EmojiView`, `ChatAttachAlert`) and `ShareAlert` chrome.
+- Drawer vs bottom-tabs appearance on device.
+- Chat header overflow menu still builds a glass menu source (`setupHeaderMenuOverlay`).
