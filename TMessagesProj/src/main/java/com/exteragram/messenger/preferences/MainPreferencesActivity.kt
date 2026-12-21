@@ -35,6 +35,7 @@ import org.telegram.messenger.R
 import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBar
+import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -55,7 +56,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         FORUM,
         CROWDIN,
         COMMUNITY,
-        SOURCE_CODE;
+        SOURCE_CODE,
+        DEVELOPER,
+        CREDITS;
 
         val id: Int = ordinal + 1
     }
@@ -108,7 +111,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
                 .setLinkAlias("chat", this)
         )
         items.add(uButton(PreferenceItem.CROWDIN, getString(R.string.Crowdin), R.drawable.msg_translate, "Crowdin", linkAlias = "crowdin"))
-        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_delete, "GitHub", showDivider = false, linkAlias = "sourceCode"))
+        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_delete, "GitHub", linkAlias = "sourceCode"))
+        items.add(uButton(PreferenceItem.DEVELOPER, getString(R.string.DeveloperTitle), R.drawable.msg_mention, "@$DEVELOPER_USERNAME", linkAlias = "developer"))
+        items.add(uButton(PreferenceItem.CREDITS, getString(R.string.ReExtCredits), R.drawable.msg_info, "exteraGram · forkgram", showDivider = false, linkAlias = "credits"))
         items.add(UItem.asShadow())
     }
 
@@ -133,7 +138,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
                 }
             }
             PreferenceItem.CROWDIN -> Browser.openUrl(parentActivity, "https://crowdin.com/project/exteralocales")
-            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
+            PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, SOURCE_CODE_URL)
+            PreferenceItem.DEVELOPER -> Browser.openUrl(parentActivity, DEVELOPER_URL)
+            PreferenceItem.CREDITS -> showCredits()
         }
     }
 
@@ -156,6 +163,17 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         if (chatFull.id == source.id || chatFull.id == source.linked_community_id) {
             findCommunity()?.let { if (chatFull.id == source.id) loadCommunityInfo(it) }
             listView.adapter?.update(true)
+        }
+    }
+
+    private fun showCredits() {
+        AlertDialog.Builder(parentActivity).apply {
+            setTitle(getString(R.string.ReExtCredits))
+            setMessage(getString(R.string.ReExtCreditsInfo))
+            setPositiveButton("exteraGram") { _, _ -> Browser.openUrl(parentActivity, EXTERAGRAM_URL) }
+            setNeutralButton("forkgram") { _, _ -> Browser.openUrl(parentActivity, FORKGRAM_URL) }
+            setNegativeButton(getString(R.string.Close), null)
+            show()
         }
     }
 
@@ -223,5 +241,10 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         const val CHANNEL_USERNAME = "exteraGram"
         const val FORUM_USERNAME = "exteraForum"
         const val COMMUNITY_SOURCE_USERNAME = "exteraDevLog"
+        const val DEVELOPER_USERNAME = "h3cknn"
+        const val DEVELOPER_URL = "https://github.com/realheckerrr-bit"
+        const val SOURCE_CODE_URL = "https://github.com/realheckerrr-bit/ReExt"
+        const val EXTERAGRAM_URL = "https://github.com/exteraSquad/exteraGram"
+        const val FORKGRAM_URL = "https://github.com/forkgram/forkgram-classic"
     }
 }
