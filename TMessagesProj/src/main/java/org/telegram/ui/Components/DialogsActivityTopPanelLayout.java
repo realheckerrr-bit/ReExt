@@ -60,14 +60,15 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout implemen
 
         clipRectF.set(getPaddingLeft(), getPaddingTop(), getMeasuredWidth() - getPaddingRight(), getPaddingTop() + bgHeight);
 
-        final float r = Math.min(dp(defaultRadiusDp), Math.min(clipRectF.width(), clipRectF.height()) / 2f);
         clipPath.rewind();
-        clipPath.addRoundRect(clipRectF, r, r, Path.Direction.CW);
+        clipPath.addRect(clipRectF, Path.Direction.CW);
 
         if (backgroundDrawable != null) {
             backgroundDrawable.setAlpha((int) (bgAlpha * 255));
-            backgroundDrawable.setBounds(dp(4), dp(14), getMeasuredWidth() - dp(4), getPaddingTop() + getPaddingBottom() + (int) bgHeight - dp(14));
-            backgroundDrawable.setRadius(Math.min(dp(defaultRadiusDp), bgHeight / 2));
+            // ReExt9 classic: full-width flat strip, no floating pill. Bounds match the clip
+            // exactly so the bar has no translucent seam against the folder tabs.
+            backgroundDrawable.setBounds(0, (int) clipRectF.top, getMeasuredWidth(), (int) clipRectF.bottom);
+            backgroundDrawable.setRadius(0);
         }
     }
 
