@@ -30,6 +30,7 @@ import com.exteragram.messenger.config.IntegerPref
 import com.exteragram.messenger.config.LongPref
 import com.exteragram.messenger.config.NullableStringPref
 import com.exteragram.messenger.config.PrefEnum
+import com.exteragram.messenger.config.HIDE
 import com.exteragram.messenger.config.SHOW
 import com.exteragram.messenger.config.SanitizedIntegerPref
 import com.exteragram.messenger.config.StringPref
@@ -298,7 +299,7 @@ val springSwipeback get() = transitionAnimation != TransitionAnimation.DEFAULT
 
 // Blur Preferences
 var glassOutlineStyle by EnumPref(GlassOutlineStyle.HIDDEN)
-var glassMessageMenu by BooleanPref(true)
+var glassMessageMenu by BooleanPref(false)
 var headerBlurStyle by EnumPref(HeaderBlurStyle.DEFAULT)
 
 // Event icon style
@@ -502,7 +503,7 @@ fun loadConfig() {
     synchronized(sync) {
         if (configLoaded) return
 
-        setMode(preferences.getInt("bottomNavigationBarMode", SHOW))
+        setMode(preferences.getInt("bottomNavigationBarMode", HIDE))
 
         loadIconPacksLayout()
 

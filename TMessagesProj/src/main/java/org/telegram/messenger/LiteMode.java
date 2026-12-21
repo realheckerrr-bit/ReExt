@@ -279,25 +279,26 @@ public class LiteMode {
 
         final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
         if (!preferences.contains("lite_mode6")) {
+            // ReExt9: migrate older settings once and persist lite_mode6 directly.
+            // The 13.x blur/liquid-glass flags are never carried over from old
+            // settings so an update from classic 9.6.6 keeps the flat look
+            // (users can still re-enable blur in Lite Mode settings).
+            int migrated = -1;
             if (preferences.contains("lite_mode5")) {
-                defaultValue = preferences.getInt("lite_mode5", defaultValue);
-                defaultValue &=~ FLAG_LIQUID_GLASS;
-                preferences.edit().putInt("lite_mode6", defaultValue).apply();
+                migrated = preferences.getInt("lite_mode5", defaultValue);
+                migrated &= ~FLAG_LIQUID_GLASS;
             } else if (preferences.contains("lite_mode4")) {
-                defaultValue = preferences.getInt("lite_mode4", defaultValue);
-                preferences.edit().putInt("lite_mode5", defaultValue).apply();
+                migrated = preferences.getInt("lite_mode4", defaultValue);
             } else if (preferences.contains("lite_mode3")) {
-                defaultValue = preferences.getInt("lite_mode3", defaultValue);
-                defaultValue |= FLAG_PARTICLES;
-                preferences.edit().putInt("lite_mode5", defaultValue).apply();
+                migrated = preferences.getInt("lite_mode3", defaultValue);
+                migrated |= FLAG_PARTICLES;
             } else if (preferences.contains("lite_mode2")) {
-                defaultValue = preferences.getInt("lite_mode2", defaultValue);
-                defaultValue |= FLAG_CHAT_THANOS;
-                preferences.edit().putInt("lite_mode3", defaultValue).apply();
+                migrated = preferences.getInt("lite_mode2", defaultValue);
+                migrated |= FLAG_CHAT_THANOS;
             } else if (preferences.contains("lite_mode")) {
-                defaultValue = preferences.getInt("lite_mode", defaultValue);
-                if (defaultValue == 4095) {
-                    defaultValue = PRESET_HIGH;
+                migrated = preferences.getInt("lite_mode", defaultValue);
+                if (migrated == 4095) {
+                    migrated = PRESET_HIGH;
                 }
             } else {
                 if (preferences.contains("light_mode")) {
@@ -341,6 +342,12 @@ public class LiteMode {
                         defaultValue &= ~FLAG_CHAT_BLUR;
                     }
                 }
+                migrated = defaultValue;
+            }
+            if (migrated >= 0) {
+                migrated &= ~(FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS);
+                defaultValue = migrated;
+                preferences.edit().putInt("lite_mode6", defaultValue).apply();
             }
         }
 
