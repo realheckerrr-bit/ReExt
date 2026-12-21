@@ -179,15 +179,15 @@ public class ChatReplyContainer extends FrameLayout {
         public void updateColors() {
             icon.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_replyPanelIcons, resourcesProvider), PorterDuff.Mode.MULTIPLY));
             name.setTextColor(Theme.getColor(Theme.key_chat_replyPanelName, resourcesProvider));
-            obj.setTextColor(Theme.getColor(Theme.key_glass_defaultText, resourcesProvider));
+            obj.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             obj.setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn, resourcesProvider));
-            objHint.setTextColor(Theme.getColor(Theme.key_glass_defaultText, resourcesProvider));
+            objHint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
         }
         @Override
         public void addColorKeys(HashSet<Integer> colors) {
             colors.add(Theme.key_chat_replyPanelIcons);
             colors.add(Theme.key_chat_replyPanelName);
-            colors.add(Theme.key_glass_defaultText);
+            colors.add(Theme.key_windowBackgroundWhiteGrayText);
             colors.add(Theme.key_chat_messageLinkIn);
         }
     }
