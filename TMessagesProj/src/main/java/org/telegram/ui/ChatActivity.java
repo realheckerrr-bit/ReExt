@@ -2917,7 +2917,9 @@ public class ChatActivity extends BaseFragment implements
         if (headerItem == null || inPreviewMode || isInsideContainer || parentChatActivity != null || !(fragmentView instanceof FrameLayout)) {
             return;
         }
-        if (glassBackgroundSourceFrostedRenderNode != null) {
+        final org.telegram.utils.glass.GlassSettings menuGlassSettings = GlassEngine.getCurrentGlassSettings();
+        final boolean menuGlass = menuGlassSettings != null && menuGlassSettings.isBlurEnabled && menuGlassSettings.isLiquidGlassEnabled;
+        if (menuGlass && glassBackgroundSourceFrostedRenderNode != null) {
             final GlassSourceCrossfade menuSource = new GlassSourceCrossfade(
                 glassBackgroundSourceRenderNode != null ? glassBackgroundSourceRenderNode : glassBackgroundSourceFrostedRenderNode,
                 glassBackgroundSourceFrostedRenderNode);
@@ -2928,7 +2930,8 @@ public class ChatActivity extends BaseFragment implements
             menuFactory.setLinkedViewsRef(glassAttachedViews);
             actionBar.setMenuGlass(menuFactory, menuSource);
         }
-        actionBar.setMenuRise(dp(8));
+        // ReExt9 classic: the overflow menu sits flush against the bar instead of floating 8dp below it.
+        actionBar.setMenuRise(menuGlass ? dp(8) : 0);
         headerItem.setSubMenuOverlayProvider(this::getSimpleMenuOverlay);
     }
 
