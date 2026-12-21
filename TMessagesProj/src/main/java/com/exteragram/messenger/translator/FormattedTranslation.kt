@@ -15,7 +15,7 @@
 package com.exteragram.messenger.translator
 
 import android.text.Html
-import androidx.core.text.htmlEncode
+import android.text.TextUtils
 
 import com.exteragram.messenger.translator.core.HttpTranslator
 import com.exteragram.messenger.translator.core.TranslationError
@@ -213,9 +213,9 @@ object FormattedTranslation {
         for ((left, right) in boundaries.zipWithNext()) {
             val active = valid.filter { source.entities[it].offset <= left && source.entities[it].offset + source.entities[it].length >= right }
             val value = text.substring(left, right)
-            val escaped = value.htmlEncode().replace("\n", "<br>").replace("\r", "&#13;").replace("\t", "&#9;")
+            val escaped = TextUtils.htmlEncode(value).replace("\n", "<br>").replace("\r", "&#13;").replace("\t", "&#9;")
             if (active.isEmpty()) {
-                html.append(escaped)
+                html.append(escaped.toString())
             } else {
                 val protected = active.any {
                     when (source.entities[it]) {

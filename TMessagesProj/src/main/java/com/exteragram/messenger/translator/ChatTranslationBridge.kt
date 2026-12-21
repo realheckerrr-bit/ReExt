@@ -33,13 +33,17 @@ object ChatTranslationBridge {
 
     private val lastFailureNotice = HashMap<Long, Long>()
 
+    fun interface TranslationCallback {
+        fun run(isTranscription: Boolean, id: Int, text: TLRPC.TL_textWithEntities?, lang: String)
+    }
+
     @JvmStatic
     fun translateMessages(
         dialogId: Long,
         isTranscription: Boolean,
         ids: List<Int>,
         sources: List<TLRPC.TL_textWithEntities>,
-        callbacks: List<Utilities.Callback4<Boolean, Int, TLRPC.TL_textWithEntities, String>>,
+        callbacks: List<TranslationCallback>,
         toLang: String,
         onFinished: Runnable
     ) {

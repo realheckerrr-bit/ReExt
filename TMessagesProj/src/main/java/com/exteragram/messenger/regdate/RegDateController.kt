@@ -61,12 +61,7 @@ class RegDateController(val currentAccount: Int) {
             return dto
         }
         val messagesController = MessagesController.getInstance(currentAccount)
-        var photoDate = messagesController.getUserFull(userId)?.profile_photo?.date?.takeIf { it > 0 }?.toLong() ?: Long.MAX_VALUE
-        messagesController.getDialogPhotos(userId)?.photos?.forEach { photo ->
-            if (photo != null && photo.date > 0) {
-                photoDate = minOf(photoDate, photo.date.toLong())
-            }
-        }
+        val photoDate = messagesController.getUserFull(userId)?.profile_photo?.date?.takeIf { it > 0 }?.toLong() ?: Long.MAX_VALUE
         return if (photoDate < dto.timestamp) RegDateDTO(photoDate, RegDateFlag.LT) else dto
     }
 
