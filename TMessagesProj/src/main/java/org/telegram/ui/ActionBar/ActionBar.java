@@ -339,6 +339,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                             BlurredBackgroundColorProvider colorProvider,
                             boolean hasAvatar,
                             boolean isForum) {
+        final org.telegram.utils.glass.GlassSettings glassSettings =
+                org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+        if (glassSettings == null || !glassSettings.isBlurEnabled || !glassSettings.isLiquidGlassEnabled) {
+            // ReExt9 classic: a flat opaque bar instead of the floating glass pills. Callers
+            // clear the background before calling, so the colour must be set here or the bar
+            // would end up transparent.
+            setBackgroundColor(ColorUtils.setAlphaComponent(colorProvider.getBackgroundColor(), 255));
+            return;
+        }
         setBackground(null);
         setClipChildren(false);
         glassMode = true;
