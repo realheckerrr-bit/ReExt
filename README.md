@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="exteraGram">
+  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="ReExt">
 </p>
 
-<h1 align="center">exteraGram</h1>
+<h1 align="center">ReExt</h1>
 
 <p align="center">
-  A third-party Telegram client for Android, built on the
-  <a href="https://github.com/DrKLO/Telegram">official sources</a>.
+  A third-party Telegram client for Android: <a href="https://github.com/exteraSquad/exteraGram">exteraGram</a> 13.2.2
+  with the classic exteraGram 9.6.6 flat interface restored.
 </p>
 
 <p align="center">
@@ -21,7 +21,6 @@
 
 - Plugins written in Python that can hook into the app, with their own settings and an SDK
   ([`plugins-pysdk`](plugins-pysdk/README.md)).
-- Material You themes, icon packs and alternative app icons.
 - A long list of interface and chat options that the official client does not have.
 
 Releases are published in [@exteraReleases](https://t.me/exteraReleases).
@@ -56,11 +55,11 @@ ARM build. `beta` is a universal ARM build with beta naming.
    git submodule update --init --recursive --depth=1
    ```
 2. Create a file named `API_KEYS` in the repository root:
-   ```
+   ```bash
    APP_ID = 123456
    APP_HASH = "abcdef0123456789abcdef0123456789"
    MAPS_V2_API = your-google-maps-key
-
+   
    SIGNING_KEY_PASSWORD = key-password
    SIGNING_KEY_ALIAS = key-alias
    SIGNING_KEY_STORE_PASSWORD = keystore-password
@@ -87,14 +86,27 @@ Telegram's own strings come from the
 [official translations](https://translations.telegram.org/en/android/). Strings that exist only in
 exteraGram are translated on [Crowdin](https://crowdin.com/project/exteralocales).
 
-## Thanks
+## Credits
 
-- [Telegram for Android](https://github.com/DrKLO/Telegram)
+- [Telegram for Android](https://github.com/DrKLO/Telegram) — the official client
+- [exteraGram](https://github.com/exteraSquad/exteraGram) — the base client (13.2.2) and all its features
+- [Forkgram Classic](https://github.com/forkgram/forkgram-classic) — the classic UI patches adapted for the flat 9.6.6 look
 - [Catogram](https://github.com/Catogram/Catogram)
 - [Nekogram](https://gitlab.com/Nekogram/Nekogram)
 - [OwlGram](https://github.com/OwlGramDev/OwlGram)
 
+## Developer
+
+ReExt developer ID: `6835761412`
+
+Custom emoji IDs (document IDs) are Telegram `document_id`s, e.g. the DEV badge uses `5359407509327085568L`.
+These can be obtained via:
+- Telegram Bot API `getCustomEmojiStickers`
+- Message entities with `document_id` field
+- Plugins such as `AnimatedEmojiSpan`/`AnimatedEmojiDrawable.getDocumentId()`
+- Copying the emoji link/id from any message containing a custom emoji
+
 ## License
 
-[GNU General Public License v3.0 or later](LICENSE), with [additional terms](ADDITIONAL_TERMS.md)
-about attribution and the use of the exteraGram name and logo.
+[GNU General Public License v3.0 or later](LICENSE), with
+[additional terms](ADDITIONAL_TERMS.md) about attribution and the use of the exteraGram name and logo.
