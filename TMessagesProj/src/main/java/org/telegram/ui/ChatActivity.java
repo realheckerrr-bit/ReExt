@@ -5054,11 +5054,21 @@ public class ChatActivity extends BaseFragment implements
 
         contentView.setOccupyStatusBar(!inBubbleMode && !isInsideContainer && !inPreviewMode);
 
-        actionBar.setupGlass(
-            glassBackgroundDrawableFactory,
-            BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
-            ChatObject.isForum(currentChat));
-        ChatHeaderUiHelper.applyChatHeaderGlassStyle(actionBar);
+        final org.telegram.utils.glass.GlassSettings chatGlassSettings = GlassEngine.getCurrentGlassSettings();
+        if (chatGlassSettings == null || !chatGlassSettings.isBlurEnabled || !chatGlassSettings.isLiquidGlassEnabled) {
+            // ReExt9 classic: flat opaque header instead of the glass capsules. 13.2.2 dropped
+            // setDrawBlurBackground and stubbed drawBlurRect when glass took over; restore both.
+            actionBar.setDrawBlurBackground(contentView);
+            final boolean isDarkHeader = themeDelegate != null ? themeDelegate.isDark() : Theme.isCurrentThemeDark();
+            actionBar.setBackgroundColor(getThemedColor(isDarkHeader
+                ? Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground));
+        } else {
+            actionBar.setupGlass(
+                glassBackgroundDrawableFactory,
+                BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
+                ChatObject.isForum(currentChat));
+            ChatHeaderUiHelper.applyChatHeaderGlassStyle(actionBar);
+        }
         //actionBar.setChatAvatarContainer(avatarContainer);
         //avatarContainer.setActionBar(actionBar);
         setupHeaderMenuOverlay(parentView);
@@ -18819,6 +18829,9 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
+            // ReExt9 classic: 13.2.2 stubbed this out when glass took over the header. Delegate to
+            // the base, which fills flat when chat blur is off and blurs when it is on.
+            super.drawBlurRect(canvas, y, rectTmp, blurScrimPaint, top);
         }
 
         @Override
