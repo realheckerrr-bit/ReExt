@@ -214,6 +214,18 @@ string via `LocaleUtils.getAppName()`).
 Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSION_CODE=7303` →
 `7303*10 + 5 = 73035` for arm64 (above the old 33625), same `REEXT_KEYSTORE_B64` signing key.
 
+### Protected features — do not strip while cutting UI
+
+- **Monet / Material You dynamic colour** (also shipped by forkgram-classic). Verified intact
+  2026-12-21: assets `monet_light/dark/black.attheme`; `MonetAccentHelper` builds accents from
+  `MonetUtils.getSystemAccentColor()`; the live wallpaper receiver is registered in
+  `LaunchActivity` (~785, unregistered ~7354); `ThemeActivity` shows the Monet accent rows and
+  their divider. It gates **only** on `Build.VERSION.SDK_INT >= S`, so it is independent of the
+  glass/blur flags this port turns off. Keep `LaunchActivity`, `MonetUtils.kt`,
+  `MonetAccentHelper.java` and `Theme.java` out of the classic cuts. Note `Theme.fallbackKeys`
+  is what keeps glass tokens readable — do not "clean up" those tokens either.
+- **Python plugins engine** — see constraint 1 above; preserve method signatures.
+
 ### Still open
 
 - Device QA of everything above — **not possible locally**; CI is the only build path and it verifies
