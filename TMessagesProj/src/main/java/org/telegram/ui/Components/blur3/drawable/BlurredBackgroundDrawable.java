@@ -323,10 +323,15 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             ((BlurredBackgroundColorProviderThemed) colorProvider).updateColors();
         }
 
+        // ReExt9 classic: with liquid glass off these surfaces are flat themed panels,
+        // so they carry no rim, outline or drop shadow.
+        final GlassSettings glassSettings = GlassEngine.getCurrentGlassSettings();
+        final boolean glassChrome = glassSettings != null && glassSettings.isLiquidGlassEnabled;
+
         final GlassOutlineStyle outlineStyle = ExteraConfig.getGlassOutlineStyle();
-        final boolean glare = outlineStyle == GlassOutlineStyle.GLARE;
-        final boolean solid = outlineStyle == GlassOutlineStyle.SOLID;
-        final boolean drawShadow = glare || colorProvider instanceof BlurredBackgroundProvider && ((BlurredBackgroundProvider) colorProvider).isShadowAlwaysVisible();
+        final boolean glare = glassChrome && outlineStyle == GlassOutlineStyle.GLARE;
+        final boolean solid = glassChrome && outlineStyle == GlassOutlineStyle.SOLID;
+        final boolean drawShadow = glassChrome && (glare || colorProvider instanceof BlurredBackgroundProvider && ((BlurredBackgroundProvider) colorProvider).isShadowAlwaysVisible());
 
         backgroundColor = colorProvider.getBackgroundColor();
         shadowColor = drawShadow ? colorProvider.getShadowColor() : 0;
@@ -337,6 +342,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         if (solid) {
             outlineColor = colorProvider.getStrokeColorFull();
             outlineWidth = 1;
+        } else if (!glassChrome) {
+            outlineColor = 0;
+            outlineWidth = 0;
         } else {
             outlineColor = glare ? colorProvider.getOutlineColor() : 0;
             outlineWidth = colorProvider.getOutlineWidth();
