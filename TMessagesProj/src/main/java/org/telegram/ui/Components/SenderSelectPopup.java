@@ -117,7 +117,7 @@ public class SenderSelectPopup extends ActionBarPopupWindow {
 
         setBackgroundDrawable(null);
 
-        Drawable shadowDrawable = ContextCompat.getDrawable(context, R.drawable.popup_fixed_alert4).mutate();
+        Drawable shadowDrawable = ContextCompat.getDrawable(context, R.drawable.popup_fixed_alert2).mutate();
         ThemeBind.drawableColorFilter(scrimPopupContainerLayout, shadowDrawable, Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
         scrimPopupContainerLayout.setBackground(shadowDrawable);
 

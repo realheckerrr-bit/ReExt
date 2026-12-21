@@ -1054,7 +1054,7 @@ public class MusicPlayerSheet extends BottomSheet implements NotificationCenter.
 
     private Rect getMenuPadding() {
         final Rect padding = new Rect();
-        final Drawable drawable = ContextCompat.getDrawable(getContext(), R.drawable.popup_fixed_alert4);
+        final Drawable drawable = ContextCompat.getDrawable(getContext(), R.drawable.popup_fixed_alert2);
         if (drawable != null) {
             drawable.getPadding(padding);
         }

@@ -644,9 +644,6 @@ object BaseIconPacks {
             put(R.drawable.filled_profile_stop_24, R.drawable.block_solar)
             put(R.drawable.filled_profile_photo, R.drawable.camera_solar)
             put(R.drawable.filled_profile_edit_24, R.drawable.group_edit_profile_solar)
-            put(R.drawable.popup_fixed_alert, R.drawable.popup_fixed_alert4)
-            put(R.drawable.popup_fixed_alert2, R.drawable.popup_fixed_alert4)
-            put(R.drawable.popup_fixed_alert3, R.drawable.popup_fixed_alert4)
 
             put(R.drawable.tabs_contact_active_24, R.drawable.tabs_contacts_active_solar)
             put(R.drawable.tabs_contacts_24, R.drawable.msg_openprofile_solar)
@@ -659,11 +656,7 @@ object BaseIconPacks {
         }
     }
     val def: SparseIntArray by lazy {
-        SparseIntArray(3).apply {
-            put(R.drawable.popup_fixed_alert, R.drawable.popup_fixed_alert4)
-            put(R.drawable.popup_fixed_alert2, R.drawable.popup_fixed_alert4)
-            put(R.drawable.popup_fixed_alert3, R.drawable.popup_fixed_alert4)
-        }
+        SparseIntArray(0)
     }
     val remix: SparseIntArray by lazy {
         SparseIntArray(630).apply {
@@ -1300,10 +1293,6 @@ object BaseIconPacks {
             put(R.drawable.outline_profile_settings, R.drawable.msg_settings_remix)
             put(R.drawable.tabs_chats_active_24, R.drawable.tabs_chats_active_remix)
             put(R.drawable.tabs_chats_24, R.drawable.tabs_chats_remix)
-
-            put(R.drawable.popup_fixed_alert, R.drawable.popup_fixed_alert4)
-            put(R.drawable.popup_fixed_alert2, R.drawable.popup_fixed_alert4)
-            put(R.drawable.popup_fixed_alert3, R.drawable.popup_fixed_alert4)
         }
     }
 

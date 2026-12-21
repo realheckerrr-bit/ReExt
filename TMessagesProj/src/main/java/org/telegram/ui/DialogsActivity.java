@@ -9069,7 +9069,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         final WeakReference<BaseFragment>[] previewActivity = new WeakReference[]{new WeakReference<>(null)};
-        previewMenu[0] = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert4, getResourceProvider(), flags);
+        previewMenu[0] = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert2, getResourceProvider(), flags);
 
         if (hasFolders) {
             foldersMenu[0] = previewMenu[0].addViewToSwipeBack(foldersMenuView);

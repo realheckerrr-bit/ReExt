@@ -75,9 +75,9 @@ public class BackButtonMenu {
             return null;
         }
 
-        ActionBarPopupWindow.ActionBarPopupWindowLayout layout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(context, R.drawable.popup_fixed_alert4, resourcesProvider);
+        ActionBarPopupWindow.ActionBarPopupWindowLayout layout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(context, R.drawable.popup_fixed_alert2, resourcesProvider);
         android.graphics.Rect backgroundPaddings = new Rect();
-        Drawable shadowDrawable = thisFragment.getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
+        Drawable shadowDrawable = thisFragment.getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert2).mutate();
         shadowDrawable.getPadding(backgroundPaddings);
         ThemeBind.backgroundColor(layout, Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider);
 

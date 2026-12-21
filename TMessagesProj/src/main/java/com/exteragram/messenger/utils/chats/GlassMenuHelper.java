@@ -114,7 +114,7 @@ public class GlassMenuHelper {
         } else {
             // restore popup
             popupLayout.setGlassBackgroundFactory(null);
-            popupLayout.setBackgroundDrawable(ContextCompat.getDrawable(popupLayout.getContext(), R.drawable.popup_fixed_alert4).mutate());
+            popupLayout.setBackgroundDrawable(ContextCompat.getDrawable(popupLayout.getContext(), R.drawable.popup_fixed_alert2).mutate());
             popupLayout.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider));
             if (popupLayout.getSwipeBack() != null) {
                 popupLayout.getSwipeBack().setForegroundDrawable(null);
