@@ -349,3 +349,57 @@ Verified 2026-12-21; each was suspected modern chrome and turned out fine:
   a camera preview (`setHintColor(0xffffffff)`, `BlurringShader.StoryBlurDrawer`), so the light glass
   palette is there for legibility. Forcing the classic dark themed keys would make it unreadable.
   Do not "fix" this one.
+
+### Lock keypad (resolved 2026-12-21, `[classic] #134`)
+
+`PasscodeView` is **not** on forkgram's pin list, so the cut must be re-applied after every bump.
+13.2.2 wrapped all 12 keys in QR-screen glass: a `GlassSourceBitmap` blur source, a `QrGlassButton`
+wrapper drawing `QrGlass.drawSheenRound` + `drawRim(RIM_BIG)`, and `setClipChildren(false)` on two
+containers because the rim reached ~2dp past the button bounds.
+
+9.6.6 (our reference branch, line 755) uses `frameLayout.setBackgroundResource(R.drawable.bar_selector_lock)`
+— an oval `#78ffffff` ripple, transparent at rest — and has no `setClipChildren` at all. Restored that
+and deleted 131 lines: the six glass fields, `createGlass`, `QrGlassButton`, the `onSizeChanged`
+low-res copy, the `onDraw` glass blit, and nine now-unused imports.
+
+Note: forkgram's own note says "flat `createSimpleSelectorRoundRectDrawable` keys". Our 9.6.6 evidence
+says `bar_selector_lock`. **Use the 9.6.6 value** — that branch is this project's visual truth.
+
+### Branding and credits (2026-12-21)
+
+- Every user-visible `exteraGram` title in `values/extera.xml` is now `Re:Ext` (14 strings).
+- `LocaleUtils.getAppName()` fallback returns `Re:Ext`.
+- `MainPreferencesActivity` Links section gained **Developer → @h3cknn**
+  (`https://github.com/realheckerrr-bit`) and **Credits**, a dialog naming exteraGram as the base and
+  forkgram classic as the source of the restored interface, each button opening its own repo.
+  **Source Code** now opens `https://github.com/realheckerrr-bit/ReExt`.
+- `SessionCell` / `SessionBottomSheet` accept `"re:ext"` as well as `"exteragram"`, otherwise our own
+  sessions lose their app icon once the reported name changes.
+
+**Left intact on purpose** (attribution, not titles): the GPL copyright headers, `AppIcon.AUTHOR_SELF`
+and the `"exteraGram"` icon-author strings in `GeneratedAppIcons` (extera made those icons),
+`AppUtils.getVersionText()`'s "based on @exteraGram" line, and real Telegram handles
+(`@exteraGram`, `@exteraForum`, `@exteraDevLog`, `@exteraOwner`, `@exteraPlugins`).
+
+### Pinned bar / `blockpanel` — measured, deliberately not restored (2026-12-21)
+
+forkgram pins `blockpanel.{mdpi,hdpi,xhdpi,xxhdpi}.png`; our tree has only `blockpanel_shadow.webp`,
+which **nothing references** (dead asset). Measured:
+
+| asset | mdpi | xxhdpi | meaning |
+|---|---|---|---|
+| 9.6.6 `blockpanel.png` | 2×50 | 6×150 | 9-patch, ~48dp content — the whole 50dp pinned bar incl. its top shadow |
+| 9.6.6 `blockpanel_shadow.png` | 1×2 | 3×6 | 1dp × 2dp soft gradient strip |
+| ours `blockpanel_shadow.webp` | 1×11 | 3×51 | 11dp vs 17dp — mismatched across densities, but unused |
+
+The structures differ fundamentally: 9.6.6 adds `pinnedMessageView` straight to `contentView` at a
+fixed 50dp with the 9-patch as its background; 13.2.2 puts it in `ChatActivityTopPanelLayout`, an
+animated multi-entry container (pinned + group call + pending requests) at 48dp per entry. A
+fixed-height 9-patch cannot back that without breaking the animation.
+
+`ChatActivityTopPanelLayout` **already carries a ReExt9 cut** — `setRadius(0)` and bounds pinned to
+the clip, so the bar is a full-width flat strip, not a floating pill. The only residual delta is
+that 13.2.2 separates entries with a hard 1px `Theme.forcedDividerPaint` line where 9.6.6 had a ~2dp
+soft gradient. **Deliberate deviation**: restoring the gradient means either restructuring the
+animated panel or replacing the per-entry divider draw, neither verifiable without a device.
+Revisit only with device QA in hand.
