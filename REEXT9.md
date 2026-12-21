@@ -277,6 +277,11 @@ the icon selectors, so gating it fixes those too. `getGlassIconColor` reads `key
 which `Theme.fallbackKeys` resolves — readable, but the *alpha* differs from the classic key, which
 is why it still looked wrong.
 
+Device-QA watch item: the early return in `setBlurredBackgroundDrawableFactory` is global, so the
+story-recorder emoji panel also loses its glass button pills when glass is off. Its icons stay light
+(`glassDesignForEmojiView` is still true there), so this should be neutral or better, but check the
+backspace/search buttons over a bright camera preview.
+
 ### Sheet corners live in the PNG, not in code (resolved 2026-12-21)
 
 The earlier note that `ChatAttachAlert`/`ShareAlert` had "no verified classic value to copy" was
@@ -336,3 +341,8 @@ Verified 2026-12-21; each was suspected modern chrome and turned out fine:
 - **`ChatActivityBlurredRoundButton`**: radius is `BUTTON_SIZE/2f` — a circle, the classic shape.
 - **`DialogCell`**: the only `addRoundRect` uses the thumb image's own `getRoundRadius()`. No
   modern chrome.
+- **`CaptionContainerView:318` `glassDesignForEmojiView = true`**: looks like the same mis-gating bug
+  as the chat emoji panel, but it is **intentional**. This is the story-recorder caption editor over
+  a camera preview (`setHintColor(0xffffffff)`, `BlurringShader.StoryBlurDrawer`), so the light glass
+  palette is there for legibility. Forcing the classic dark themed keys would make it unreadable.
+  Do not "fix" this one.
