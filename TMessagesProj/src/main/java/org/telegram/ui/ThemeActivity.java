@@ -1226,8 +1226,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         fragmentView = frameLayout;
 
         listView = new RecyclerListView(context);
-        // ReExt9 classic: edge-to-edge settings rows, no inset rounded sections.
-        listView.setSections(0, 0f, false);
+        listView.setSections();
         listView.setSectionsDrawBackground(true);
         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listView.setVerticalScrollBarEnabled(false);
