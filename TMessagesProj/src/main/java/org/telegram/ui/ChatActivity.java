@@ -4590,7 +4590,10 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
         };
-        ChatHeaderUiHelper.setupGlassAvatarContainer(avatarContainer);
+        final org.telegram.utils.glass.GlassSettings avatarGlassSettings = GlassEngine.getCurrentGlassSettings();
+        if (avatarGlassSettings != null && avatarGlassSettings.isBlurEnabled && avatarGlassSettings.isLiquidGlassEnabled) {
+            ChatHeaderUiHelper.setupGlassAvatarContainer(avatarContainer);
+        }
         avatarContainer.allowShorterStatus = true;
         avatarContainer.premiumIconHiddable = true;
         avatarContainer.allowDrawStories = dialog_id < 0 && !isForumInViewAsMessagesMode();
