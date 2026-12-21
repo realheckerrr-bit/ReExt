@@ -230,6 +230,24 @@ Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSIO
 
 - Device QA of everything above — **not possible locally**; CI is the only build path and it verifies
   compilation, not appearance. "Identical UI / no bugs" cannot be asserted without an install.
-- Emoji/sticker picker (`EmojiView`, `ChatAttachAlert`) and `ShareAlert` chrome.
-- Drawer vs bottom-tabs appearance on device.
-- Chat header overflow menu still builds a glass menu source (`setupHeaderMenuOverlay`).
+- Attach sheet (`ChatAttachAlert`) and `ShareAlert` chrome. The sheet's `dp(29)`/`dp(22)` radii have
+  **no 9.6.6 counterpart** — that file has no `setRadius` calls at all, because the sheet background
+  worked differently — so there is no verified classic value to copy. These need a structural port,
+  not a radius tweak; do not invent numbers here.
+- Emoji/sticker picker layout beyond the tabs (see closed items below).
+
+### Checked and already classic — do not "fix" these
+
+Verified 2026-12-21; each was suspected modern chrome and turned out fine:
+
+- **Emoji tab strip**: `EmojiTabsStrip.isGlassDesign` is `final`, set only by constructor, and all
+  four call sites use overloads defaulting it to `false`. 9.6.6 has no such flag. Already classic.
+- **Section radius**: `ExteraConfig.sectionRadius` defaults to `0f` and `sanitizeSectionRadius`
+  keeps 0, so sections were already unrounded; only the 12dp inset was modern (now zeroed).
+- **Drawer enablement**: `navigationDrawer` defaults `true` and `bottomNavigationBarMode` is `HIDE`,
+  so the classic side menu is already the default navigation.
+- **Avatar corners**: `avatarCorners = 28f` at size 56 yields radius = size/2, i.e. a circle — the
+  classic shape, not a squircle.
+- **extera drawer extras** (account picker, theme toggle, proxy button, rounded unread badges) are
+  extera features rather than Telegram redesign chrome; rounded badges are classic anyway. Keep.
+- **Glass colour tokens**: handled by `Theme.fallbackKeys` (see constraint 3).
