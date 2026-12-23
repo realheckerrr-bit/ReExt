@@ -53,6 +53,7 @@ import org.telegram.messenger.SvgHelper;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.spoilers.SpoilersTextView;
@@ -64,6 +65,9 @@ public class UpdateAppAlertDialog extends BottomSheet {
 
     protected final TLRPC.TL_help_appUpdate appUpdate;
     private final int accountNum;
+    private final GithubUpdater.ReleaseInfo githubRelease;
+    private GithubUpdater.DownloadTask downloadTask;
+    private boolean downloading;
 
     private final Drawable shadowDrawable;
     private final int bottomContentHeight;
@@ -79,9 +83,18 @@ public class UpdateAppAlertDialog extends BottomSheet {
     private int scrollOffsetY;
 
     public UpdateAppAlertDialog(Activity context, TLRPC.TL_help_appUpdate update, int account) {
+        this(context, update, account, null);
+    }
+
+    public UpdateAppAlertDialog(Activity context, GithubUpdater.ReleaseInfo release, int account) {
+        this(context, release.toAppUpdate(), account, release);
+    }
+
+    private UpdateAppAlertDialog(Activity context, TLRPC.TL_help_appUpdate update, int account, GithubUpdater.ReleaseInfo release) {
         super(context, false);
         this.appUpdate = update;
         this.accountNum = account;
+        this.githubRelease = release;
         this.bottomContentHeight = (hasSecondaryButton() ? 130 : 72) + getExtraBottomContentHeight();
 
         fixNavigationBar();
@@ -285,16 +298,45 @@ public class UpdateAppAlertDialog extends BottomSheet {
         return LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.LEFT | Gravity.BOTTOM, 22, 14, 22, bottomMargin);
     }
 
+    @Override
+    public void dismiss() {
+        if (downloadTask != null) {
+            downloadTask.cancel();
+            downloadTask = null;
+        }
+        super.dismiss();
+    }
+
     protected String getDoneButtonText() {
+        if (githubRelease != null) {
+            File path = GithubUpdater.getDownloadedApk(getContext(), githubRelease);
+            return path.exists() && path.length() > 0 ? LocaleController.getString(R.string.AppUpdateNow) : LocaleController.getString(R.string.AppUpdateDownloadNow);
+        }
         File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
         return path.exists() ? LocaleController.getString(R.string.AppUpdateNow) : LocaleController.getString(R.string.AppUpdateDownloadNow);
     }
 
     protected String getTitleText() {
+        if (githubRelease != null && !TextUtils.isEmpty(githubRelease.name)) {
+            return githubRelease.name;
+        }
         return LocaleController.getString(R.string.UpdateAvailable);
     }
 
     protected void onDone() {
+        if (githubRelease != null) {
+            if (downloading) {
+                return;
+            }
+            File path = GithubUpdater.getDownloadedApk(getContext(), githubRelease);
+            if (path.exists() && path.length() > 0) {
+                dismiss();
+                UpdaterUtils.installUpdate((Activity) getContext(), path);
+                return;
+            }
+            startGithubDownload();
+            return;
+        }
         File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
         if (path.exists()) {
             ApplicationLoader.applicationLoaderInstance.openApkInstall((Activity) getContext(), SharedConfig.pendingAppUpdate.document);
@@ -302,6 +344,52 @@ public class UpdateAppAlertDialog extends BottomSheet {
             FileLoader.getInstance(accountNum).loadFile(appUpdate.document, "update", FileLoader.PRIORITY_NORMAL, 1);
         }
         dismiss();
+    }
+
+    private void startGithubDownload() {
+        if (githubRelease == null || downloading) {
+            return;
+        }
+        downloading = true;
+        doneButton.setEnabled(false);
+        doneButton.setText(LocaleController.formatString(R.string.AppUpdateDownloading, 0), true);
+        downloadTask = GithubUpdater.downloadApk(getContext(), githubRelease, new GithubUpdater.DownloadCallback() {
+            @Override
+            public void onProgress(float progress) {
+                if (!downloading || doneButton == null) {
+                    return;
+                }
+                int percent = Math.max(0, Math.min(100, (int) (progress * 100f)));
+                doneButton.setText(LocaleController.formatString(R.string.AppUpdateDownloading, percent), true);
+            }
+
+            @Override
+            public void onComplete(File file) {
+                if (!downloading) {
+                    return;
+                }
+                downloading = false;
+                downloadTask = null;
+                if (getContext() instanceof Activity) {
+                    GithubUpdater.markBuildDownloaded(getContext(), githubRelease);
+                    dismiss();
+                    UpdaterUtils.installUpdate((Activity) getContext(), file);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                downloading = false;
+                downloadTask = null;
+                if (doneButton != null) {
+                    doneButton.setEnabled(true);
+                    doneButton.setText(getDoneButtonText(), true);
+                }
+                if (getContext() instanceof Activity) {
+                    AlertsCreator.createSimpleAlert(getContext(), LocaleController.getString(R.string.ErrorOccurred), message).show();
+                }
+            }
+        });
     }
 
     private void runShadowAnimation(final boolean show) {

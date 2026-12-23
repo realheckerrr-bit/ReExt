@@ -58,6 +58,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         COMMUNITY,
         SOURCE_CODE,
         DEVELOPER,
+        CHECK_UPDATES,
         CREDITS;
 
         val id: Int = ordinal + 1
@@ -113,6 +114,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         items.add(uButton(PreferenceItem.CROWDIN, getString(R.string.Crowdin), R.drawable.msg_translate, "Crowdin", linkAlias = "crowdin"))
         items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_delete, "GitHub", linkAlias = "sourceCode"))
         items.add(uButton(PreferenceItem.DEVELOPER, getString(R.string.DeveloperTitle), R.drawable.msg_mention, "@$DEVELOPER_USERNAME", linkAlias = "developer"))
+        items.add(uButton(PreferenceItem.CHECK_UPDATES, getString(R.string.DebugMenuCheckAppUpdate), R.drawable.msg_info, "GitHub", linkAlias = "updates"))
         items.add(uButton(PreferenceItem.CREDITS, getString(R.string.ReExtCredits), R.drawable.msg_info, "exteraGram · forkgram", showDivider = false, linkAlias = "credits"))
         items.add(UItem.asShadow())
     }
@@ -140,6 +142,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.CROWDIN -> Browser.openUrl(parentActivity, "https://crowdin.com/project/exteralocales")
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, SOURCE_CODE_URL)
             PreferenceItem.DEVELOPER -> Browser.openUrl(parentActivity, DEVELOPER_URL)
+            PreferenceItem.CHECK_UPDATES -> (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
             PreferenceItem.CREDITS -> showCredits()
         }
     }

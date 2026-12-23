@@ -105,7 +105,8 @@ import com.exteragram.messenger.pillstack.core.PillStackConfig;
 import com.exteragram.messenger.pillstack.core.PillType;
 import com.exteragram.messenger.plugins.PluginsConstants;
 import com.exteragram.messenger.plugins.PluginsController;
-import com.exteragram.messenger.updater.UpdaterUtils;
+import com.exteragram.messenger.updater.GithubUpdater;
+import com.exteragram.messenger.updater.UpdateAppAlertDialog;
 import com.exteragram.messenger.utils.IntentsController;
 import com.exteragram.messenger.utils.ui.MonetUtils;
 import com.exteragram.messenger.utils.ui.predictiveback.PredictiveBackAnimationHelper;
@@ -6333,57 +6334,49 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         SharedConfig.lastUpdateCheckTime = System.currentTimeMillis();
         SharedConfig.saveConfig();
         final int accountNum = currentAccount;
-        UpdaterUtils.getAppUpdate((response, error) -> {
-            if (response != null) {
-                final TLRPC.TL_help_appUpdate res = response;
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (SharedConfig.pendingAppUpdate != null && SharedConfig.pendingAppUpdate.version.equals(res.version) && !force && !res.can_not_skip) {
-                        return;
-                    }
-                    final boolean newVersionAvailable = SharedConfig.setNewAppVersionAvailable(res);
-
-                    if (newVersionAvailable) {
-                        if (res.can_not_skip) {
-                            showUpdateActivity(accountNum, res, false);
-                        } else {
-                            ApplicationLoader.applicationLoaderInstance.showUpdateAppPopup(LaunchActivity.this, res, accountNum);
-                            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
-                        }
-                    } else {
-                        BaseFragment fragment = getLastFragment();
-
-                        if (SharedConfig.pendingAppUpdate != null) {
-                            SharedConfig.pendingAppUpdate = null;
-                            SharedConfig.saveConfig();
-                            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
-                        }
-
-                        if (progress != null) {
-                            progress.end();
-                        }
-
-                        if (fragment != null && force) {
-                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(R.string.YourVersionIsLatest)).show();
-                        }
-                    }
-                });
-            } else if (error != null) {
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (progress != null) {
-                        progress.end();
-                    }
-                    if (BuildVars.DEBUG_PRIVATE_VERSION) {
-                        BaseFragment fragment = getLastFragment();
-                        if (fragment != null) {
-                            BulletinFactory.of(fragment).showForError(error);
-                        }
-                    }
-                });
-            }
-        });
         if (progress != null) {
             progress.init();
         }
+        GithubUpdater.fetchLatestRelease((release, error) -> {
+            if (release != null) {
+                if (release.isNewerThanInstalled(LaunchActivity.this)) {
+                    try {
+                        new UpdateAppAlertDialog(LaunchActivity.this, release, accountNum).show();
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
+                } else {
+                    BaseFragment fragment = getLastFragment();
+
+                    if (SharedConfig.pendingAppUpdate != null) {
+                        SharedConfig.pendingAppUpdate = null;
+                        SharedConfig.saveConfig();
+                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
+                    }
+
+                    if (progress != null) {
+                        progress.end();
+                    }
+
+                    if (fragment != null && force) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(R.string.YourVersionIsLatest)).show();
+                    }
+                }
+            } else {
+                if (progress != null) {
+                    progress.end();
+                }
+                if (force) {
+                    BaseFragment fragment = getLastFragment();
+                    if (fragment != null) {
+                        TLRPC.TL_error updateError = new TLRPC.TL_error();
+                        updateError.text = error != null ? error : "UPDATE_CHECK_FAILED";
+                        BulletinFactory.of(fragment).showForError(updateError);
+                    }
+                }
+            }
+        });
     }
 
     public void checkAppUpdateOld(boolean force, Browser.Progress progress) {

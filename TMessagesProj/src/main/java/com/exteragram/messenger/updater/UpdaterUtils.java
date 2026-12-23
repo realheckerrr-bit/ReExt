@@ -171,6 +171,17 @@ public class UpdaterUtils {
         if (apk == null) {
             return;
         }
+        installUpdate(context, apk);
+    }
+
+    public static void installUpdate(Activity context, File apk) {
+        if (context == null || apk == null || !apk.exists()) {
+            return;
+        }
+        if (XiaomiUtilities.isMIUI()) {
+            AndroidUtilities.openForView(apk, apk.getName(), "application/vnd.android.package-archive", context, null, false);
+            return;
+        }
         if (dialog != null && dialog.isShowing()) {
             return;
         }
@@ -185,7 +196,7 @@ public class UpdaterUtils {
             installApk(context, apk);
             Intent intent = receiver.waitIntent();
             if (intent != null) {
-                context.startActivity(intent);
+                AndroidUtilities.runOnUIThread(() -> context.startActivity(intent));
             }
         });
     }
