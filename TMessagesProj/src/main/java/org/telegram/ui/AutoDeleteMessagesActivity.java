@@ -87,12 +87,24 @@ public class AutoDeleteMessagesActivity extends BaseFragment implements Notifica
             }
         });
 
-        fragmentView = new FrameLayout(context);
+        final ScrollView scrollView = new ScrollView(getContext());
+        // classic: manual header (the flat ScrollView no longer goes through the glass helper)
+        fragmentView = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (simpleActionBar != null) {
+                    measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
+                    if (scrollView.getLayoutParams() instanceof MarginLayoutParams) {
+                        ((MarginLayoutParams) scrollView.getLayoutParams()).topMargin = simpleActionBar.getMeasuredHeight();
+                    }
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
         FrameLayout frameLayout = (FrameLayout) fragmentView;
         ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray);
 
         // classic: flat full-width ScrollView list, no inset rounded-card SectionsScrollView
-        ScrollView scrollView = new ScrollView(getContext());
         LinearLayout mainContainer = new LinearLayout(getContext());
         scrollView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
         mainContainer.setOrientation(LinearLayout.VERTICAL);
@@ -180,6 +192,9 @@ public class AutoDeleteMessagesActivity extends BaseFragment implements Notifica
         });
         textInfoPrivacyCell.setText(infoText);
         mainContainer.addView(textInfoPrivacyCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider());
+        frameLayout.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
         selectDate(startFromTtl, false);
         return fragmentView;
