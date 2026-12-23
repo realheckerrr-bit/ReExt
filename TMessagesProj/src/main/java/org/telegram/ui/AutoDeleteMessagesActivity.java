@@ -9,8 +9,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-
-import androidx.annotation.Nullable;
+import android.widget.ScrollView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -31,8 +30,6 @@ import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.ui.Components.SectionsScrollView;
 import org.telegram.ui.Components.StickerImageView;
 
 import java.util.ArrayList;
@@ -71,8 +68,6 @@ public class AutoDeleteMessagesActivity extends BaseFragment implements Notifica
         getNotificationCenter().removeObserver(this, NotificationCenter.didUpdateGlobalAutoDeleteTimer);
     }
 
-    private SectionsScrollView scrollView;
-
     @Override
     protected boolean useSimpleActionBar() {
         return true;
@@ -94,10 +89,11 @@ public class AutoDeleteMessagesActivity extends BaseFragment implements Notifica
 
         fragmentView = new FrameLayout(context);
         FrameLayout frameLayout = (FrameLayout) fragmentView;
+        ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray);
 
-        LinearLayout mainContainer = new SectionsScrollView.SectionsLinearLayout(getContext());
-        scrollView = new SectionsScrollView(getContext(), mainContainer, resourceProvider);
-        scrollView.setDrawBackground(true);
+        // classic: flat full-width ScrollView list, no inset rounded-card SectionsScrollView
+        ScrollView scrollView = new ScrollView(getContext());
+        LinearLayout mainContainer = new LinearLayout(getContext());
         scrollView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
         mainContainer.setOrientation(LinearLayout.VERTICAL);
         scrollView.addView(mainContainer);
@@ -107,7 +103,6 @@ public class AutoDeleteMessagesActivity extends BaseFragment implements Notifica
         StickerImageView backupImageView = new StickerImageView(context, currentAccount);
         backupImageView.setStickerNum(10);
         stickerHeaderCell.addView(backupImageView, LayoutHelper.createFrame(130, 130, Gravity.CENTER));
-        stickerHeaderCell.setTag(RecyclerListView.TAG_NOT_SECTION);
 
         mainContainer.addView(stickerHeaderCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 170));
 
@@ -153,7 +148,7 @@ public class AutoDeleteMessagesActivity extends BaseFragment implements Notifica
 
         updateItems();
 
-        TextInfoPrivacyCell textInfoPrivacyCell = new TextInfoPrivacyCell(context, 12, resourceProvider);
+        TextInfoPrivacyCell textInfoPrivacyCell = new TextInfoPrivacyCell(context); // classic constructor
         CharSequence infoText = AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.GlobalAutoDeleteInfo), new Runnable() {
             @Override
             public void run() {
@@ -306,12 +301,6 @@ public class AutoDeleteMessagesActivity extends BaseFragment implements Notifica
     @Override
     public boolean isSupportEdgeToEdge() {
         return true;
-    }
-
-    @Nullable
-    @Override
-    protected SectionsScrollView getScrollViewForSimpleGlass() {
-        return scrollView;
     }
 
     @Override

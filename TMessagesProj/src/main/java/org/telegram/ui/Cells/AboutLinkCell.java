@@ -134,7 +134,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         valueTextView.setFocusable(false);
-        container.addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, 18, 0, 18, 10));
+        container.addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, 23, 0, 23, 10)); // classic: bio inset 23
 
         addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.FILL_HORIZONTAL));
 
@@ -204,7 +204,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
             dp(3)
         );
         showMoreTextBackgroundView.addView(showMoreTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-        addView(showMoreTextBackgroundView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.BOTTOM, 18 - showMoreTextBackgroundView.getPaddingLeft() / AndroidUtilities.density, 0, 18 - showMoreTextBackgroundView.getPaddingRight() / AndroidUtilities.density, 6));
+        addView(showMoreTextBackgroundView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.BOTTOM, 22 - showMoreTextBackgroundView.getPaddingLeft() / AndroidUtilities.density, 0, 22 - showMoreTextBackgroundView.getPaddingRight() / AndroidUtilities.density, 6)); // classic: "more" inset 22
         backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
 
         setWillNotDraw(false);
@@ -313,8 +313,8 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
     final float SPACE = dp(3f);
     private void drawText(Canvas canvas) {
         canvas.save();
-        canvas.clipRect(dp(18 - 8), dp(8), getWidth() - dp(18), getHeight());
-        canvas.translate(textX = dp(18), 0);
+        canvas.clipRect(dp(23 - 8), dp(8), getWidth() - dp(23), getHeight()); // classic: bio inset 23
+        canvas.translate(textX = dp(23), 0);
         if (links != null && links.draw(canvas)) {
             invalidate();
         }
@@ -398,7 +398,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
         MessageObject.addLinks(false, stringBuilder, false, false, !parseLinks);
         Emoji.replaceEmoji(stringBuilder, Theme.profile_aboutTextPaint.getFontMetricsInt(), false);
         if (lastMaxWidth <= 0) {
-            lastMaxWidth = AndroidUtilities.displaySize.x - dp(18 + 18);
+            lastMaxWidth = AndroidUtilities.displaySize.x - dp(23 + 23); // classic: bio inset 23
         }
         checkTextLayout(lastMaxWidth, true);
         updateHeight();
@@ -466,7 +466,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
     };
 
     private LinkSpanDrawable hitLink(int x, int y) {
-        if (getMeasuredWidth() > 0 && x > getMeasuredWidth() - dp(18)) {
+        if (getMeasuredWidth() > 0 && x > getMeasuredWidth() - dp(23)) { // classic: bio inset 23
             return null;
         }
         LinkSpanDrawable link;
@@ -714,7 +714,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
     @SuppressLint("DrawAllocation")
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        checkTextLayout(MeasureSpec.getSize(widthMeasureSpec) - dp(18 + 18), false);
+        checkTextLayout(MeasureSpec.getSize(widthMeasureSpec) - dp(23 + 23), false); // classic: bio inset 23
         int height = updateHeight();
         super.onMeasure(
             widthMeasureSpec,

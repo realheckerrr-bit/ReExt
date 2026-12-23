@@ -208,7 +208,8 @@ public class AvatarDrawable extends Drawable {
     }
 
     public static int getProfileBackColorForId(long id, Theme.ResourcesProvider resourcesProvider) {
-        return Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider);
+        // classic profile header background is the themed action-bar colour, not windowBackgroundGray
+        return Theme.getColor(Theme.key_avatar_backgroundActionBarBlue, resourcesProvider);
     }
 
     public static String colorName(int color) {

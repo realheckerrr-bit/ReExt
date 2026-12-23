@@ -309,9 +309,9 @@ public class PagerSlidingTabStrip extends HorizontalScrollView implements Theme.
             }
 
             if (indicatorHeight != 0) {
-                rectPaint.setColor(getGlassIconColor(0.065f));
-                AndroidUtilities.rectTmp.set(lineLeft - AndroidUtilities.dp(11), getPaddingTop(), lineRight  + AndroidUtilities.dp(11), height - getPaddingBottom());
-                AndroidUtilities.rectTmp.offset(getPaddingLeft(), 0);
+                rectPaint.setColor(indicatorColor);
+                // classic: snug fixed 6dp inset pill instead of the full-height glass capsule
+                AndroidUtilities.rectTmp.set(lineLeft - AndroidUtilities.dp(12), AndroidUtilities.dp(6), lineRight  + AndroidUtilities.dp(12), height - AndroidUtilities.dp(6));
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.rectTmp.height() / 2f, AndroidUtilities.rectTmp.height() / 2f, rectPaint);
             }
         }
@@ -476,11 +476,11 @@ public class PagerSlidingTabStrip extends HorizontalScrollView implements Theme.
                 Theme.setSelectorDrawableColor(background, getGlassIconColor(selected ? 0.1f : 0.05f), true);
             }
 
-            setTextColor(getGlassIconColor(selected ? 0.8f : 0.4f));
+            setTextColor(getGlassIconColor(selected ? 0.8f : 0.6f));
         }
 
         public void setSelectedProgress(float progress) {
-            setTextColor(getGlassIconColor(AndroidUtilities.lerp(0.4f, 0.8f, progress)));
+            setTextColor(getGlassIconColor(AndroidUtilities.lerp(0.6f, 0.8f, progress)));
         }
     }
 }

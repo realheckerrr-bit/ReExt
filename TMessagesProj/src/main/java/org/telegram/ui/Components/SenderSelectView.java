@@ -94,6 +94,8 @@ public class SenderSelectView extends View implements Theme.Colorable {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(MeasureSpec.makeMeasureSpec(getLayoutParams().width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(getLayoutParams().height, MeasureSpec.EXACTLY));
         avatarImage.setImageCoords(0, 0, getMeasuredWidth(), getMeasuredHeight());
+        // classic: ask for the radius the 32dp button size implies
+        avatarImage.setRoundRadius(Math.min(getMeasuredWidth(), getMeasuredHeight()) / 2);
     }
 
     @Override

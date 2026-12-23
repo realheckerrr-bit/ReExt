@@ -615,7 +615,8 @@ public class BottomSheetTabs extends FrameLayout {
             return;
         }
 
-        // canvas.drawRect(0, 0, getWidth(), getHeight(), backgroundPaint);
+        // classic: opaque fill below the tabs (no liquid-glass layer)
+        canvas.drawRect(0, 0, getWidth(), getHeight(), backgroundPaint);
         super.dispatchDraw(canvas);
 
         final int tabColor = tabColorAnimated.set(this.tabColor);
@@ -632,7 +633,7 @@ public class BottomSheetTabs extends FrameLayout {
                 getTabBounds(rect, position);
                 drawable.setExpandProgress(0f);
                 drawable.setBackgroundColor(tabColor, tabIsDark > .5f);
-                drawable.draw(canvas, rect, dp(18), alpha, 1f);
+                drawable.draw(canvas, rect, dp(10), alpha, 1f); // classic dp(10) tab corners, not the glass capsule
             }
         }
     }
