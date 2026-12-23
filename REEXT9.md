@@ -1,12 +1,12 @@
-# ReExt9 — Handover (as of 2026-12-09)
+# ReExt9 â€” Handover (as of 2026-12-09)
 
 > Full 9.6.6-UI exteraGram-style app is being built as **ReExt9 v13.2.2** = exteraGram **13.2.2 source + classic 9.6.6 UI**.
 
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: `9fcd23dd` (docs); last code commit `a9dc8afc` `ReExt9: keep the emoji panel classic when glass is off`
-- Last green CI build: run `50885512769` on `b925bacb` — **success**, published release
+- HEAD: `5fae8779` (GitHub updater); last classic batch `0413f0fb` `Re:Ext classic UI: flat ChatEditActivity + manual AutoDelete header`
+- Last green CI build: run `50885512769` on `b925bacb` â€” **success**, published release
   **`v13.2.2-reext-15`** (Latest), "Re:Ext v13.2.2 (Build #15)",
   `ReExt-13.2.2-full-arm64-v8a.apk`, 87,705,179 bytes. This build contains the sheet-corner restore,
   the flat sheet input bars and the emoji-panel fixes.
@@ -15,28 +15,28 @@
 
 ### How the 13.2.2 base was vendored (2026-12-07 session)
 
-1. Stopped the CI run that cloned upstream `exteraSquad/exteraGram` (`47889922442` — cancelled).
+1. Stopped the CI run that cloned upstream `exteraSquad/exteraGram` (`47889922442` â€” cancelled).
 2. Vendored the full upstream **v13.2.2** source tree (`b4d852f4`, tag `v13.2.2`) into the repo:
    - cleared tracked files via `git rm -rq .`,
-   - copied `.ref-13.2.2` → repo root (excluded `.git`), `/E /XD .git`,
+   - copied `.ref-13.2.2` â†’ repo root (excluded `.git`), `/E /XD .git`,
    - recreated **21 gitlinks** via `git ls-tree -r HEAD | grep ^160000` + `git update-index --add --cacheinfo 160000,<sha>,<path>`,
    - forced-added 3 files wrongly ignored by upstream `.gitignore` (`**.patch`):
      `TMessagesProj/jni/gram-wallet/wallet-engine.patch`,
      `TMessagesProj/jni/prebuild/patches/ffmpeg/0001-*.patch`,
      `TMessagesProj/jni/prebuild/patches/ffmpeg/0002-*.patch`,
    - restored `.github/` from `/tmp/reext-preserve-1322`.
-3. Branding: `TMessagesProj/src/main/res/values/extera.xml` → `<string name="exteraAppName" translatable="false">ReExt9</string>`.
+3. Branding: `TMessagesProj/src/main/res/values/extera.xml` â†’ `<string name="exteraAppName" translatable="false">ReExt9</string>`.
 4. APK naming: `TMessagesProj/build.gradle` `outputFileName.set("ReExt9-${APP_VERSION_NAME}-${appTypeFlavorName}${buildTypePrefix}-${abi}.apk")`.
 5. Workflow now builds **in place** (no upstream clone):
-   `.github/workflows/build-reext9-1322.yml` → `chmod +x gradlew`, `:TMessagesProj:assembleFullArm64Release`, apksigner verify, artifact `ReExt9-13.2.2-full-arm64`, release `v13.2.2-reext-N`.
+   `.github/workflows/build-reext9-1322.yml` â†’ `chmod +x gradlew`, `:TMessagesProj:assembleFullArm64Release`, apksigner verify, artifact `ReExt9-13.2.2-full-arm64`, release `v13.2.2-reext-N`.
 6. Fixed `gradle/actions/setup-gradle` `validate-wrappers: false` (Gradle 9.4.1 wrapper jar not in allowlist).
 
 ## Stage 1 shipped (2026-12-07)
 
-The in-repo 13.2.2 build is green — the toolchain risk called out below never materialised:
+The in-repo 13.2.2 build is green â€” the toolchain risk called out below never materialised:
 
 - Run `47896243988` on `64cdbd77`: **success** in 20m41s, all 14 steps green
-  (Android SDK/NDK/CMake → Build signed full arm64 release → apksigner verify → artifact → release).
+  (Android SDK/NDK/CMake â†’ Build signed full arm64 release â†’ apksigner verify â†’ artifact â†’ release).
 - Release **`v13.2.2-reext-4`** (marked Latest) ships
   `ReExt9-13.2.2-full-arm64-v8a.apk`, 87,687,871 bytes,
   sha256 `ed073ee96e7a078e9d5c56d451e3b45bd066f8ea33f89187eb1c9401cd1879d3`.
@@ -44,7 +44,7 @@ The in-repo 13.2.2 build is green — the toolchain risk called out below never 
   full build is roughly twice the size, mostly the native/python payload.)
 - Old failure `47894640582` (exit 126) is fixed and superseded; `gradlew` exec bit is restored.
 
-## Stage 2 shipped — classic 9.6.6 appearance defaults (2026-12-09)
+## Stage 2 shipped â€” classic 9.6.6 appearance defaults (2026-12-09)
 
 Commit `eb9a843b` flips the preference defaults that were listed in the old plan table, so a fresh
 install already starts in the 9.6.6 look. Run `48357092991` on `eb9a843b` is **green** (30m06s, all
@@ -71,7 +71,7 @@ sha256 `cdd96880cc672cff0c0a1e367261bfb750d97650a87577a8625891cf80e960b7`.
 `avatarCorners`: 9.6.6 used 30.0f, but 13.2.2 has the same radius formula
 (`avatarCorners * size / 56`, `ExteraConfig.getAvatarCorners`) with a slider range of 0..28 and a
 backup validator that rejects > 28. 28 on a 56dp avatar is already a full circle, so 30 would render
-identically while leaving an unrepresentable value in the UI/backup path — hence 28.
+identically while leaving an unrepresentable value in the UI/backup path â€” hence 28.
 
 Drawer navigation is genuinely wired in 13.2.2: `LaunchActivity.syncDrawerContainerEnabled()`,
 `DrawerContainer`, `ActionBar`, `DialogsActivity` all branch on `ExteraConfig.getNavigationDrawer()`,
@@ -79,10 +79,10 @@ and `DialogsActivity` hides the bottom tabs when it is on. `MainTabsActivity` st
 so this is a real mode switch, not a dead pref.
 
 Still to do for a convincing 9.6.6 revert (none of it started):
-- `LiteMode.kt` `FLAG_CHAT_BLUR` (256) / `FLAG_LIQUID_GLASS` (1<<18) — default them off / force off.
-- `BlurredBackgroundDrawable.updateColors()` — force opaque background, no stroke/shadow/outline.
-- Glass: `org.telegram.utils.glass.GlassEngine` / `GlassSettings` — bypass entirely.
-- Profile header layout (13.2.2 redesign) — real porting work, no pref flag exists.
+- `LiteMode.kt` `FLAG_CHAT_BLUR` (256) / `FLAG_LIQUID_GLASS` (1<<18) â€” default them off / force off.
+- `BlurredBackgroundDrawable.updateColors()` â€” force opaque background, no stroke/shadow/outline.
+- Glass: `org.telegram.utils.glass.GlassEngine` / `GlassSettings` â€” bypass entirely.
+- Profile header layout (13.2.2 redesign) â€” real porting work, no pref flag exists.
 - Visual QA of the drawer mode, icon pack and section radius on device.
 
 ## Build requirements for the in-repo 13.2.2 build (CI)
@@ -107,10 +107,10 @@ Still to do for a convincing 9.6.6 revert (none of it started):
 
 - Root `build.gradle`: AGP `9.1.1`, Kotlin `2.3.20`, KSP `2.3.14`, `com.chaquopy.python` `17.0.2`, baselineprofile plugin `1.5.0`.
 - Gradle wrapper: `gradle-9.4.1`.
-- `TMessagesProj/build.gradle`: compileSdk `37`, buildTools `36.0.0`, ndk `29.0.14206865`, minSdk 24, targetSdk 36, cmake `4.0.0+`, flavors `lite`/`full` × `x86`/`arm64`/`x64`/`afat`, `jniLibs.srcDirs = ['jni','jniLibs']`.
-- `full` flavor → Chaquopy python 3.11 + `TMessagesProj/gradle/extera-python.gradle`, pip installs bs4/debugpy/lxml/packaging/pillow/requests/PyYAML, `Tools/download_analyzer.py` downloads plugin analyzer.
+- `TMessagesProj/build.gradle`: compileSdk `37`, buildTools `36.0.0`, ndk `29.0.14206865`, minSdk 24, targetSdk 36, cmake `4.0.0+`, flavors `lite`/`full` Ã— `x86`/`arm64`/`x64`/`afat`, `jniLibs.srcDirs = ['jni','jniLibs']`.
+- `full` flavor â†’ Chaquopy python 3.11 + `TMessagesProj/gradle/extera-python.gradle`, pip installs bs4/debugpy/lxml/packaging/pillow/requests/PyYAML, `Tools/download_analyzer.py` downloads plugin analyzer.
 - `settings.gradle` requires submodules `TMessagesProj/lib/jlatexmath/jlatexmath` and `TMessagesProj_Modules/media/core_settings.gradle` (gitlinks created OK).
-- Version: `APP_VERSION_NAME=13.2.2`, `APP_VERSION_CODE=7303` → versionCode `7303*10 + abiVersionCode` (e.g. arm64=73035), which is above the old ReExt9 build's 33625 → installable as an update.
+- Version: `APP_VERSION_NAME=13.2.2`, `APP_VERSION_CODE=7303` â†’ versionCode `7303*10 + abiVersionCode` (e.g. arm64=73035), which is above the old ReExt9 build's 33625 â†’ installable as an update.
 
 ## Verified completeness (important)
 
@@ -122,8 +122,8 @@ Still to do for a convincing 9.6.6 revert (none of it started):
   val editor: SharedPreferences.Editor = preferences.edit()
   ```
 - extera prefs files seen: `exteraconfig` (ExteraConfig), `aiConfig` (AiConfig), `pillstackconfig` (PillStackConfig), `mainconfig` (Telegram MAIN_CONFIG).
-- `ExteraConfig.reloadConfig()`, `ExteraConfig.getEditor()` used by backup code — all exist in the file.
-- No `.github/workflows` in upstream ref — they only exist in our repo now.
+- `ExteraConfig.reloadConfig()`, `ExteraConfig.getEditor()` used by backup code â€” all exist in the file.
+- No `.github/workflows` in upstream ref â€” they only exist in our repo now.
 
 ## Login blocker: `API_ID_PUBLISHED_FLOOD` (2026-12-09)
 
@@ -135,7 +135,7 @@ Telegram throttles/invalidates auth calls made with it.
 
 Fix (both workflows, `build-reext9.yml` and `build-reext9-1322.yml`): `API_KEYS` is now generated from
 the `REEXT_API_ID` / `REEXT_API_HASH` repository secrets, and the build fails early with a clear error
-if they are absent. Create your own pair at <https://my.telegram.org> → API development tools (app
+if they are absent. Create your own pair at <https://my.telegram.org> â†’ API development tools (app
 title/name arbitrary, platform Android), then:
 
 ```bash
@@ -150,17 +150,17 @@ without any app-side logging.
 
 ## Reference: where the remaining revert work lives
 
-- `LiteMode.kt`: `FLAG_CHAT_BLUR` (256) / `FLAG_LIQUID_GLASS` (1<<18) gating glass & blur. 9.6.6 had none → default them off / force off when classic mode on.
-- `BlurredBackgroundDrawable.updateColors()` (in `org.telegram.ui.Components.blur3.drawable`) → force opaque background, zero stroke/shadow/outline for the classic flat look.
-- Glass: `org.telegram.utils.glass.GlassEngine` + `GlassSettings`; `GlassUiHelper` already treats `GlassOutlineStyle.HIDDEN` as “no outline”.
-- Profile header: 13.2.2 redesign (`AvatarContainer`/`RichMessageLayout`-era) — needs porting of the 9.6.6 profile layout; no pref flag found → real revert work.
+- `LiteMode.kt`: `FLAG_CHAT_BLUR` (256) / `FLAG_LIQUID_GLASS` (1<<18) gating glass & blur. 9.6.6 had none â†’ default them off / force off when classic mode on.
+- `BlurredBackgroundDrawable.updateColors()` (in `org.telegram.ui.Components.blur3.drawable`) â†’ force opaque background, zero stroke/shadow/outline for the classic flat look.
+- Glass: `org.telegram.utils.glass.GlassEngine` + `GlassSettings`; `GlassUiHelper` already treats `GlassOutlineStyle.HIDDEN` as â€œno outlineâ€.
+- Profile header: 13.2.2 redesign (`AvatarContainer`/`RichMessageLayout`-era) â€” needs porting of the 9.6.6 profile layout; no pref flag found â†’ real revert work.
 - Bottom navigation: `MainTabsActivity` hosts the tabs; the classic drawer is the `navigationDrawer` pref (`LaunchActivity.syncDrawerContainerEnabled`, `DrawerContainer`, `ActionBar`, `DialogsActivity`).
 - Icons: `res-solar`, `res-remix`, `res-tabs` source sets already present.
 
 ## Known good results on branch `reext-9.6.6-port` (context)
 
 - Release #9 green: `ReExt9-13.2.2-arm64-v8a-release.apk` (42.16 MB) via `build-reext9.yml` with persistent keystore (`REEXT_KEYSTORE_B64` secret, SHA-256 `86:06:D1:...:10:0D`) + Maven Central mirror.
-- Badge wiring (`BadgesController.appendBadge` → DialogCell/ChatMessageCell/ProfileActivity) commit `ff7b5612`.
+- Badge wiring (`BadgesController.appendBadge` â†’ DialogCell/ChatMessageCell/ProfileActivity) commit `ff7b5612`.
 - Inline math wiring commit `1b3ffa65`.
 - Commits on the 9.6.6-port side: `c5b800d1, e60b0176, 58defa3f, e97c22f3, ecf826b2, ff7b5612, 1b3ffa65`.
 
@@ -168,7 +168,7 @@ without any app-side logging.
 
 1. The stage-2 run on `eb9a843b` is green and `v13.2.2-reext-5` is published; CI remains the only
    build path (the workflow builds every push to `reext-13.2.2-ui`, except docs-only pushes).
-2. Finish the non-default parts of the revert: `LiteMode` blur/glass flags, `BlurredBackgroundDrawable`, profile header, glass engine — each as its own commit so a regression is easy to bisect.
+2. Finish the non-default parts of the revert: `LiteMode` blur/glass flags, `BlurredBackgroundDrawable`, profile header, glass engine â€” each as its own commit so a regression is easy to bisect.
 3. Visual QA on device: drawer mode vs bottom tabs, solar icon coverage, flat sections, no glass outlines.
 4. If a change turns out to be too divergent, the previous signed APK is always available:
    `v13.2.2-reext-4` (stage-1 build) and the `reext-9.6.6-port` artifacts.
@@ -179,21 +179,21 @@ These three findings correct earlier assumptions in this document and shrink the
 
 1. **Whole-file pinning is impossible here.** forkgram-classic gets its UI by checking files out at
    the Telegram 12.1.1 baseline (`tools/classic/restore-frozen.sh`). We cannot copy that technique:
-   the Python plugins engine resolves Java methods *by reflection at runtime* — e.g.
+   the Python plugins engine resolves Java methods *by reflection at runtime* â€” e.g.
    `plugins-pysdk/src/file_utils.py` calls `ChatMessageCell.getClass().getDeclaredMethod("getFileIcon")`.
    Reverting a file to 12.1.1 deletes methods plugins look up by name, so plugins break at runtime
    rather than at compile time. Every classic cut must therefore be a **surgical in-place re-skin
    that preserves method signatures**.
 2. **`ChatMessageCell` is out of scope.** forkgram's own device-checked notes (`MODERN_UI_CUTS.md`,
-   the 12.9.7 bump section) say classic keeps `ChatMessageCell` *un-pinned* — pinning it froze modern
-   poll v2 for no redesign gain — and "device-checked, the bubbles still read as classic". The classic
+   the 12.9.7 bump section) say classic keeps `ChatMessageCell` *un-pinned* â€” pinning it froze modern
+   poll v2 for no redesign gain â€” and "device-checked, the bubbles still read as classic". The classic
    bubble look comes from the surrounding chrome, not from the bubble layer. `bubbleRadius` defaults
    to 17 in both 13.2.2 and 9.6.6, confirming radius is not the difference. Do not spend effort
    reverting the bubble/cell layer.
 3. **Glass colour tokens are already safe.** `Theme.fallbackKeys` maps them to standard keys
-   (`key_glass_defaultText` → `key_chat_messagePanelText`) and is consulted in four `getColor` paths.
+   (`key_glass_defaultText` â†’ `key_chat_messagePanelText`) and is consulted in four `getColor` paths.
    Remaining `key_glass_*` usages are therefore *not* bugs and must not be mass-swapped. Only change
-   one where 9.6.6 demonstrably used a different key — as with the reply preview, which used
+   one where 9.6.6 demonstrably used a different key â€” as with the reply preview, which used
    `key_windowBackgroundWhiteGrayText`, not the input-text colour.
 
 ### forkgram's authoritative cut list (reference only)
@@ -201,7 +201,7 @@ These three findings correct earlier assumptions in this document and shrink the
 `classic/DESIGN_FROZEN.txt` pins: drawer + side menu, `ChatActivity`, `ChatActivityEnterView`,
 `EmojiView`, `ChatAttachAlert`, `ChatAttachAlertPollLayout`, `ShareAlert`, `ProfileActivity`,
 `ActionBar`/`ActionBarLayout`/`BaseFragment` (semi-pin), `DialogCell` (semi-pin). It *deletes*
-`ChatActivityTopPanelLayout`, `ChatReplyContainer`, `ChatAttachAlertEmojiLayout` — we cannot delete
+`ChatActivityTopPanelLayout`, `ChatReplyContainer`, `ChatAttachAlertEmojiLayout` â€” we cannot delete
 those, since our un-pinned `ChatActivity` references them, so they get neutralised in place instead.
 Its "squared corners (#7)" section is a precise mechanical recipe and has been applied.
 
@@ -215,10 +215,10 @@ profile gradient re-centred on 42dp; classic 12dp sheet corners restored from th
 flat sheet input bars. Rebranded to **Re:Ext** (`exteraAppName` drives every AppName
 string via `LocaleUtils.getAppName()`).
 
-Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSION_CODE=7303` →
+Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSION_CODE=7303` â†’
 `7303*10 + 5 = 73035` for arm64 (above the old 33625), same `REEXT_KEYSTORE_B64` signing key.
 
-### Protected features — do not strip while cutting UI
+### Protected features â€” do not strip while cutting UI
 
 - **Monet / Material You dynamic colour** (also shipped by forkgram-classic). Verified intact
   2026-12-21: assets `monet_light/dark/black.attheme`; `MonetAccentHelper` builds accents from
@@ -227,12 +227,12 @@ Updateability verified: `APP_PACKAGE=com.reext.messenger` unchanged, `APP_VERSIO
   their divider. It gates **only** on `Build.VERSION.SDK_INT >= S`, so it is independent of the
   glass/blur flags this port turns off. Keep `LaunchActivity`, `MonetUtils.kt`,
   `MonetAccentHelper.java` and `Theme.java` out of the classic cuts. Note `Theme.fallbackKeys`
-  is what keeps glass tokens readable — do not "clean up" those tokens either.
-- **Python plugins engine** — see constraint 1 above; preserve method signatures.
+  is what keeps glass tokens readable â€” do not "clean up" those tokens either.
+- **Python plugins engine** â€” see constraint 1 above; preserve method signatures.
 
 ### Still open
 
-- Device QA of everything above — **not possible locally**; CI is the only build path and it verifies
+- Device QA of everything above â€” **not possible locally**; CI is the only build path and it verifies
   compilation, not appearance. "Identical UI / no bugs" cannot be asserted without an install.
 - Updateability has been verified on paper only (package, versionCode, signing key); an actual
   over-the-top install has not been performed.
@@ -243,22 +243,22 @@ Every entry in `classic/DESIGN_FROZEN.txt` has now been either cut or checked:
 
 | file | outcome |
 |---|---|
-| drawer / side menu | `DRAWER_ROUNDING_MAX_DP` 24 → 0 (`bbf39aba`); extera extras kept |
+| drawer / side menu | `DRAWER_ROUNDING_MAX_DP` 24 â†’ 0 (`bbf39aba`); extera extras kept |
 | `ChatActivity` | flat header + classic metrics, top panel, reply colours, overflow menu |
 | `ChatActivityEnterView` | shapes already classic; emoji `glassDesign` gated (`a9dc8afc`) |
 | `EmojiView` | glass pills removed, palette gated (`a9dc8afc`) |
 | `ChatAttachAlert` | 12dp sheet corners + flat input bars (`0b047f9f`, `a69fd78d`) |
-| `ChatAttachAlertPollLayout` | **clean** — no radius/glass/outline code at all |
+| `ChatAttachAlertPollLayout` | **clean** â€” no radius/glass/outline code at all |
 | `ShareAlert` | 12dp corners, header overlay, flat bars |
 | `ProfileActivity` | 42dp classic header, gradient re-centred |
 | `ActionBar`/`ActionBarLayout`/`BaseFragment` | central flat-bar fallback in `setupGlass` |
-| `DialogCell` | **clean** — only the thumb's own round radius |
+| `DialogCell` | **clean** â€” only the thumb's own round radius |
 | `ChatActivityTopPanelLayout` | neutralised in place (flat full-width strip) |
 | `ChatReplyContainer` | neutralised in place (classic reply colours) |
-| `ChatAttachAlertEmojiLayout` | **clean** — no radius/glass/outline code at all |
+| `ChatAttachAlertEmojiLayout` | **clean** â€” no radius/glass/outline code at all |
 
 The three forkgram *deletes* cannot be deletes here (our un-pinned `ChatActivity` references them), so
-they are neutralised in place instead — see constraint 1.
+they are neutralised in place instead â€” see constraint 1.
 
 ### Emoji panel (resolved 2026-12-21)
 
@@ -273,11 +273,11 @@ Two real defects, both invisible to a grep for "glass":
    sticker-settings buttons' **ripple selectors** with persistent 18dp glass pills
    (`emojiViewButton` provider = `multAlpha(key_windowBackgroundWhite, 0.76)`). 9.6.6 had only
    `Theme.createSelectorDrawable(color, RIPPLE_MASK_CIRCLE_20DP, dp(18))` there. The method now
-   returns early when glass is off — signature preserved for the plugins engine.
+   returns early when glass is off â€” signature preserved for the plugins engine.
 
 Note `glassDesign` also feeds `super(context, resourcesProvider, glassDesign)` (the tabs strip) and
 the icon selectors, so gating it fixes those too. `getGlassIconColor` reads `key_glass_defaultIcon`,
-which `Theme.fallbackKeys` resolves — readable, but the *alpha* differs from the classic key, which
+which `Theme.fallbackKeys` resolves â€” readable, but the *alpha* differs from the classic key, which
 is why it still looked wrong.
 
 Device-QA watch item: the early return in `setBlurredBackgroundDrawableFactory` is global, so the
@@ -310,7 +310,7 @@ and ShareAlert's header overlay `r` (was `dp(25)`).
 `a69fd78d` then flattened the sheet input bars. They are `BlurredBackgroundDrawable`s tinted toward
 `key_chat_messagePanelBackground` (see `BlurredBackgroundProviderImpl.inputFieldShareAlert`), so the
 `dp(22)` radius plus 7-9dp drawable padding drew them as floating rounded islands. 9.6.6 had no such
-containers. Bottom-anchored bars → `setRadius(0)`/`setPadding(0)`; the view padding still insets
+containers. Bottom-anchored bars â†’ `setRadius(0)`/`setPadding(0)`; the view padding still insets
 content. **Exception:** `ChatAttachAlert.topCommentContainer` is `MATCH_PARENT` with no margins inside
 a container padded only by `backgroundPaddingLeft` (`containerView.setPadding(backgroundPaddingLeft,
 0, backgroundPaddingLeft, 0)`), so it is flush with the sheet top and takes `dp(12)` top corners
@@ -319,7 +319,7 @@ rather than going square. Check that alignment before flattening any other sheet
 Note `setRadius(tl, tr, br, bl, forceBottomZero)` zeroes the bottom radii when the flag is true, so
 the device-rounded-corner values passed at ChatAttachAlert 2183 only reach `shaderRadii`.
 
-### Checked and already classic — do not "fix" these
+### Checked and already classic â€” do not "fix" these
 
 Verified 2026-12-21; each was suspected modern chrome and turned out fine:
 
@@ -329,19 +329,19 @@ Verified 2026-12-21; each was suspected modern chrome and turned out fine:
   keeps 0, so sections were already unrounded; only the 12dp inset was modern (now zeroed).
 - **Drawer enablement**: `navigationDrawer` defaults `true` and `bottomNavigationBarMode` is `HIDE`,
   so the classic side menu is already the default navigation.
-- **Avatar corners**: `avatarCorners = 28f` at size 56 yields radius = size/2, i.e. a circle — the
+- **Avatar corners**: `avatarCorners = 28f` at size 56 yields radius = size/2, i.e. a circle â€” the
   classic shape, not a squircle.
 - **extera drawer extras** (account picker, theme toggle, proxy button, rounded unread badges) are
   extera features rather than Telegram redesign chrome; rounded badges are classic anyway. Keep.
 - **Glass colour tokens**: handled by `Theme.fallbackKeys` (see constraint 3).
 - **Emoji search box**: `box.setBackground(Theme.createRoundRectDrawable(dp(18),
-  key_chat_emojiSearchBackground))` — 9.6.6 line 682 is the same radius and key. The added
-  `setClipToOutline`/`setOutlineProvider(…dp(18))` clip to that same shape, so they are harmless.
+  key_chat_emojiSearchBackground))` â€” 9.6.6 line 682 is the same radius and key. The added
+  `setClipToOutline`/`setOutlineProvider(â€¦dp(18))` clip to that same shape, so they are harmless.
 - **`ChatActivityEnterView` shapes**: the audio/video button is `size=40, r=20`, `SendButton`'s
   `setRadius(dp(22))` is a circle at its normal size, and the record lock/period drawables use
   `DEFAULT_HEIGHT/2`. All circles/pills already. Its panel background is flat
   `key_chat_messagePanelBackground`; `ChatActivity` creates no glass surface for it.
-- **`ChatActivityBlurredRoundButton`**: radius is `BUTTON_SIZE/2f` — a circle, the classic shape.
+- **`ChatActivityBlurredRoundButton`**: radius is `BUTTON_SIZE/2f` â€” a circle, the classic shape.
 - **`DialogCell`**: the only `addRoundRect` uses the thumb image's own `getRoundRadius()`. No
   modern chrome.
 - **`CaptionContainerView:318` `glassDesignForEmojiView = true`**: looks like the same mis-gating bug
@@ -358,18 +358,18 @@ wrapper drawing `QrGlass.drawSheenRound` + `drawRim(RIM_BIG)`, and `setClipChild
 containers because the rim reached ~2dp past the button bounds.
 
 9.6.6 (our reference branch, line 755) uses `frameLayout.setBackgroundResource(R.drawable.bar_selector_lock)`
-— an oval `#78ffffff` ripple, transparent at rest — and has no `setClipChildren` at all. Restored that
+â€” an oval `#78ffffff` ripple, transparent at rest â€” and has no `setClipChildren` at all. Restored that
 and deleted 131 lines: the six glass fields, `createGlass`, `QrGlassButton`, the `onSizeChanged`
 low-res copy, the `onDraw` glass blit, and nine now-unused imports.
 
 Note: forkgram's own note says "flat `createSimpleSelectorRoundRectDrawable` keys". Our 9.6.6 evidence
-says `bar_selector_lock`. **Use the 9.6.6 value** — that branch is this project's visual truth.
+says `bar_selector_lock`. **Use the 9.6.6 value** â€” that branch is this project's visual truth.
 
 ### Branding and credits (2026-12-21)
 
 - Every user-visible `exteraGram` title in `values/extera.xml` is now `Re:Ext` (14 strings).
 - `LocaleUtils.getAppName()` fallback returns `Re:Ext`.
-- `MainPreferencesActivity` Links section gained **Developer → @h3cknn**
+- `MainPreferencesActivity` Links section gained **Developer â†’ @h3cknn**
   (`https://github.com/realheckerrr-bit`) and **Credits**, a dialog naming exteraGram as the base and
   forkgram classic as the source of the restored interface, each button opening its own repo.
   **Source Code** now opens `https://github.com/realheckerrr-bit/ReExt`.
@@ -381,25 +381,62 @@ and the `"exteraGram"` icon-author strings in `GeneratedAppIcons` (extera made t
 `AppUtils.getVersionText()`'s "based on @exteraGram" line, and real Telegram handles
 (`@exteraGram`, `@exteraForum`, `@exteraDevLog`, `@exteraOwner`, `@exteraPlugins`).
 
-### Pinned bar / `blockpanel` — measured, deliberately not restored (2026-12-21)
+### Pinned bar / `blockpanel` â€” measured, deliberately not restored (2026-12-21)
 
 forkgram pins `blockpanel.{mdpi,hdpi,xhdpi,xxhdpi}.png`; our tree has only `blockpanel_shadow.webp`,
 which **nothing references** (dead asset). Measured:
 
 | asset | mdpi | xxhdpi | meaning |
 |---|---|---|---|
-| 9.6.6 `blockpanel.png` | 2×50 | 6×150 | 9-patch, ~48dp content — the whole 50dp pinned bar incl. its top shadow |
-| 9.6.6 `blockpanel_shadow.png` | 1×2 | 3×6 | 1dp × 2dp soft gradient strip |
-| ours `blockpanel_shadow.webp` | 1×11 | 3×51 | 11dp vs 17dp — mismatched across densities, but unused |
+| 9.6.6 `blockpanel.png` | 2Ã—50 | 6Ã—150 | 9-patch, ~48dp content â€” the whole 50dp pinned bar incl. its top shadow |
+| 9.6.6 `blockpanel_shadow.png` | 1Ã—2 | 3Ã—6 | 1dp Ã— 2dp soft gradient strip |
+| ours `blockpanel_shadow.webp` | 1Ã—11 | 3Ã—51 | 11dp vs 17dp â€” mismatched across densities, but unused |
 
 The structures differ fundamentally: 9.6.6 adds `pinnedMessageView` straight to `contentView` at a
 fixed 50dp with the 9-patch as its background; 13.2.2 puts it in `ChatActivityTopPanelLayout`, an
 animated multi-entry container (pinned + group call + pending requests) at 48dp per entry. A
 fixed-height 9-patch cannot back that without breaking the animation.
 
-`ChatActivityTopPanelLayout` **already carries a ReExt9 cut** — `setRadius(0)` and bounds pinned to
+`ChatActivityTopPanelLayout` **already carries a ReExt9 cut** â€” `setRadius(0)` and bounds pinned to
 the clip, so the bar is a full-width flat strip, not a floating pill. The only residual delta is
 that 13.2.2 separates entries with a hard 1px `Theme.forcedDividerPaint` line where 9.6.6 had a ~2dp
 soft gradient. **Deliberate deviation**: restoring the gradient means either restructuring the
 animated panel or replacing the per-entry divider draw, neither verifiable without a device.
 Revisit only with device QA in hand.
+### GitHub in-app updater (added 2026-12-23)
+
+`com.exteragram.messenger.updater.GithubUpdater` (new file) implements the in-app updater backed by
+the developer's GitHub repo `realheckerrr-bit/ReExt`:
+
+- Lookup: `https://api.github.com/repos/realheckerrr-bit/ReExt/releases/latest`
+  (constants `OWNER=realheckerrr-bit`, `REPO=ReExt`; releases page
+  `https://github.com/realheckerrr-bit/ReExt/releases`).
+- CI (`.github/workflows/build-reext9-1322.yml`) publishes, on every build, a release with tag
+  `v13.2.2-reext-<run_number>` and name `Re:Ext v13.2.2 (Build #<n>)`, attaching the built APKs
+  (files `TMessagesProj/build/outputs/apk/**/*.apk`). All builds share versionName 13.2.2, so newer
+  builds are detected via the tag build number and the GitHub `published_at` time.
+- Version/build are parsed from the tag (`v<version>-reext-<build>`); the version is also read from
+  the release name/tag.
+- Asset selection prefers an APK whose name contains one of the device's supported ABIs
+  (`Build.SUPPORTED_ABIS`), falling back to the largest `.apk`.
+- Newer detection (`ReleaseInfo.isNewerThanInstalled`): versionName semver-style first; if equal,
+  a build installed through the updater (prefs `reext_updater`: `downloaded_build`, `downloaded_at`)
+  wins via build number; otherwise the GitHub `published_at` is compared with the installed
+  package's `lastUpdateTime`.
+- Download: HTTP via `HttpURLConnection` with progress and cancel support; the APK is saved under
+  `getExternalFilesDir("updates")` with the tag prefix to avoid stale asset collisions
+  (`getDownloadedApk`).
+- `UpdateAppAlertDialog` gained a constructor taking `GithubUpdater.ReleaseInfo`
+  (`UpdateAppAlertDialog(Activity, GithubUpdater.ReleaseInfo, int)`). The done button shows
+  "Download Now"/"Update Now" and switches to "Downloading N%..." while downloading
+  (`AppUpdateDownloading`). On completion the build is marked downloaded
+  (`GithubUpdater.markBuildDownloaded`) and the APK is installed via the new
+  `UpdaterUtils.installUpdate(Activity, File)` overload (standard install dialog/PackageInstaller
+  flow). Dismissing the sheet cancels the download.
+- `LaunchActivity.checkAppUpdate` now uses the GitHub flow; the 30-minute / 1-hour throttling is
+  preserved. The legacy Telegram-channel check is kept as `checkAppUpdateOld`.
+- Preferences screen: the Links section gained a "Check app update" row
+  (`PreferenceItem.CHECK_UPDATES`) that forces an update check.
+- The workflow build step now passes `GH_TOKEN: ${{ github.token }}` so the plugin-analyzer
+  download can authenticate (fixes the CI failures caused by GitHub rate limits).
+

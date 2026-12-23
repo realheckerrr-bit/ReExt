@@ -115,6 +115,8 @@ jobs:
           "$JAVA_HOME/bin/keytool" -list -keystore TMessagesProj/config/exteraGram.jks -storepass reextpass | tail -n2
 
       - name: Build signed full arm64 release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           chmod +x gradlew
           ./gradlew :TMessagesProj:assembleFullArm64Release \

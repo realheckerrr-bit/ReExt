@@ -125,7 +125,7 @@ public class GithubUpdater {
             update.url = htmlUrl;
             TLRPC.TL_document document = new TLRPC.TL_document();
             document.mime_type = "application/vnd.android.package-archive";
-            document.size = Math.min(Integer.MAX_VALUE, Math.max(0L, assetSize));
+            document.size = assetSize > 0 ? assetSize : 0L;
             TLRPC.TL_documentAttributeFilename filename = new TLRPC.TL_documentAttributeFilename();
             filename.file_name = TextUtils.isEmpty(assetName) ? ("ReExt-" + versionName + ".apk") : assetName;
             document.attributes.add(filename);
