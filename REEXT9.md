@@ -5,7 +5,7 @@
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: `5fae8779` (GitHub updater); last classic batch `0413f0fb` `Re:Ext classic UI: flat ChatEditActivity + manual AutoDelete header`
+- HEAD: `1d893ca1` (README/REEXT9 updater notes, GH_TOKEN for the build step); last code commit `5fae8779` (GitHub updater)
 - Last green CI build: run `50885512769` on `b925bacb` â€” **success**, published release
   **`v13.2.2-reext-15`** (Latest), "Re:Ext v13.2.2 (Build #15)",
   `ReExt-13.2.2-full-arm64-v8a.apk`, 87,705,179 bytes. This build contains the sheet-corner restore,

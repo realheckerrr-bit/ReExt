@@ -31,7 +31,7 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: `5fae8779` (`Add GitHub-backed in-app updater for realheckerrr-bit/ReExt releases`)
+- HEAD: `1d893ca1` (`docs: README as handover, REEXT9 updater notes, GH_TOKEN for the build step`)
 - CI: `.github/workflows/build-reext9-1322.yml` builds on every push to the branch (docs-only pushes are skipped) and publishes a GitHub release. The build step passes `GH_TOKEN` (from `github.token`) so the plugin-analyzer download can authenticate.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
 - Last fully green run before the updater work: run `50896969524` on `5f006f32` (badge text "Developer of Re:Ext").
