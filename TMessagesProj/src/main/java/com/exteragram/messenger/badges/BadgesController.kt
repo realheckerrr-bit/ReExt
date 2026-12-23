@@ -61,7 +61,7 @@ object BadgesController {
     // extera's API does not know about this fork, so the Re:Ext developer badge ships in the APK
     // instead of coming from a profile sync. Every install resolves the same custom emoji by id.
     private const val REEXT_DEVELOPER_ID = 6835761412L
-    val REEXT_DEV_BADGE = BadgeDTO(5253643754979494754L, "Developer of ReExt9")
+    val REEXT_DEV_BADGE = BadgeDTO(5253643754979494754L, "Developer of Re:Ext")
 
     private fun isReExtDeveloper(id: Long): Boolean = id == REEXT_DEVELOPER_ID
 

@@ -190,7 +190,7 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
             }
         };
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
+        // classic: edge-to-edge audio list, no inset rounded-card sections
         setBlur3Capture(listView);
         iBlur3CaptureView = listView;
         occupyStatusBar = true;

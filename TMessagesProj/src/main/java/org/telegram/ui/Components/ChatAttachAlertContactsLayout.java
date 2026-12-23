@@ -418,7 +418,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         occupyStatusBar = true;
         occupyNavigationBar = true;
 
-        listView.setSections();
+        // classic: edge-to-edge list, no inset rounded-card sections
         listView.setClipToPadding(false);
         listView.setLayoutManager(layoutManager = new FillLastLinearLayoutManager(getContext(), LinearLayoutManager.VERTICAL, false, AndroidUtilities.dp(9), listView) {
             @Override

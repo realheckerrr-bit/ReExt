@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="ReExt">
+  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="Re:Ext">
 </p>
 
-<h1 align="center">ReExt</h1>
+<h1 align="center">Re:Ext</h1>
 
 <p align="center">
   A third-party Telegram client for Android: <a href="https://github.com/exteraSquad/exteraGram">exteraGram</a> 13.2.2
@@ -97,7 +97,7 @@ exteraGram are translated on [Crowdin](https://crowdin.com/project/exteralocales
 
 ## Developer
 
-ReExt developer ID: `6835761412`
+Re:Ext developer ID: `6835761412`
 
 Custom emoji IDs (document IDs) are Telegram `document_id`s, e.g. the DEV badge uses `5359407509327085568L`.
 These can be obtained via:

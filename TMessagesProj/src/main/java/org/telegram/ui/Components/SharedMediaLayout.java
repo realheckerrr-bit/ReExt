@@ -2947,7 +2947,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             mediaPages[a].listView.setFastScrollEnabled(RecyclerListView.FastScroll.DATE_TYPE);
             mediaPages[a].listView.setScrollingTouchSlop(RecyclerView.TOUCH_SLOP_PAGING);
             mediaPages[a].listView.setPinnedSectionOffsetY(-dp(2));
-            mediaPages[a].listView.setPadding(0, dp(48 + 6), 0, 0);
+            mediaPages[a].listView.setPadding(0, dp(48), 0, 0); // classic: flush list to the 48dp tab strip
             mediaPages[a].listView.setItemAnimator(null);
             mediaPages[a].listView.setClipToPadding(false);
             mediaPages[a].listView.setSectionsType(RecyclerListView.SECTIONS_TYPE_DATE);
@@ -3542,7 +3542,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             mediaPages[a].emptyView.button.setVisibility(View.GONE);
             mediaPages[a].emptyView.subtitle.setText(getString(R.string.SearchEmptyViewFilteredSubtitle2));
             mediaPages[a].emptyView.button.setVisibility(View.GONE);
-            mediaPages[a].emptyView.addView(mediaPages[a].progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 12, 48 + 12, 12, 12));
+            mediaPages[a].emptyView.addView(mediaPages[a].progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT)); // classic: edge-to-edge, no inset
 
             mediaPages[a].listView.setEmptyView(mediaPages[a].emptyView);
             mediaPages[a].listView.setAnimateEmptyView(true, RecyclerListView.EMPTY_VIEW_ANIMATION_TYPE_ALPHA);
@@ -7311,7 +7311,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 if (savedMessagesContainer.getParent() != mediaPages[a]) {
                     AndroidUtilities.removeFromParent(savedMessagesContainer);
-                    mediaPages[a].addView(savedMessagesContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 48 + 8, 0, 0));
+                    mediaPages[a].addView(savedMessagesContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 48, 0, 0)); // classic: flush under the 48dp tab strip
                     setTopMargin(savedMessagesContainer, pagesTabsTop + dp(48 + 8));
                 }
             } else if (mediaPages[a].selectedType == TAB_BOT_PREVIEWS) {
@@ -7336,11 +7336,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
             }
             updateProgressViewLayout(mediaPages[a]);
-            if (sections) {
-                mediaPages[a].listView.setSections(false);
-            } else {
-                mediaPages[a].listView.disableSections();
-            }
+            // classic: every list tab is a flat, edge-to-edge list — never rounded section cards
+            mediaPages[a].listView.disableSections();
             updatePageBackground(mediaPages[a]);
             if (mediaPages[a].selectedType == TAB_SAVED_DIALOGS) {
                 mediaPages[a].listView.setItemAnimator(mediaPages[a].itemAnimator);
@@ -12113,7 +12110,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 page.setClipToOutline(true);
             }
         } else {
-            page.setClipToOutline(false);
+            page.setClipToOutline(false); // classic: no rounded glass card behind the Poll tab
             page.setBackground(null);
             page.setWallpaper(null);
         }
@@ -12218,7 +12215,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private int getPagePaddingTop(int type) {
         return (
             pagesTabsTop + pagesOverscanTop +
-            dp(48 + 6) +
+            dp(48) + // classic: flush under the 48dp tab strip (was dp(48 + 6) redesign gap)
             topLayoutPadding +
             getStoriesTabsPadding(type) +
             (type == TAB_ARCHIVED_STORIES ? dp(64) : 0)

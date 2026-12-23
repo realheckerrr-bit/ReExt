@@ -675,12 +675,8 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             imageReceiver.setImageCoords(leftpadding + padPlus, padPlus, imageWidth, imageHeight);
             blurImageReceiver.setImageCoords(leftpadding + padPlus, padPlus, imageWidth, imageHeight);
         }
-        imageReceiver.setRoundRadius(
-            (int) lerp(isFirst && isTop ? dp(18) : dp(1), dp(12), checkBoxProgress),
-            (int) lerp(isLast  && isTop ? dp(18) : dp(1), dp(12), checkBoxProgress),
-            (int) lerp(dp(1), dp(12), checkBoxProgress),
-            (int) lerp(dp(1), dp(12), checkBoxProgress)
-        );
+        // classic: square media/story thumbnails at rest; only round while the checkbox-select animation runs
+        imageReceiver.setRoundRadius(lerp(0, dp(8), checkBoxProgress));
         blurImageReceiver.setRoundRadius(imageReceiver.getRoundRadius());
         if (check2) {
             canvas.save();
