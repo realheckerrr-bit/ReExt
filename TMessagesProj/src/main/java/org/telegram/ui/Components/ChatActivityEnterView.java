@@ -4915,7 +4915,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (withComposeShadowDrawable) {
             Theme.chat_composeShadowDrawable.setAlpha((int) (composeShadowAlpha * 0xFF));
             Theme.chat_composeShadowDrawable.setBounds(0, top, getMeasuredWidth(), bottom);
-            //Theme.chat_composeShadowDrawable.draw(canvas);
+            Theme.chat_composeShadowDrawable.draw(canvas);
         }
 
         if (allowBlur) {

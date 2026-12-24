@@ -88,6 +88,7 @@ public class ChatPullingDownDrawable implements NotificationCenter.NotificationC
     float lastProgress;
     boolean emptyStub;
     float progressToBottomPanel;
+    boolean showBottomPanel;
     private final View fragmentView;
     public long lastShowingReleaseTime;
 
@@ -771,13 +772,21 @@ public class ChatPullingDownDrawable implements NotificationCenter.NotificationC
     }
 
     public void drawBottomPanel(Canvas canvas, int top, int bottom, int width) {
-        textPaint2.setColor(getThemedColor(Theme.key_glass_defaultText));
+        if (showBottomPanel && progressToBottomPanel != 1f) {
+            progressToBottomPanel = Math.min(1f, progressToBottomPanel + 16f / 150f);
+            fragmentView.invalidate();
+        } else if (!showBottomPanel && progressToBottomPanel != 0f) {
+            progressToBottomPanel = Math.max(0f, progressToBottomPanel - 16f / 150f);
+            fragmentView.invalidate();
+        }
+        // ReExt9 classic: flat compose bar, muted hint colour and solid compose background.
+        textPaint2.setColor(getThemedColor(Theme.key_chat_messagePanelHint));
         Paint composeBackgroundPaint = getThemedPaint(Theme.key_paint_chatComposeBackground);
         int oldAlpha = composeBackgroundPaint.getAlpha();
         int oldAlphaText = textPaint2.getAlpha();
 
         composeBackgroundPaint.setAlpha((int) (oldAlpha * progressToBottomPanel));
-        // canvas.drawRect(0, top, width, bottom, composeBackgroundPaint);
+        canvas.drawRect(0, top, width, bottom, composeBackgroundPaint);
 
         if (layout1 != null && swipeToReleaseProgress < 1f) {
             textPaint2.setAlpha((int) (oldAlphaText * (1f - swipeToReleaseProgress) * progressToBottomPanel));
@@ -802,7 +811,12 @@ public class ChatPullingDownDrawable implements NotificationCenter.NotificationC
     }
 
     public boolean needDrawBottomPanel() {
-        return (progressToBottomPanel > 0) && !emptyStub;
+        return (showBottomPanel || progressToBottomPanel > 0) && !emptyStub;
+    }
+
+    public void showBottomPanel(boolean show) {
+        showBottomPanel = show;
+        fragmentView.invalidate();
     }
 
     public boolean animationIsRunning() {

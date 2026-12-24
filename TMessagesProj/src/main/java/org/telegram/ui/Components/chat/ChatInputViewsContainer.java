@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -279,14 +280,34 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);
-        if (drawInputBackground)
+        if (drawInputBackground) {
+            drawComposeShadow(canvas, tmpRect.top);
             blurredBackgroundDrawable.draw(canvas);
+        }
 
         if (needDrawInAppKeyboard) {
             underKeyboardBackgroundDrawable.draw(canvas);
         }
 
         super.dispatchDraw(canvas);
+    }
+
+    // ReExt9 classic: restore the compose panel shadow above the flat full-width input bar.
+    private void drawComposeShadow(@NonNull Canvas canvas, int barTop) {
+        final Drawable shadow = Theme.chat_composeShadowDrawable;
+        if (shadow == null || blurredBackgroundDrawable == null) {
+            return;
+        }
+        final int shadowHeight = shadow.getIntrinsicHeight();
+        final int shadowAlpha = blurredBackgroundDrawable.getAlpha();
+        if (shadowHeight <= 0 || shadowAlpha <= 0) {
+            return;
+        }
+        final int oldAlpha = shadow.getAlpha();
+        shadow.setAlpha(shadowAlpha);
+        shadow.setBounds(tmpRect.left, barTop - shadowHeight, tmpRect.right, barTop);
+        shadow.draw(canvas);
+        shadow.setAlpha(oldAlpha);
     }
 
     @Override
