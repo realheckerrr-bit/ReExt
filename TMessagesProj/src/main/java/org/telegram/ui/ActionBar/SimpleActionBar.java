@@ -274,6 +274,12 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         }
     }
 
+    /** Classic headers have no glass behind their buttons. */
+    @Override
+    public boolean hasButtonGlass() {
+        return !classicStyle;
+    }
+
     /** A new glass drawable of a menu owned by {@code owner}, like the ones of the buttons; null without glass. */
     @Nullable
     @Override
