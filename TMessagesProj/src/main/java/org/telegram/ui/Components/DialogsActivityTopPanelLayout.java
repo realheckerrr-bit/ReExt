@@ -4,6 +4,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -28,8 +30,19 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout implemen
 
     BlurredBackgroundDrawable backgroundDrawable;
 
+    private final Paint solidBackgroundPaint = new Paint();
+    private boolean solidBackgroundEnabled;
+    private int solidBackgroundColor;
+
     public void setBlurredBackground(BlurredBackgroundDrawable background) {
         backgroundDrawable = background;
+    }
+
+    public void setSolidBackgroundColor(int color) {
+        solidBackgroundEnabled = true;
+        solidBackgroundColor = color;
+        solidBackgroundPaint.setColor(color);
+        invalidate();
     }
 
     @Override
@@ -58,7 +71,7 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout implemen
         final float bgHeight = getMetadata().getTotalHeight();
         final float bgAlpha = getMetadata().getTotalVisibility();
 
-        clipRectF.set(getPaddingLeft(), getPaddingTop(), getMeasuredWidth() - getPaddingRight(), getPaddingTop() + bgHeight);
+        clipRectF.set(0, 0, getMeasuredWidth(), getPaddingTop() + bgHeight);
 
         clipPath.rewind();
         clipPath.addRect(clipRectF, Path.Direction.CW);
@@ -67,7 +80,13 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout implemen
             backgroundDrawable.setAlpha((int) (bgAlpha * 255));
             // ReExt9 classic: full-width flat strip, no floating pill. Bounds match the clip
             // exactly so the bar has no translucent seam against the folder tabs.
-            backgroundDrawable.setBounds(0, (int) clipRectF.top, getMeasuredWidth(), (int) clipRectF.bottom);
+            // [classic] #97: dispatchTouchEvent() claims every ACTION_DOWN inside these bounds, so
+            // they must match what is painted; an empty panel must not swallow touches.
+            if (bgHeight > 0) {
+                backgroundDrawable.setBounds(0, 0, getMeasuredWidth(), getPaddingTop() + (int) bgHeight);
+            } else {
+                backgroundDrawable.setBounds(0, 0, 0, 0);
+            }
             backgroundDrawable.setRadius(0);
         }
     }
@@ -107,7 +126,10 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout implemen
     protected void dispatchDraw(@NonNull Canvas canvas) {
         if (getMetadata().getTotalVisibility() == 0) return;
 
-        if (backgroundDrawable != null) {
+        if (solidBackgroundEnabled) {
+            solidBackgroundPaint.setAlpha((int) (Color.alpha(solidBackgroundColor) * getMetadata().getTotalVisibility()));
+            canvas.drawRect(clipRectF, solidBackgroundPaint);
+        } else if (backgroundDrawable != null) {
             backgroundDrawable.draw(canvas);
         }
 

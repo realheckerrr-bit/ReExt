@@ -951,6 +951,27 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         fromBottom = false;
     }
 
+    // [classic] #96: swap the title's right drawable without touching the title text. DialogsActivity
+    // applies the fork's custom title through setTitle(CharSequence), which drops the emoji status, and
+    // re-setting the text to bring it back would clobber an active overlay title ("Connecting...").
+    public void setTitleRightDrawable(Drawable rightDrawable) {
+        if (lastRightDrawable == rightDrawable) {
+            return;
+        }
+        if (attached && lastRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
+            ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) lastRightDrawable).setParentView(null);
+        }
+        lastRightDrawable = rightDrawable;
+        Drawable visibleRightDrawable = getVisibleTitleRightDrawable(rightDrawable);
+        if (titleTextView[0] != null && lastOverlayTitle == null) {
+            titleTextView[0].setRightDrawable(visibleRightDrawable);
+            titleTextView[0].setRightDrawableOnClick(visibleRightDrawable != null ? rightDrawableOnClickListener : null);
+            if (attached && visibleRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
+                ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) visibleRightDrawable).setParentView(titleTextView[0]);
+            }
+        }
+    }
+
     public void setRightDrawableOnClick(OnClickListener onClickListener) {
         rightDrawableOnClickListener = onClickListener;
         if (titleTextView[0] != null) {

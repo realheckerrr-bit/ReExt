@@ -924,11 +924,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         public int getActionBarTop() {
             float scrollY = scrollYOffset;
-            float rightSlidingProgress = 0f;
-            if (rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment()) {
-                rightSlidingProgress = rightSlidingDialogContainer.openedProgress;
+            // [classic] #29: 11.9.5.0 scales scrollY out only for the stories collapse; without
+            // stories the hidden bar is brought back explicitly (resetScroll / setOpenProgress),
+            // so scaling here would double-animate the header fill against those.
+            if (hasStories) {
+                float rightSlidingProgress = 0f;
+                if (rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment()) {
+                    rightSlidingProgress = rightSlidingDialogContainer.openedProgress;
+                }
+                scrollY *= (1f - progressToActionMode) * (1f - rightSlidingProgress);
             }
-            scrollY *= (1f - progressToActionMode) * (1f - rightSlidingProgress);
             return (int) (-getY() + scrollY * (1f - searchAnimationProgress));
         }
 
@@ -959,6 +964,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         canvas.scale(s, s, 0, -getY() + scrollYOffset + getActionBarFullHeight());
                     }
                 }
+                result = super.drawChild(canvas, child, drawingTime);
+                canvas.restore();
+            } else if (child == searchViewPager) {
+                // [classic] #45: clip the search results list to below the header (action bar + search
+                // tabs), the same way viewPages are clipped above, so scrolled content cannot draw
+                // over the opaque header fill.
+                canvas.save();
+                final int searchClipTop = (int) searchViewPager.getTranslationY()
+                        + actionBar.getMeasuredHeight()
+                        + (searchTabsView != null ? dp(50) : 0)
+                        + (topPanelLayout != null ? (int) topPanelLayout.getAnimatedHeightWithPadding(dp(7)) : 0);
+                canvas.clipRect(0, searchClipTop, getMeasuredWidth(), getMeasuredHeight());
                 result = super.drawChild(canvas, child, drawingTime);
                 canvas.restore();
             } else if (child == actionBar && slideFragmentProgress != 1f) {
@@ -1050,15 +1067,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         fragmentSearchField.setTranslationY(scrollYOffset + getSearchFieldAdditionOffset());
                     }
                 }
-                blurBounds.set(0, top, getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress));
-                if (searchAnimationProgress < 0) {
-                    drawBlurRect(canvas, 0, blurBounds, searchAnimationProgress == 1f ? actionBarSearchPaint : actionBarDefaultPaint, true);
-                }
+                blurBounds.set(0, top, getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress) + (int) (dp(SEARCH_FIELD_HEIGHT) * searchAnimationProgress));
+                // [classic] #8: always paint the opaque header fill (11.9.5.0 drew it unconditionally
+                // here). Modern 12.4 gated it behind searchAnimationProgress < 0 because it relies on
+                // the real frosted-blur pipeline; with that pipeline off in classic the header was left
+                // transparent over the wallpaper while the opaque folder-tabs strip below stayed solid.
+                // [classic] #45: at full search getActionBarFullHeight() collapses to the action-bar
+                // row, so extend the opaque fill by the active search-field band to meet searchViewPager.
+                drawBlurRect(canvas, 0, blurBounds, searchAnimationProgress == 1f ? actionBarSearchPaint : actionBarDefaultPaint, true);
                 if (searchAnimationProgress > 0 && searchAnimationProgress < 1f) {
                     actionBarSearchPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
                     if (searchIsShowed || !searchWasFullyShowed) {
                     } else {
-                        blurBounds.set(0, top, getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress));
+                        // [classic] #45: keep the search-field band covered during the open animation too.
+                        blurBounds.set(0, top, getMeasuredWidth(), top + actionBarHeight - dp(2 * searchAnimationProgress) + (int) (dp(SEARCH_FIELD_HEIGHT) * searchAnimationProgress));
                         drawBlurRect(canvas, 0, blurBounds, actionBarSearchPaint, true);
                     }
                     if (fragmentSearchField != null) {
@@ -1078,16 +1100,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             tabsYOffset = 0;
             storiesYOffset = 0;
             final int searchFieldHeight = getSearchFieldHeight();
-            tabsYOffset -= Math.min(
-                dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + searchFieldHeight + scrollYOffset,
-                progressToActionMode * (dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + searchFieldHeight)
-            );
-            storiesYOffset = tabsYOffset;
+            // [classic] #29: 11.9.5.0 only collapses the stories row (plus the active search band,
+            // honoring Extera's hideDialogsSearchBar via getSearchFieldHeight) above the tabs here.
+            final float collapsibleHeaderPart = dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + searchFieldHeight;
+            if (collapsibleHeaderPart > 0) {
+                tabsYOffset -= Math.min(collapsibleHeaderPart + scrollYOffset, progressToActionMode * collapsibleHeaderPart);
+                storiesYOffset = tabsYOffset;
+            }
             if ((rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment())) {
                 final float rightSlidingProgress = rightSlidingDialogContainer.openedProgress;
 
-                tabsYOffset -= rightSlidingProgress * (getMaxScrollYOffset() + scrollYOffset);
-                storiesYOffset = tabsYOffset;
+                if (hasStories) { // [classic] #29: without stories the scroll-away bar handles this via setOpenProgress
+                    tabsYOffset -= rightSlidingProgress * (getMaxScrollYOffset() + scrollYOffset);
+                    storiesYOffset = tabsYOffset;
+                }
                 if (dialogStoriesCellVisible) {
                     storiesAlpha = 1f - Utilities.clamp(rightSlidingProgress / 0.5f, 1f, 0f);
                 }
@@ -1342,6 +1368,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     childTop = actionBar.getMeasuredHeight();
                 } else if (child instanceof ViewPage) {
                     childTop = 0;
+                } else if (commentView != null && commentView.isPopupView(child)) {
+                    // [classic] #11: the classic ChatActivityEnterView mounts its emoji/sticker popup in
+                    // the content root and its setViewParentForEmoji() is a no-op, so the popup never
+                    // reaches the modern input island. Pin it to the bottom on-screen; the EmojiView
+                    // slides itself in via its own translationY, and the comment bar is lifted above it
+                    // in bottomPanelTranslationYChanged(). The popup is created with
+                    // shouldDrawBackground=false, so give it a solid background here.
+                    if (child.getBackground() == null) {
+                        child.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    }
+                    childTop = (b - t) - commentView.getEmojiPadding();
+                } else if (child == commentView && commentView.isPopupShowing()) {
+                    // [classic] #11: when the emoji/sticker panel is open, pin the comment bar statically
+                    // directly above it (don't rely on the slide animation firing) so the text field
+                    // stays visible. getEmojiPadding() matches the popup branch above, so they're flush.
+                    childTop = (b - t) - commentView.getEmojiPadding() - height;
                 } else if (child == topPanelLayout || child == topBubblesFadeView || child == filterTabsView) {
                     childTop += actionBar.getMeasuredHeight();
                     childTop += getSearchFieldHeight();
@@ -1390,7 +1432,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             (
                                     ev == null ||
                                             startedTracking ||
-                                            ev.getY() > getActionBarTop() + getActionBarFullHeight() && (chatInputViewsContainer == null || chatInputViewsContainer.getVisibility() != VISIBLE || ev.getY() < chatInputViewsContainer.getY())
+                                            ev.getY() > getActionBarTop() + getActionBarFullHeight() && (commentView == null || commentView.getVisibility() != VISIBLE || ev.getY() < commentView.getY())
                             ) && (
                             initialDialogsType == DIALOGS_TYPE_FORWARD ||
                                     SharedConfig.getChatSwipeAction(currentAccount) == SwipeGestureSettingsView.SWIPE_GESTURE_FOLDERS ||
@@ -1711,7 +1753,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             containersAlpha = 1f - progressToDialogStoriesCell;
 
-            actionBar.setTranslationY(0);
+            // [classic] #29: without stories the whole action bar rides scrollYOffset, so scrolling
+            // down slides it (and the tabs below it) off-screen.
+            actionBar.setTranslationY(scrollYOffset);
         }
         containersAlpha *= (1f - factorSearch);
         float rightSlidingDialogProgress = 1f;
@@ -2131,19 +2175,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             additionalPadding = 0;
 
             final float filterTabsVisibility = getFilterTabsVisibilityFactor(false);
-            final float topPanelsVisibility = topPanelLayout != null ? topPanelLayout.getMetadata().getTotalVisibility() : 0f;
 
-            t += (int) (dp(36 + 14) * filterTabsVisibility);
-            additionalPadding += (int) (dp(36 + 14) * filterTabsVisibility);
+            // [classic] #46: the folder tabs strip is a flat dp(44) row. The unread-only banner
+            // does not exist in this base, so there is no extra height to reserve.
+            final float filterTabsHeight = dp(44);
+            t += (int) (filterTabsHeight * filterTabsVisibility);
+            additionalPadding += (int) (filterTabsHeight * filterTabsVisibility);
 
             if (topPanelLayout != null) {
-                final int h = (int) topPanelLayout.getAnimatedHeightWithPadding(lerp((float) dp(14), dp(7), filterTabsVisibility));
+                // [classic] #117: classic's top panels are flat and flush, so reserve their height and
+                // nothing more (no extra lerp(dp(14), dp(7)) island gap under them).
+                final int h = (int) topPanelLayout.getAnimatedHeightWithPadding(0);
                 t += h;
                 additionalPadding += h;
             }
 
-            t -= dp(5 * Math.max(filterTabsVisibility, topPanelsVisibility));
-            additionalPadding -= dp(5 * Math.max(filterTabsVisibility, topPanelsVisibility));
+            // [classic] #30 + #117: no dp(5) upward tuck -- classic starts the first cell exactly at
+            // the bottom of whatever chrome is above it.
 
             final int b = calculateListViewPaddingBottom();
             if (t != topPadding || b != getPaddingBottom()) {
@@ -3113,6 +3161,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
         statusDrawableGiftId = null;
+        boolean hasStatus = true; // [classic] #96
         if (emojiStatusId != null) {
             final boolean isCollectible = user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible;
             statusDrawable.set(emojiStatusId, animated);
@@ -3157,7 +3206,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setParticles(false, animated);
             actionBar.setRightDrawableOnClick(null);
+            hasStatus = false;
         }
+        // [classic] #96: the custom title is applied with setTitle(CharSequence), which clears the
+        // right drawable, so the status has to be re-attached here. Attach it only when there is one:
+        // an empty SwapAnimatedEmojiDrawable still reports dp(26) intrinsic width and would eat title space.
+        actionBar.setTitleRightDrawable(hasStatus ? statusDrawable : null);
         statusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
         if (animatedStatusView != null) {
             animatedStatusView.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
@@ -3376,8 +3430,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         topPanelLayout = null;
 
         ActionBarMenu menu = actionBar.createMenu();
-        menu.setTranslationX(-dp(5));
-        searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
+        searchItem = menu.addItem(0, R.drawable.msg_search).setIsSearchField(true, false); // [classic] #66: unify on the classic msg_search glyph
         searchItem.setOnClickListener(v -> {
             showSearch(true, false, true);
             fragmentSearchFieldWatcher.toggleSearch(true);
@@ -4272,7 +4325,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (v != null) {
                             v.invalidate();
                         }
-                        if (viewPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN) {
+                        if (viewPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN
+                                && (viewPage.listView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING || viewPage.listView.getViewOffset() != 0)) {
                             viewPage.archivePullViewState = ARCHIVE_ITEM_STATE_SHOWED;
                         }
                         if (viewPage.pullForegroundDrawable != null) {
@@ -4688,6 +4742,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             }
                             viewPage.dialogsAdapter.notifyDataSetChanged();
                         }
+                        if (viewPage.archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN && hasHiddenArchive()
+                                && viewPage.dialogsType == DIALOGS_TYPE_DEFAULT
+                                && viewPage.layoutManager.findFirstVisibleItemPosition() == 0
+                                && viewPage.listView.getViewOffset() == 0) {
+                            viewPage.layoutManager.scrollToPositionWithOffset(1, (int) scrollYOffset);
+                        }
                         checkAutoscrollToStories(viewPage);
                     }
                 }
@@ -4713,7 +4773,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                     final boolean updateMainTabsByScroll = wasManualScroll && dy != 0;
                     checkListLoad(viewPage, firstVisiblePosition, lastVisiblePosition, updateMainTabsByScroll);
-                    invalidateScrollY = true;
+                    if (hasStories) { // [classic] #29: without stories scrollYOffset is dy-driven below, not recomputed in dispatchDraw
+                        invalidateScrollY = true;
+                    }
                     if (fragmentView != null) {
                         fragmentView.invalidate();
                     }
@@ -4728,7 +4790,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             }
                         }
                     }
-                    if (!hasStories && recyclerView == viewPages[0].listView && !searching && actionBar != null && !actionBar.isActionModeShowed() && !disableActionBarScrolling && !rightSlidingDialogContainer.hasFragment()) {
+                    // [classic] #29: restore the 11.9.5.0 scroll-driven action-bar auto-hide --
+                    // accumulate dy into scrollYOffset (clamped to the bar height) while the
+                    // folder tabs are visible; the bar slides away and the tabs take its place.
+                    if (!hasStories && (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && animatorFilterTabsVisible.getValue()) && recyclerView == viewPages[0].listView && !searching && actionBar != null && !actionBar.isActionModeShowed() && !disableActionBarScrolling && !rightSlidingDialogContainer.hasFragment()) {
                         if (dy > 0 && hasHiddenArchive() && viewPages[0].dialogsType == DIALOGS_TYPE_DEFAULT) {
                             View child = recyclerView.getChildAt(0);
                             if (child != null) {
@@ -4747,25 +4812,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         }
                         float currentTranslation = scrollYOffset;
                         float newTranslation = currentTranslation - dy;
-                        boolean applyScrollY = true;
-                        applyScrollY = false;
-                        invalidateScrollY = true;
-                        if (fragmentView != null) {
-                            fragmentView.invalidate();
+                        int maxScrollYOffset = getMaxScrollYOffset();
+                        if (newTranslation < -maxScrollYOffset) {
+                            newTranslation = -maxScrollYOffset;
+                        } else if (newTranslation > 0) {
+                            newTranslation = 0;
                         }
-                        if (applyScrollY) {
-                            int maxScrollYOffset = getMaxScrollYOffset();
-                            if (!(filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && animatorFilterTabsVisible.getValue())) {
-                                maxScrollYOffset = getSearchFieldHeight();
-                            }
-                            if (newTranslation < -maxScrollYOffset) {
-                                newTranslation = -maxScrollYOffset;
-                            } else if (newTranslation > 0) {
-                                newTranslation = 0;
-                            }
-                            if (newTranslation != currentTranslation) {
-                                setScrollY(newTranslation);
-                            }
+                        if (newTranslation != currentTranslation) {
+                            setScrollY(newTranslation);
                         }
                     }
                     if (rightSlidingDialogContainer != null && rightSlidingDialogContainer.hasFragment() && viewPage.listView != null) {
@@ -4889,13 +4943,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         searchViewPagerIndex = contentView.getChildCount();
 
         searchTabsAndFiltersLayout = new SearchTabsAndFiltersLayout(getContext());
-        contentView.addView(searchTabsAndFiltersLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_TABS_HEIGHT, Gravity.TOP, 4, 0, 4, 0));
-
-        BlurredBackgroundDrawable searchTabsViewBackground = iBlur3FactoryLiquidGlass.create(searchTabsAndFiltersLayout, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
-        searchTabsViewBackground.setRadius(dp(18));
-        searchTabsViewBackground.setPadding(dp(6.666f));
-        searchTabsAndFiltersLayout.setPadding(0, dp(7), 0, dp(7));
-        searchTabsAndFiltersLayout.setBlurredBackground(searchTabsViewBackground);
+        searchTabsAndFiltersLayout.setPadding(0, 0, 0, 0);
+        contentView.addView(searchTabsAndFiltersLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, SEARCH_TABS_HEIGHT, Gravity.TOP));
 
         filtersView = new FiltersView(getParentActivity(), null);
         filtersView.setPadding(0, dp(3), 0, dp(3));
@@ -4976,13 +5025,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             });
 
-            BlurredBackgroundDrawable topPanelLayoutBackground = iBlur3FactoryLiquidGlass.create(topPanelLayout)
-                .setColorProvider(BlurredBackgroundProviderImpl.topPanel(resourceProvider))
-                .setPadding(dp(7));
-
-            topPanelLayout.setPadding(dp(11), dp(21), dp(11), dp(21));
-            topPanelLayout.setBlurredBackground(topPanelLayoutBackground);
-            topPanelLayout.setDefaultRadiusDp(communityId != 0 ? 18 : 24);
+            topPanelLayout.setSolidBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            topPanelLayout.setPadding(0, 0, 0, 0);
 
             fragmentLocationContextViewWrapper = new FrameLayout(context);
             topPanelLayout.addView(fragmentLocationContextViewWrapper);
@@ -5014,7 +5058,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             topPanelLayout.setCallFragmentContextView(fragmentContextView);
 
             dialogsHintCell = new DialogsHintCell(context);
-            dialogsHintCell.setBackground(Theme.getSelectorDrawable(false));
+            dialogsHintCell.setPadding(dp(14), dp(8), dp(14), dp(8));
+            dialogsHintCell.setBackground(Theme.createSimpleSelectorRoundRectDrawable(0, getThemedColor(Theme.key_windowBackgroundWhite), Theme.blendOver(getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_listSelector))));
             dialogsHintCell.setVisibility(View.GONE);
             updateDialogsHint();
             CacheControlActivity.calculateTotalSize(size -> {
@@ -5045,34 +5090,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 checkCommunityPendingRequestsVisible(false);
             }
         } else if (initialDialogsType == DIALOGS_TYPE_FORWARD || clickSelectsDialog()) {
-            chatInputViewsContainer = new ChatInputViewsContainer(context);
-            chatInputViewsContainer.setClipChildren(false);
-            chatInputViewsContainer.setWindowInsetsProvider(windowInsetsStateHolder);
-            chatInputViewsContainer.setInputIslandBubbleDrawable(
-                iBlur3FactoryLiquidGlass.create(chatInputViewsContainer, BlurredBackgroundProviderImpl.inputFieldDialogActivity(resourceProvider)));
-            chatInputViewsContainer.setUnderKeyboardBackgroundDrawable(
-                iBlur3FactoryFrostedLiquidGlass.create(chatInputViewsContainer, BlurredBackgroundProviderImpl.inputFieldDialogActivity(resourceProvider)));
-
-            BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(
-                    iBlur3FactoryFade.create(chatInputViewsContainer, null));
-            if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
-                fadeDrawable.setFadeHeight(dp(72), true);
-            }
-
-            chatInputViewsContainer.setBackgroundWithFadeDrawable(fadeDrawable);
-
-            chatInputBubbleContainer = chatInputViewsContainer.getInputIslandBubbleContainer();
-            chatInputBubbleContainer.setClipChildren(false);
-
-            chatInputInAppContainer = chatInputViewsContainer.getInAppKeyboardBubbleContainer();
-
+            // [classic] #11: the preservation fork does NOT use the modern floating "input island"
+            // (ChatInputViewsContainer) for the forward comment bar -- it rendered as a translucent
+            // rounded bubble floating off the screen edges, which is the redesign look. Instead the
+            // commentView is added directly to contentView as a classic flat, full-width, edge-to-edge
+            // bar (see below). chatInputViewsContainer is left null on purpose; every island code path is
+            // null-guarded and no-ops.
             if (commentView != null) {
                 commentView.onDestroy();
             }
             commentView = new ChatActivityEnterView(getParentActivity(), contentView, null, false) {
                 @Override
                 protected void onChangedIslandTotalHeight(float h) {
-                    chatInputViewsContainer.setInputBubbleHeight(h);
+                    if (chatInputViewsContainer != null) {
+                        chatInputViewsContainer.setInputBubbleHeight(h);
+                    }
                     checkUi_chatListViewPaddingsBottom();
                     checkUi_fadeView();
                 }
@@ -5106,7 +5138,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             };
             commentView.setInAppInsetsController(windowInsetsStateHolder);
-            commentView.shouldDrawBackground = false;
+            // [classic] #11: draw the classic opaque input-bar background (and an opaque emoji panel) --
+            // without the island there is nothing else backing them.
+            commentView.shouldDrawBackground = true;
             contentView.setClipChildren(false);
             contentView.setClipToPadding(false);
             commentView.allowBlur = false;
@@ -5116,10 +5150,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             commentView.textFieldContainer.setPadding(0, dp(1), dp(20), 0);
             commentView.getSendButton().setAlpha(0);
 
-            commentView.setViewParentForEmoji(chatInputInAppContainer);
-            chatInputBubbleContainer.addView(commentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
-            contentView.addView(chatInputViewsContainer.getFadeView(), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-            contentView.addView(chatInputViewsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            // [classic] #11: add the comment bar directly to contentView as a classic flat, full-width,
+            // edge-to-edge bar pinned to the bottom (no island, no side margins, no floating gap). It
+            // draws its own opaque background (shouldDrawBackground=true above). The emoji popup mounts in
+            // contentView too and is positioned/animated by ContentView.onLayout + bottomPanelTranslationYChanged.
+            contentView.addView(commentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM));
 
             if (hasSharedMediaEntries() || sharedLink != null || sharedTextSeed != null) {
                 attachShareTopView(pendingSharedCaption);
@@ -5151,7 +5186,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public void bottomPanelTranslationYChanged(float translation) {
-
+                    // [classic] #11: the classic emoji panel is a content-root child pinned to the bottom
+                    // (see ContentView.onLayout); lift the comment bar above it in sync as the panel slides
+                    // in/out so the field/send button stay visible.
+                    if (commentView != null) {
+                        commentView.setTranslationY(commentView.isPopupShowing() ? translation : 0);
+                    }
                 }
 
                 @Override
@@ -5307,7 +5347,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             writeButton.setCircleSize(dp(52), dp(38));
             writeButton.setCirclePadding(dp(7), dp(8));
             writeButton.newCounterPos = true;
-            contentView.addView(writeButton, LayoutHelper.createFrame(110, 50, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 0, 2));
+            // [classic] #11: nudge the send button down (negative bottom margin) so its circle is
+            // vertically centered in the flat comment bar.
+            contentView.addView(writeButton, LayoutHelper.createFrame(110, 50, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 0, -6));
             writeButton.setScrimViewBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
             writeButton.setOnClickListener(v -> {
                 if (delegate == null || selectedDialogs.isEmpty()) {
@@ -5676,7 +5718,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     transitionPage.animationSupportListView.setAdapter(transitionPage.animationSupportDialogsAdapter);
                     transitionPage.addView(transitionPage.animationSupportListView);
                 }
-                if (!open) {
+                if (!open && hasStories) { // [classic] #29: without stories scrollY is lerped in setOpenProgress
                     invalidateScrollY = false;
                     int firstItemPosition = hasHiddenArchive() && transitionPage.dialogsType == DIALOGS_TYPE_DEFAULT ? 1 : 0;
                     RecyclerView.ViewHolder holder = transitionPage.listView.findViewHolderForLayoutPosition(firstItemPosition);
@@ -5716,6 +5758,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 transitionPage.listView.setAnimationSupportView(null, 0, hasFragment(), backward);
                 rightFragmentTransitionInProgress = false;
                 contentView.requestLayout();
+                if (!hasStories) {
+                    DialogsActivity.this.setScrollY(0); // [classic] #29: bar fully shown once the right fragment settles
+                }
                 if (!hasFragment() && hasStories) {
                     invalidateScrollY = true;
                     if (scrollYOffset != 0) {
@@ -5746,6 +5791,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     fragmentView.invalidate();
                 }
 
+                if (!hasStories) {
+                    // [classic] #29: a scroll-hidden bar slides back in while the right fragment opens.
+                    DialogsActivity.this.setScrollY(lerp(fromScrollYProperty, 0, progress));
+                }
                 if (actionBar.getTitleTextView() != null) {
                     actionBar.getTitleTextView().setAlpha(1f - progress);
                     if (actionBar.getTitleTextView().getAlpha() > 0) {
@@ -5904,6 +5953,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean checkAutoscrollToStories(ViewPage viewPage) {
+        if (!hasStories) {
+            // [classic] #29: 11.9.5.0 snap -- when a drag leaves the action bar half-hidden,
+            // scroll on so it ends up either fully shown or fully hidden (tabs at the top).
+            if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && !rightSlidingDialogContainer.hasFragment()) {
+                int scrollY = (int) -scrollYOffset;
+                int actionBarHeight = getMaxScrollYOffset();
+                if (scrollY != 0 && scrollY != actionBarHeight) {
+                    if (scrollY < actionBarHeight / 2) {
+                        if (viewPage.listView.canScrollVertically(-1)) {
+                            viewPage.scroller.smoothScrollBy(-scrollY);
+                            return true;
+                        }
+                    } else if (viewPage.listView.canScrollVertically(1)) {
+                        viewPage.scroller.smoothScrollBy(actionBarHeight - scrollY);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
         if (!rightSlidingDialogContainer.hasFragment()) {
             int scrollY = (int) -scrollYOffset;
             int actionBarHeight = getMaxScrollYOffset();
@@ -5954,7 +6023,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (hasStories) {
             return dp(DialogStoriesCell.HEIGHT_IN_DP) + getSearchFieldHeight();
         } else {
-            return getSearchFieldHeight();
+            // [classic] #29: 11.9.5.0 -- without stories the whole action bar is the
+            // scroll-collapsible header, so the scroll range is the bar height.
+            return ActionBar.getCurrentActionBarHeight() + getSearchFieldHeight();
         }
     }
 
@@ -7277,7 +7348,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         panTranslationY = y;
         if (commentView != null && commentView.isPopupShowing()) {
-            fragmentView.setTranslationY(y);
+            // [classic] #11: don't pan the whole fragment for the classic emoji panel -- it is positioned
+            // on-screen at the bottom by ContentView.onLayout and animated by the EmojiView itself, with
+            // the comment bar lifted in bottomPanelTranslationYChanged().
+            fragmentView.setTranslationY(0);
             for (ViewPage viewPage : viewPages) {
                 viewPage.setTranslationY(0);
             }
@@ -7672,10 +7746,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             int scrollY = (int) -scrollYOffset;
             int actionBarHeight = ActionBar.getCurrentActionBarHeight();
             if (scrollY != 0 && scrollY != actionBarHeight) {
+                // [classic] #29: re-enabled with the 11.9.5.0 auto-hide -- settle a half-hidden bar.
                 if (scrollY < actionBarHeight / 2) {
-            //        setScrollY(0);
+                    setScrollY(0);
                 } else if (viewPages[0].listView.canScrollVertically(1)) {
-            //        setScrollY(-actionBarHeight);
+                    setScrollY(-actionBarHeight);
                 }
             }
         }
@@ -7851,7 +7926,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 searchFiltersWasShowed = true;
             }
             if (searchTabsView == null && searchViewPager != null && !onlyDialogsAdapter && communityId == 0) {
-                searchTabsView = searchViewPager.createTabsView(false, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE);
+                searchTabsView = searchViewPager.createTabsView(false, 0);
                 searchTabsAndFiltersLayout.addView(searchTabsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
             } else if (searchTabsAndFiltersLayout != null && onlyDialogsAdapter && communityId == 0) {
                 AndroidUtilities.removeFromParent(searchTabsView);
@@ -7900,7 +7975,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             setDialogsListFrozen(true);
             viewPages[0].listView.setVerticalScrollBarEnabled(false);
             if (searchViewPager != null) {
-                ThemeBind.backgroundColor(searchViewPager, Theme.key_windowBackgroundWhite, getResourceProvider());
+                searchViewPager.setBackgroundColor(0);
             }
             searchAnimator = new AnimatorSet();
             ArrayList<Animator> animators = new ArrayList<>();
@@ -7919,8 +7994,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (searchViewPager != null) {
                 animators.add(ObjectAnimator.ofFloat(searchViewPager, View.ALPHA, show ? 1.0f : 0.0f));
                 if (hasStories) {
-                    float translationY = dp(DialogStoriesCell.HEIGHT_IN_DP) + scrollYOffset + dp(SEARCH_FIELD_HEIGHT);
+                    // [classic] #83: no dp(SEARCH_FIELD_HEIGHT) term -- the search-closed parking
+                    // offset must not budget the permanent search band that classic does not have.
+                    float translationY = dp(DialogStoriesCell.HEIGHT_IN_DP) + scrollYOffset;
                     animators.add(ObjectAnimator.ofFloat(searchViewPager, SEARCH_TRANSLATION_Y, show ? translationY : 0, show ? 0 : translationY));
+                } else if (searchViewPagerTranslationY != 0) {
+                    // [classic] #83: clear a stale parking offset when the stories row is gone.
+                    animators.add(ObjectAnimator.ofFloat(searchViewPager, SEARCH_TRANSLATION_Y, searchViewPagerTranslationY, 0));
                 }
                 if (!budget) {
                     animators.add(ObjectAnimator.ofFloat(searchViewPager, View.SCALE_X, show ? 1.0f : 1.05f));
@@ -8081,6 +8161,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         if (searchIsShowed) {
             return;
+        }
+        // [classic] #29: when the tabs strip disappears nothing is left to replace a scroll-hidden
+        // action bar, so bring it back.
+        if (!canShowFilterTabsView && animatorFilterTabsVisible.getValue() && !hasStories && scrollYOffset != 0) {
+            resetScroll();
         }
         animatorFilterTabsVisible.setValue(canShowFilterTabsView, animated);
     }
@@ -9481,15 +9566,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void hideActionMode(boolean animateCheck) {
         actionBar.hideActionMode();
         selectedDialogs.clear();
-        if (backDrawable != null) {
+        // [classic] multi-select: morph the close X back into the hamburger like 11.9.5.0.
+        if (menuDrawable != null) {
+            actionBar.setBackButtonContentDescription(getString(R.string.AccDescrOpenMenu));
+            if (actionBar.getBackButton() != null && !(actionBar.getBackButton().getDrawable() instanceof MenuDrawable)) {
+                actionBar.setBackButtonDrawable(menuDrawable);
+            }
+            menuDrawable.setRotation(0, true);
+        } else if (backDrawable != null) {
             backDrawable.setRotation(0, true);
         }
-        if (menuDrawable != null && actionBar.getBackButton() != null
-                && !(actionBar.getBackButton().getDrawable() instanceof MenuDrawable)) {
-            actionBar.setBackButtonDrawable(menuDrawable);
-        }
         if (filterTabsView != null) {
-            filterTabsView.animateColorsTo(Theme.key_actionBarTabLine, Theme.key_actionBarTabActiveText, Theme.key_actionBarTabUnactiveText, Theme.key_actionBarTabSelector, Theme.key_windowBackgroundWhite);
+            // [classic] #62: leaving action mode restores the tabs to the action-bar color (11.9.5.0), not base.
+            filterTabsView.animateColorsTo(Theme.key_actionBarTabLine, Theme.key_actionBarTabActiveText, Theme.key_actionBarTabUnactiveText, Theme.key_actionBarTabSelector, Theme.key_actionBarDefault);
         }
         if (actionBarColorAnimator != null) {
             actionBarColorAnimator.cancel();
@@ -9499,17 +9588,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         float translateListHeight = 0;
-        setScrollY(-getMaxScrollYOffset());
-        for (int i = 0; i < viewPages.length; i++) {
-            if (viewPages[i] != null) {
-                viewPages[i].listView.cancelClickRunnables(true);
+        if (hasStories) { // [classic] #29: 11.9.5.0 gates the stories-collapse bookkeeping; without stories the bar stays put
+            setScrollY(-getMaxScrollYOffset());
+            for (int i = 0; i < viewPages.length; i++) {
+                if (viewPages[i] != null) {
+                    viewPages[i].listView.cancelClickRunnables(true);
+                }
             }
+            translateListHeight = Math.max(0, dp(DialogStoriesCell.HEIGHT_IN_DP) + getSearchFieldHeight() + scrollYOffset);
         }
-        translateListHeight = Math.max(0, dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getSearchFieldHeight() + scrollYOffset);
         float finalTranslateListHeight = translateListHeight;
         actionBarColorAnimator = ValueAnimator.ofFloat(progressToActionMode, 0);
         actionBarColorAnimator.addUpdateListener(valueAnimator -> {
-            viewPages[0].setTranslationY(finalTranslateListHeight * (1f - progressToActionMode));
+            if (hasStories) { // [classic] #29
+                viewPages[0].setTranslationY(finalTranslateListHeight * (1f - progressToActionMode));
+            }
             progressToActionMode = (float) valueAnimator.getAnimatedValue();
             for (int i = 0; i < actionBar.getChildCount(); i++) {
                 if (actionBar.getChildAt(i).getVisibility() == View.VISIBLE && actionBar.getChildAt(i) != actionBar.getActionMode() && actionBar.getChildAt(i) != actionBar.getBackButton()) {
@@ -9528,17 +9621,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 super.onAnimationEnd(animation);
                 actionBarColorAnimator = null;
                 actionModeFullyShowed = false;
-                invalidateScrollY = true;
-                fixScrollYAfterArchiveOpened = true;
-                fragmentView.invalidate();
-                scrollAdditionalOffset = -(dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getSearchFieldHeight() - finalTranslateListHeight);
-                viewPages[0].setTranslationY(0);
-                for (int i = 0; i < viewPages.length; i++) {
-                    if (viewPages[i] != null) {
-                        viewPages[i].listView.requestLayout();
+                if (hasStories) { // [classic] #29: 11.9.5.0 gate -- this bookkeeping belongs to the stories collapse
+                    invalidateScrollY = true;
+                    fixScrollYAfterArchiveOpened = true;
+                    fragmentView.invalidate();
+                    scrollAdditionalOffset = -(dp(DialogStoriesCell.HEIGHT_IN_DP) + getSearchFieldHeight() - finalTranslateListHeight);
+                    viewPages[0].setTranslationY(0);
+                    for (int i = 0; i < viewPages.length; i++) {
+                        if (viewPages[i] != null) {
+                            viewPages[i].listView.requestLayout();
+                        }
                     }
+                    fragmentView.requestLayout();
                 }
-                fragmentView.requestLayout();
                 if (fragmentSearchField != null && animatorSearchVisible.getValue()) {
                     fragmentSearchField.editText.requestFocus();
                     AndroidUtilities.showKeyboard(fragmentSearchField.editText);
@@ -10473,6 +10568,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             AndroidUtilities.hideKeyboard(fragmentView.findFocus());
             actionBar.setActionModeOverrideColor(getThemedColor(Theme.key_windowBackgroundWhite));
             actionBar.showActionMode();
+            if (!hasStories) {
+                // [classic] #29: 11.9.5.0 -- a scroll-hidden action bar slides back in to host the action mode.
+                resetScroll();
+            }
+            if (menuDrawable != null) {
+                actionBar.setBackButtonContentDescription(getString(R.string.AccDescrGoBack));
+            }
             if (getPinnedCount() > 1) {
                 if (viewPages != null) {
                     for (ViewPage viewPage : viewPages) {
@@ -10501,20 +10603,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             actionBarColorAnimator = ValueAnimator.ofFloat(progressToActionMode, 1f);
             float translateListHeight = 0;
-            for (int i = 0; i < viewPages.length; i++) {
-                if (viewPages[i] != null) {
-                    viewPages[i].listView.cancelClickRunnables(true);
+            if (hasStories) { // [classic] #29: 11.9.5.0 gates the stories-collapse bookkeeping
+                for (int i = 0; i < viewPages.length; i++) {
+                    if (viewPages[i] != null) {
+                        viewPages[i].listView.cancelClickRunnables(true);
+                    }
                 }
-            }
-            translateListHeight = Math.max(0, dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getSearchFieldHeight() + scrollYOffset);
-            if (translateListHeight != 0) {
-                actionModeAdditionalHeight = (int) translateListHeight;
-                fragmentView.requestLayout();
+                translateListHeight = Math.max(0, dp(DialogStoriesCell.HEIGHT_IN_DP) + getSearchFieldHeight() + scrollYOffset);
+                if (translateListHeight != 0) {
+                    actionModeAdditionalHeight = (int) translateListHeight;
+                    fragmentView.requestLayout();
+                }
             }
             float finalTranslateListHeight = translateListHeight;
             actionBarColorAnimator.addUpdateListener(valueAnimator -> {
                 progressToActionMode = (float) valueAnimator.getAnimatedValue();
-                viewPages[0].setTranslationY(-finalTranslateListHeight * progressToActionMode);
+                if (hasStories) { // [classic] #29
+                    viewPages[0].setTranslationY(-finalTranslateListHeight * progressToActionMode);
+                }
                 for (int i = 0; i < actionBar.getChildCount(); i++) {
                     if (actionBar.getChildAt(i).getVisibility() == View.VISIBLE && actionBar.getChildAt(i) != actionBar.getActionMode() && actionBar.getChildAt(i) != actionBar.getBackButton()) {
                         actionBar.getChildAt(i).setAlpha(1f - progressToActionMode);
@@ -10533,15 +10639,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     actionBarColorAnimator = null;
                     actionModeAdditionalHeight = 0;
                     actionModeFullyShowed = true;
-                    scrollAdditionalOffset = dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0) + getSearchFieldHeight() - finalTranslateListHeight;
-                    viewPages[0].setTranslationY(0);
-                    for (int i = 0; i < viewPages.length; i++) {
-                        if (viewPages[i] != null) {
-                            viewPages[i].listView.requestLayout();
+                    if (hasStories) { // [classic] #29: 11.9.5.0 gate -- this bookkeeping belongs to the stories collapse
+                        scrollAdditionalOffset = dp(DialogStoriesCell.HEIGHT_IN_DP) + getSearchFieldHeight() - finalTranslateListHeight;
+                        viewPages[0].setTranslationY(0);
+                        for (int i = 0; i < viewPages.length; i++) {
+                            if (viewPages[i] != null) {
+                                viewPages[i].listView.requestLayout();
+                            }
                         }
+                        dialogStoriesCell.setProgressToCollapse(1f, false);
+                        fragmentView.requestLayout();
                     }
-                    dialogStoriesCell.setProgressToCollapse(1f, false);
-                    fragmentView.requestLayout();
                 }
             });
             actionBarColorAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
@@ -10551,7 +10659,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (filterTabsView != null) {
                 filterTabsView.animateColorsTo(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText, Theme.key_profile_tabText, Theme.key_profile_tabSelector, Theme.key_actionBarActionModeDefault);
             }
-            if (backDrawable != null) {
+            // [classic] multi-select: morph the hamburger into the close X like 11.9.5.0.
+            if (menuDrawable != null) {
+                menuDrawable.setRotateToBack(false);
+                menuDrawable.setRotation(1, true);
+            } else if (backDrawable != null) {
                 backDrawable.setRotation(1, true);
             }
         }
@@ -12566,6 +12678,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (folderId == 0) {
+            if (onlySelect) {
+                arrayList.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_windowBackgroundWhite));
+            }
+            arrayList.add(new ThemeDescription(fragmentView, 0, null, actionBarDefaultPaint, null, null, Theme.key_actionBarDefault)); // [classic] #62: header band repaints with action-bar color, not base.
             if (searchViewPager != null) {
                 arrayList.add(new ThemeDescription(searchViewPager.searchListView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, Theme.key_windowBackgroundWhite));
             }
@@ -12573,6 +12689,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             arrayList.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SEARCH, null, null, null, null, Theme.key_actionBarDefaultSearch));
             arrayList.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SEARCHPLACEHOLDER, null, null, null, null, Theme.key_actionBarDefaultSearchPlaceholder));
         } else {
+            arrayList.add(new ThemeDescription(fragmentView, 0, null, actionBarDefaultPaint, null, null, Theme.key_actionBarDefaultArchived)); // [classic] #62: archived header band uses the archived action-bar color, not base.
             if (searchViewPager != null) {
                 arrayList.add(new ThemeDescription(searchViewPager.searchListView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, Theme.key_windowBackgroundWhite));
             }
@@ -12627,6 +12744,42 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
 
             arrayList.add(new ThemeDescription(list, ThemeDescription.FLAG_SELECTOR, null, null, null, null, Theme.key_listSelector));
+
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{View.class}, Theme.dividerPaint, null, null, Theme.key_divider));
+
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class, ProfileSearchCell.class}, null, Theme.avatarDrawables, null, Theme.key_avatar_text));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_countPaint, null, null, Theme.key_chats_unreadCounter));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_countGrayPaint, null, null, Theme.key_chats_unreadCounterMuted));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_countTextPaint, null, null, Theme.key_chats_unreadCounterText));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class, ProfileSearchCell.class}, null, new Drawable[]{Theme.dialogs_lockDrawable}, null, Theme.key_chats_secretIcon));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class, ProfileSearchCell.class}, null, new Drawable[]{Theme.dialogs_scamDrawable, Theme.dialogs_fakeDrawable}, null, Theme.key_chats_draft));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_pinnedDrawable, Theme.dialogs_pinnedDrawable2, Theme.dialogs_reorderDrawable}, null, Theme.key_chats_pinnedIcon));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_pinnedDrawable2Accent}, null, Theme.key_telegram_color_text));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class, ProfileSearchCell.class}, null, new Paint[]{Theme.dialogs_namePaint[0], Theme.dialogs_namePaint[1], Theme.dialogs_searchNamePaint}, null, null, Theme.key_chats_name));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class, ProfileSearchCell.class}, null, new Paint[]{Theme.dialogs_nameEncryptedPaint[0], Theme.dialogs_nameEncryptedPaint[1], Theme.dialogs_searchNameEncryptedPaint}, null, null, Theme.key_chats_secretName));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_messagePaint[1], null, null, Theme.key_chats_message_threeLines));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_messagePaint[0], null, null, Theme.key_chats_message));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_messageNamePaint, null, null, Theme.key_chats_nameMessage_threeLines));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, null, null, Theme.key_chats_draft));
+
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, Theme.dialogs_messagePrintingPaint, null, null, Theme.key_chats_actionMessage));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_timePaint, null, null, Theme.key_chats_date));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_timePaintBold, null, null, Theme.key_chats_date_bold));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_timePaintBoldAccent, null, null, Theme.key_telegram_color_text));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_pinnedPaint, null, null, Theme.key_chats_pinnedOverlay));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_tabletSeletedPaint, null, null, Theme.key_chats_tabletSelectedOverlay));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_checkDrawable}, null, Theme.key_chats_sentCheck));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_checkReadDrawable, Theme.dialogs_halfCheckDrawable}, null, Theme.key_chats_sentReadCheck));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_clockDrawable}, null, Theme.key_chats_sentClock));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, Theme.dialogs_errorPaint, null, null, Theme.key_chats_sentError));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_errorDrawable}, null, Theme.key_chats_sentErrorIcon));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class, ProfileSearchCell.class}, null, new Drawable[]{Theme.dialogs_verifiedCheckDrawable}, null, Theme.key_chats_verifiedCheck));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class, ProfileSearchCell.class}, null, new Drawable[]{Theme.dialogs_verifiedDrawable}, null, Theme.key_chats_verifiedBackground));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_muteDrawable}, null, Theme.key_chats_muteIcon));
+
+            // [classic] #116: the glyphs sit on filled badges again, so live theme edits must keep them white.
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_mentionDrawable, Theme.dialogs_reactionsMentionDrawable, Theme.dialogs_pollMentionDrawable}, null, Theme.key_chats_mentionIcon));
+            arrayList.add(new ThemeDescription(list, 0, new Class[]{DialogCell.class}, null, new Drawable[]{Theme.dialogs_mentionDrawableMuted, Theme.dialogs_reactionsMentionDrawableMuted, Theme.dialogs_pollMentionDrawableMuted}, null, Theme.key_chats_unreadCounterMuted));
 
 
 
@@ -14225,9 +14378,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void checkUi_topPanelVisible() {
-        //final float factor1 = 1f - animatorSearchVisible.getFloatValue();
-        // final float factor2 = 1f - getRightSlidingProgress();
-        final float factor = 1f; // factor1; // * factor2;
+        final float factor1 = 1f - animatorSearchVisible.getFloatValue();
+        final float factor2 = 1f - getRightSlidingProgress();
+        final float factor = factor1 * factor2;
 
         if (topPanelLayout != null) {
             final float s = lerp(0.98f, 1f, factor);
@@ -14513,7 +14666,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private int calculateListViewPaddingBottom() {
         if (commentView != null) {
-            return (int) (windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9) + chatInputViewsContainer.getInputBubbleHeight() + dp(7) + dp(2));
+            // [classic] #11: no input island -- reserve room for the flat comment bar (its own height)
+            // above the navigation bar so the dialog list isn't hidden behind it.
+            int barHeight = commentView.getMeasuredHeight();
+            if (barHeight <= 0) {
+                barHeight = dp(51);
+            }
+            return (int) (windowInsetsStateHolder.getAnimatedMaxBottomInset() + barHeight + dp(2));
         } else if (communityId != 0) {
             return navigationBarHeight + dp(12 + 48 + 12);
         } else {
@@ -14575,10 +14734,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private float getDialogStoriesMenuItemsOffset() {
-        if (isArchive() || shouldUseDrawerActionBarLayout()) {
-            return dp(DRAWER_STORIES_MENU_OFFSET_DP);
-        }
-        return dpf2(16.66f);
+        // [classic] #82: 11.9.5.0 lands the collapsed row at a flat dp(68) on both screens. The
+        // redesign narrowed the main-screen offset to 16.66dp to make room for the Telegram logo,
+        // which classic does not show.
+        return dp(DRAWER_STORIES_MENU_OFFSET_DP);
     }
 
     private void updateDrawerButton() {
@@ -14666,7 +14825,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkUi_fadeView();
 
         if (writeButton != null) {
-            writeButton.setTranslationY(-windowInsetsStateHolder.getAnimatedMaxBottomInset());
+            // [classic] #11: lower the external send button so its circle is vertically centered
+            // in the flat comment bar.
+            writeButton.setTranslationY(-windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9));
         }
     }
 
@@ -14689,6 +14850,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void drawHeaderShadow(Canvas canvas, int sy) {
         if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
+            return;
+        }
+        // [classic] #8: when the folder-tabs strip is shown it is a separate opaque child sitting
+        // directly below the header, so this shadow (drawn at the action-bar/search-field bottom)
+        // landed ON the tabs. Suppress it here to match the 11.9.5.0 look.
+        if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE && animatorFilterTabsVisible.getValue()) {
             return;
         }
 
