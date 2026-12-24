@@ -154,7 +154,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         requestLayout();
     }
 
-    boolean hasClassicSolidHeader() {
+    public boolean hasClassicSolidHeader() {
         return classicSolidHeader;
     }
 
