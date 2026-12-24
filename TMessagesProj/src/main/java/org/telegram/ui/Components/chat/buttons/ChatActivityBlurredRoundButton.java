@@ -9,6 +9,7 @@ import android.graphics.BlendModeColorFilter;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.view.Gravity;
@@ -22,9 +23,11 @@ import androidx.annotation.Nullable;
 import com.exteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.CircularProgressDrawable;
+import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
@@ -35,8 +38,9 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
 public class ChatActivityBlurredRoundButton extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
-    public static final int CLICK_ZONE_MARGIN = 4;
-    public static final int BUTTON_SIZE = 48;
+    // [classic] #34: classic round chat buttons are 44dp with a 6dp click margin (56dp touch target).
+    public static final int CLICK_ZONE_MARGIN = 6;
+    public static final int BUTTON_SIZE = 44;
 
     public ChatActivityBlurredRoundButton(Context context) {
         super(context);
@@ -52,16 +56,23 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
     private @Nullable ImageView loadingIndicatorView;
     private CircularProgressDrawable loadingIndicatorDrawable;
     private Theme.ResourcesProvider resourcesProvider;
+    private int iconColorKey = Theme.key_glass_defaultIcon;
+    private boolean flat;
+    private int classicCircleSize;
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        backgroundDrawable.setBounds(0, 0, w, h);
+        if (backgroundDrawable != null) {
+            backgroundDrawable.setBounds(0, 0, w, h);
+        }
     }
 
     @Override
     public void draw(@NonNull Canvas canvas) {
-        backgroundDrawable.draw(canvas);
+        if (backgroundDrawable != null) {
+            backgroundDrawable.draw(canvas);
+        }
         super.draw(canvas);
     }
 
@@ -132,8 +143,10 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
     private BlurredBackgroundDrawable backgroundDrawable;
     public void setBlurredBackgroundDrawable(BlurredBackgroundDrawable drawable) {
         backgroundDrawable = drawable;
-        backgroundDrawable.setPadding(dp(CLICK_ZONE_MARGIN));
-        backgroundDrawable.setRadius(dp(BUTTON_SIZE / 2f));
+        if (backgroundDrawable != null) {
+            backgroundDrawable.setPadding(dp(CLICK_ZONE_MARGIN));
+            backgroundDrawable.setRadius(dp(BUTTON_SIZE / 2f));
+        }
     }
 
     public void showLoading(boolean loading, boolean animated) {
@@ -221,23 +234,108 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         return button;
     }
 
+    // ReExt9 classic: flat inline icon button for the solid channel bar (no glass capsule).
+    public static ChatActivityBlurredRoundButton createFlat(
+        Context context,
+        Theme.ResourcesProvider resourcesProvider
+    ) {
+        ChatActivityBlurredRoundButton button = new ChatActivityBlurredRoundButton(context);
+        button.resourcesProvider = resourcesProvider;
+        button.flat = true;
+        return button;
+    }
+
+    public static ChatActivityBlurredRoundButton createFlat(
+        Context context,
+        Theme.ResourcesProvider resourcesProvider,
+        @DrawableRes int res,
+        int iconSize
+    ) {
+        return createFlat(context, resourcesProvider, res, iconSize, Theme.key_chat_fieldOverlayText);
+    }
+
+    public static ChatActivityBlurredRoundButton createFlat(
+        Context context,
+        Theme.ResourcesProvider resourcesProvider,
+        @DrawableRes int res,
+        int iconSize,
+        int iconColorKey
+    ) {
+        ChatActivityBlurredRoundButton button = createFlat(context, resourcesProvider);
+        button.iconColorKey = iconColorKey;
+        button.setIcon(res, iconSize);
+        final int color = Theme.getColor(iconColorKey, resourcesProvider);
+        button.setIconColor(color);
+        final int rippleColor = Theme.multAlpha(color, .10f);
+        button.setBackground(Theme.createSelectorDrawable(rippleColor, Theme.RIPPLE_MASK_CIRCLE_20DP));
+        return button;
+    }
+
+    // ReExt9 classic: 42dp solid circle with floating shadow for page-down/mention side controls.
+    public static ChatActivityBlurredRoundButton createClassicCircle(
+        Context context,
+        Theme.ResourcesProvider resourcesProvider,
+        @DrawableRes int res,
+        int iconSize
+    ) {
+        ChatActivityBlurredRoundButton button = new ChatActivityBlurredRoundButton(context);
+        button.resourcesProvider = resourcesProvider;
+        button.iconColorKey = Theme.key_chat_goDownButtonIcon;
+        button.classicCircleSize = dp(42);
+        button.setIcon(res, iconSize);
+        button.setIconColor(Theme.getColor(Theme.key_chat_goDownButtonIcon, resourcesProvider));
+        button.updateClassicCircleBackground();
+        return button;
+    }
+
+    private void updateClassicCircleBackground() {
+        if (classicCircleSize <= 0) {
+            return;
+        }
+        final int circleColor = Theme.getColor(Theme.key_chat_goDownButton, resourcesProvider);
+        final int pressedColor = Theme.getColor(Theme.key_listSelector, resourcesProvider);
+        Drawable circle;
+        if (Build.VERSION.SDK_INT >= 21) {
+            circle = Theme.createSimpleSelectorCircleDrawable(classicCircleSize, circleColor, pressedColor);
+        } else {
+            circle = Theme.createCircleDrawable(classicCircleSize, circleColor);
+        }
+        Drawable shadow = getContext().getResources().getDrawable(R.drawable.floating_shadow).mutate();
+        shadow.setColorFilter(new PorterDuffColorFilter(0xff000000, PorterDuff.Mode.MULTIPLY));
+        CombinedDrawable combined = new CombinedDrawable(shadow, circle, 0, 0);
+        combined.setIconSize(classicCircleSize, classicCircleSize);
+        setBackground(combined);
+    }
+
     @Override
     public void updateColors() {
         if (backgroundDrawable != null) {
             backgroundDrawable.updateColors();
             invalidate();
         }
+        if (classicCircleSize > 0) {
+            updateClassicCircleBackground();
+        }
 
-        final int color = Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider);
+        final int color = Theme.getColor(iconColorKey, resourcesProvider);
         if (imageView != null && color != appliedIconColor) {
             setIconColor(color);
         }
-        int rad = dp(BUTTON_SIZE / 2f);
-        int pressedColor = Theme.multAlpha(color, .15f);
-        if (getBackground() instanceof RippleDrawable) {
-            Theme.setSelectorDrawableColor(getBackground(), pressedColor, true);
-        } else {
-            setBackground(Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(CLICK_ZONE_MARGIN)));
+        if (backgroundDrawable != null) {
+            int rad = dp(BUTTON_SIZE / 2f);
+            int pressedColor = Theme.multAlpha(color, .15f);
+            if (getBackground() instanceof RippleDrawable) {
+                Theme.setSelectorDrawableColor(getBackground(), pressedColor, true);
+            } else {
+                setBackground(Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(CLICK_ZONE_MARGIN)));
+            }
+        } else if (flat && imageView != null) {
+            final int rippleColor = Theme.multAlpha(color, .10f);
+            if (getBackground() instanceof RippleDrawable) {
+                Theme.setSelectorDrawableColor(getBackground(), rippleColor, true);
+            } else {
+                setBackground(Theme.createSelectorDrawable(rippleColor, Theme.RIPPLE_MASK_CIRCLE_20DP));
+            }
         }
     }
 
