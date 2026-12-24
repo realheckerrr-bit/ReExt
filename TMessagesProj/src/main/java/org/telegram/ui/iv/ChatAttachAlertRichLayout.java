@@ -583,7 +583,9 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
             if (!emojiViewVisible || emojiSearchOpened) {
                 gradientInset += parentAlert.currentPanTranslationY;
             }
-            toolbar.setBottomGradientTranslationY(-gradientInset);
+            // [classic] #78: bottomNavInset() is the height the button row above is raised by; the
+            // flat bar has to grow by the same amount to keep covering down to the sheet bottom.
+            toolbar.setBottomBar(-gradientInset, bottomNavInset());
 
             if (lastAttachRise != attachRaise) {
                 toolbar.getBottomInnerContainer().animate()
