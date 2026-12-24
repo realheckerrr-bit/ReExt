@@ -119,7 +119,7 @@ public class PostSuggestionsEditActivity extends BaseFragment {
         linkView.setUsers(0, null);
 
         listView = new UniversalRecyclerView(context, currentAccount, classGuid, this::fillItems, this::onItemClick, null, resourceProvider);
-        listView.setSections();
+        listView.setSections(0, 0, false);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
 
         return fragmentView;

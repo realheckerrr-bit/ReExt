@@ -241,6 +241,7 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         doneButton = simpleActionBar.createDoneButton(done_button, getString(addContact ? R.string.Create : R.string.Save));
 
         final FrameLayout frameLayout = new FrameLayout(context);
+        ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundWhite, getResourceProvider());
 
 //        linearLayout = new LinearLayout(context);
 //        linearLayout.setOrientation(LinearLayout.VERTICAL);
@@ -508,8 +509,7 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         }
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onItemClick, null);
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        listView.setSections(0, 0, false);
         listView.setOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {

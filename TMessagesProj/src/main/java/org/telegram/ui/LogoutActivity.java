@@ -125,6 +125,7 @@ public class LogoutActivity extends BaseFragment {
 
         fragmentView = new FrameLayout(context);
         FrameLayout frameLayout = (FrameLayout) fragmentView;
+        ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray);
 
         listView = new RecyclerListView(context);
         listView.setVerticalScrollBarEnabled(false);
@@ -167,8 +168,7 @@ public class LogoutActivity extends BaseFragment {
                 showLogOutDialog();
             }
         });
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        listView.setSections(0, 0, false);
 
         return fragmentView;
     }

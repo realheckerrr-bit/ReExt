@@ -89,8 +89,7 @@ class ChooseChannelFragment extends UniversalFragment {
         setHasOwnBackground(true);
         super.createView(context);
 
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        listView.setSections(0, 0, false);
 
         return fragmentView;
     }

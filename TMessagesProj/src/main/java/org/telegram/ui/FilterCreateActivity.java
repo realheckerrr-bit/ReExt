@@ -562,7 +562,7 @@ public class FilterCreateActivity extends BaseFragment {
                 return false;
             }
         };
-        listView.setSections();
+        listView.setSections(0, 0, false);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listView.setVerticalScrollBarEnabled(false);
         listView.setSectionsDrawBackground(true);

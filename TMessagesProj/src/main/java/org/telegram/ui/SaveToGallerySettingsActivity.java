@@ -168,8 +168,7 @@ public class SaveToGallerySettingsActivity extends BaseFragment {
         }
 
         recyclerListView = new RecyclerListView(context);
-        recyclerListView.setSections();
-        recyclerListView.setSectionsDrawBackground(true);
+        recyclerListView.setSections(0, 0, false);
 
         DefaultItemAnimator defaultItemAnimator = new DefaultItemAnimator();
         defaultItemAnimator.setDurations(400);
