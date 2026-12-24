@@ -63,10 +63,10 @@ public class ChatActivityTopPanelLayout extends AnimatedLinearLayout {
     private final RectF clipRectF = new RectF();
 
     private void checkBoundsAndClipping() {
-        final float bgHeight = getMetadata().getTotalHeight();
         final float bgAlpha = getMetadata().getTotalVisibility();
 
-        clipRectF.set(0, getPaddingTop(), getMeasuredWidth(), getPaddingTop() + bgHeight);
+        // ReExt9 classic: background covers the whole strip including padding, no seam.
+        clipRectF.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
 
         clipPath.rewind();
         clipPath.addRect(clipRectF, Path.Direction.CW);
