@@ -109,6 +109,7 @@ public class ChatbotsActivity extends BaseFragment {
         checkDone(false);
 
         FrameLayout contentView = new FrameLayout(context);
+        ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundGray, getResourceProvider());
 
         LinearLayout content = new LinearLayout(getContext());
         content.setOrientation(LinearLayout.HORIZONTAL);
@@ -217,8 +218,8 @@ public class ChatbotsActivity extends BaseFragment {
         recipientsHelper.setValue(currentBot == null ? null : currentBot.recipients);
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        // [classic] #5: flat full-width rows - zero the modern card inset+radius (see ThemeActivity).
+        listView.setSections(0, 0, false);
         listView.adapter.setApplyBackground(false);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -839,6 +840,11 @@ public class ChatbotsActivity extends BaseFragment {
     public boolean onFragmentCreate() {
         setValue();
         return super.onFragmentCreate();
+    }
+
+    @Override
+    protected boolean useFadeDrawableForActionBar() {
+        return false;
     }
 
     @Override
