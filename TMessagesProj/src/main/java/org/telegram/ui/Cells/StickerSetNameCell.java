@@ -63,6 +63,12 @@ public class StickerSetNameCell extends FrameLayout {
     private int urlSearchLength;
     private final Theme.ResourcesProvider resourcesProvider;
 
+    // forkgram-classic: classic EmojiView (pinned) instantiates without the
+    // glass-design flag - default to false.
+    public StickerSetNameCell(Context context, boolean emoji, Theme.ResourcesProvider resourcesProvider) {
+        this(context, emoji, false, resourcesProvider, false);
+    }
+
     public StickerSetNameCell(Context context, boolean emoji, Theme.ResourcesProvider resourcesProvider, boolean isGlassDesign) {
         this(context, emoji, false, resourcesProvider, isGlassDesign);
     }
