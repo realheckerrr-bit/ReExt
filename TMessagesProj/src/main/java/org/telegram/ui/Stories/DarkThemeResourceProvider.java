@@ -63,7 +63,9 @@ public class DarkThemeResourceProvider implements Theme.ResourcesProvider {
         sparseIntArray.put(Theme.key_featuredStickers_addedIcon, Color.WHITE);
         sparseIntArray.put(Theme.key_actionBarDefault, Color.WHITE);
         sparseIntArray.put(Theme.key_chat_gifSaveHintText, Color.WHITE);
-//        sparseIntArray.put(Theme.key_chat_messagePanelSend, Color.WHITE);
+        // [classic] #16: the classic 11.9.5.0 send button tints its arrow with this key, so
+        // keep it white on top of the dark story pill instead of falling back to the app theme.
+        sparseIntArray.put(Theme.key_chat_messagePanelSend, Color.WHITE);
 
         sparseIntArray.put(Theme.key_chat_emojiSearchBackground, ColorUtils.setAlphaComponent(Color.WHITE, 30));
         sparseIntArray.put(Theme.key_chat_emojiPanelBackground, 0xFF20242A);
