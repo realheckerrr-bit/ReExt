@@ -294,10 +294,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         contentView = new SizeNotifierFrameLayout(context) {
             @Override
             protected void dispatchDraw(Canvas canvas) {
-                // the place of the avatar in the list also changes without scroll: item animations, adapter updates
-                updateAvatarHide();
                 super.dispatchDraw(canvas);
-                glassEngine.invalidate();
                 if (!hasMainTabs) {
                     AndroidUtilities.drawNavigationBarProtection(canvas, this, getThemedColor(Theme.key_windowBackgroundWhite), navigationBarHeight);
                 }
@@ -378,11 +375,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         loadSessionsCount();
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
-        listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
         listView.setSections(0, 0, false); // [classic] #5
-        BaseFragmentSimpleGlass.setListViewParams(listView, AndroidUtilities.statusBarHeight, 0, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight);
-        listView.setClipToPadding(false);
+        updateListInsets(AndroidUtilities.statusBarHeight, AndroidUtilities.navigationBarHeight);
+        listView.setClipToPadding(true);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -392,25 +388,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     mainTabsHiddenByScroll = BottomNavigationBar.floating() && hide;
                     updateMainTabsVisibility();
                 }
-                updateAvatarHide();
                 if (listView.scrollingByUser) {
                     AndroidUtilities.hideKeyboard(fragmentView);
-                }
-            }
-
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                    snapAvatarHide();
                 }
             }
         });
         ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundGray, getResourceProvider());
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
-        actionBarFadeView = new View(context);
-        actionBarFadeView.setBackground(getBaseSimpleGlass().createActionBarFadeDrawable(actionBarFadeView));
-        contentView.addView(actionBarFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
         contentView.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP));
 
         imageUpdater = new ImageUpdater(true, ImageUpdater.FOR_TYPE_USER, true);
@@ -420,15 +405,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         topView = new FrameLayout(context);
 
-        // the avatar is drawn above the list, where it can hide into the camera cutout as in the profile;
-        // this view in the list takes its touches, its place and its press scale
-        avatarTouchView = new FrameLayout(context) {
-            @Override
-            public void setScaleX(float scaleX) {
-                super.setScaleX(scaleX);
-                updateAvatarHide();
-            }
-        };
+        // [classic] #136: keep the avatar, camera button and title in the same scrolling row.
+        avatarTouchView = new FrameLayout(context);
         topView.addView(avatarTouchView, LayoutHelper.createFrame(120, 120, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 23 - 12, 0, 0));
         avatarTouchView.setOnClickListener(v -> {
             TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
@@ -445,19 +423,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }, 0);
         });
         ScaleStateListAnimator.apply(avatarTouchView);
-        topView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateAvatarHide());
 
-        avatarGooey = new ProfileGooeyView(context) {
-            @Override
-            public boolean dispatchTouchEvent(MotionEvent ev) {
-                return false;
-            }
-        };
         avatarContainer = new FrameLayout(context);
-        avatarContainer.setPivotX(0);
-        avatarContainer.setPivotY(0);
-        avatarGooey.addView(avatarContainer, LayoutHelper.createFrame(90, 90, Gravity.TOP | Gravity.LEFT));
-        contentView.addView(avatarGooey, contentView.indexOfChild(listView) + 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        avatarTouchView.addView(avatarContainer, LayoutHelper.createFrame(90, 90, Gravity.CENTER));
 
         avatarDrawable = new AvatarDrawable();
         avatarView = new BackupImageView(context);
@@ -497,12 +465,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         cameraImageView.setImageResource(R.drawable.filled_premium_camera);
         cameraBackground.addView(cameraImageView, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
         cameraButton.addView(cameraBackground, LayoutHelper.createFrame(30, 30));
-        // over the avatar, so it scales and hides with it; its touches go to the place of the avatar in the list
-        // over the avatar layer, not in it: the goo is made of the avatar only. It follows the avatar
-        // (at its bottom right, past its edge), its touches go to the place of the avatar in the list
-        cameraButton.setPivotX(0);
-        cameraButton.setPivotY(0);
-        contentView.addView(cameraButton, contentView.indexOfChild(avatarGooey) + 1, LayoutHelper.createFrame(34, 34, Gravity.LEFT | Gravity.TOP));
+        avatarTouchView.addView(cameraButton, LayoutHelper.createFrame(34, 34, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 12, 12));
 
         titleView = new TextView(context);
         NotificationCenter.listenEmojiLoading(titleView);
@@ -552,7 +515,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         checkUi_menuItems();
 
         ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundWhite, getResourceProvider()); // [classic] opaque flat settings bar
-        updateActionBarFadeHeight(mSystemInsets.top);
         updateActionBarVisible(true, false);
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView, this::onApplyWindowInsets);
@@ -787,6 +749,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             params.height = height;
             actionBarFadeView.setLayoutParams(params);
         }
+    }
+
+    private void updateListInsets(int top, int bottom) {
+        listView.setPadding(0, top + ActionBar.getCurrentActionBarHeight() + dp(12), 0, bottom + additionNavigationBarHeight);
     }
 
     private ArrayList<Integer> accountNumbers = new ArrayList<>();
@@ -1145,8 +1111,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private WindowInsetsCompat onApplyWindowInsets(@NonNull View v, @NonNull WindowInsetsCompat insets) {
         final Insets systemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
         navigationBarHeight = systemInsets.bottom;
-        updateActionBarFadeHeight(systemInsets.top);
-        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight); // [classic]
+        updateListInsets(systemInsets.top, systemInsets.bottom);
         return WindowInsetsCompat.CONSUMED;
     }
 

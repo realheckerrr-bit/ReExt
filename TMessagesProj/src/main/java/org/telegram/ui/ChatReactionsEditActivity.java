@@ -114,6 +114,7 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
         });
 
         FrameLayout ll = new FrameLayout(context);
+        ThemeBind.backgroundColor(ll, Theme.key_windowBackgroundGray, getResourceProvider());
 
         availableReactions.addAll(getMediaDataController().getEnabledReactionsList());
 
@@ -244,8 +245,7 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
             cell.setChecked(nc, true);
         });
         ll.addView(listView, LayoutHelper.createFrameMatchParent());
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        listView.disableSections();
         fragmentView = contentView = ll;
 
         updateColors();
@@ -357,6 +357,11 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
     @SuppressLint("NotifyDataSetChanged")
     private void updateColors() {
         listAdapter.notifyDataSetChanged();
+    }
+
+    @Override
+    protected boolean useFadeDrawableForActionBar() {
+        return false;
     }
 
     @Override

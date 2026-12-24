@@ -106,8 +106,8 @@ public class EnableTopicsActivity extends BaseFragment {
                 return super.getSelectorColor(position);
             }
         };
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        listView.setSections(0, 0, false);
+        listView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider));
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
         return fragmentView = contentView;

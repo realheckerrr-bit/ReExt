@@ -97,10 +97,10 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
         });
 
         final FrameLayout frameLayout = new FrameLayout(context);
+        ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray, getResourceProvider());
 
         listView = new RecyclerListView(context);
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        listView.setSections(0, 0, false);
         ((DefaultItemAnimator)listView.getItemAnimator()).setSupportsChangeAnimations(false);
         listView.setLayoutManager(new LinearLayoutManager(context));
         listView.setAdapter(listAdapter = new RecyclerListView.SelectionAdapter() {
@@ -413,6 +413,11 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
             updateRows();
             listAdapter.notifyDataSetChanged();
         }
+    }
+
+    @Override
+    protected boolean useFadeDrawableForActionBar() {
+        return false;
     }
 
     @Override

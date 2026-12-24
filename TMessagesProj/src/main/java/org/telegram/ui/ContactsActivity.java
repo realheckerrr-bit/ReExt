@@ -268,6 +268,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     @Override
     public View createView(Context context) {
         useClassicSimpleActionBar(true); // [classic] classic solid header
+        final boolean classicHeader = !hasMainTabs && (!destroyAfterSelect || createSecretChat);
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         additionFloatingButtonOffset = MainTabsUiHelper.getTabsFabOffset(hasMainTabs);
         searching = false;
@@ -307,7 +308,8 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         });
 
         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
-        searchItem = menu.addItem(search_button, R.drawable.outline_header_search);
+        searchItem = menu.addItem(search_button, classicHeader
+                ? R.drawable.msg_search : R.drawable.outline_header_search);
         searchItem.setContentDescription(getString(R.string.SearchContacts));
         searchItem.setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override
@@ -438,8 +440,8 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                 checkUi_floatingButtonPosition();
             }
         };
-        listView.setSections();
-        ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundGray, getResourceProvider());
+        listView.disableSections();
+        ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundWhite, getResourceProvider());
 
         FlickerLoadingView flickerLoadingView = new FlickerLoadingView(context);
         flickerLoadingView.setViewType(FlickerLoadingView.PROFILE_SEARCH_CELL);
@@ -1393,8 +1395,10 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private int statusBarInset;
 
     private void checkUi_listViewPadding() {
-        int floatingPadding = MainTabsUiHelper.getFloatingTabsPadding(hasMainTabs);
-        BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight + floatingPadding);
+        if (listView != null) {
+            int floatingPadding = MainTabsUiHelper.getFloatingTabsPadding(hasMainTabs);
+            setSimpleActionBarListParams(listView, statusBarInset, navigationBarHeight, additionNavigationBarHeight + floatingPadding);
+        }
     }
 
     private boolean lastIsEmpty;

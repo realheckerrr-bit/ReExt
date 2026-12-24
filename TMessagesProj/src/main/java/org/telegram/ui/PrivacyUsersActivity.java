@@ -176,7 +176,7 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
         }
 
         listView = new RecyclerListView(context);
-        listView.setSections();
+        listView.setSections(0, 0, false);
         listView.setItemSelectorColorProvider(position -> {
             if (position == deleteAllRow) {
                 return Theme.multAlpha(Theme.getColor(Theme.key_text_RedRegular), .12f);
