@@ -49,29 +49,27 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         super(context);
         this.resourcesProvider = resourcesProvider;
 
-        replyButton.button = ChatActivityBlurredRoundButton.create(context, blurredBackgroundDrawableViewFactory,
-                colorProvider, resourcesProvider);
+        // ReExt9 classic: flat action-mode text buttons instead of floating glass capsules.
+        replyButton.button = ChatActivityBlurredRoundButton.createFlat(context, resourcesProvider);
         replyButton.button.setOnClickListener(v -> {
         });
         ScaleStateListAnimator.apply(replyButton.button, .065f, 2f);
 
-        forwardButton.button = ChatActivityBlurredRoundButton.create(context, blurredBackgroundDrawableViewFactory,
-                colorProvider, resourcesProvider);
+        forwardButton.button = ChatActivityBlurredRoundButton.createFlat(context, resourcesProvider);
         forwardButton.button.setOnClickListener(v -> {
         });
         ScaleStateListAnimator.apply(forwardButton.button, .065f, 2f);
 
-        selectButton.button = ChatActivityBlurredRoundButton.create(context, blurredBackgroundDrawableViewFactory,
-                colorProvider, resourcesProvider);
+        selectButton.button = ChatActivityBlurredRoundButton.createFlat(context, resourcesProvider);
         selectButton.button.setOnClickListener(v -> {
         });
         ScaleStateListAnimator.apply(selectButton.button, .065f, 2f);
         selectButton.button.setVisibility(INVISIBLE);
         selectButton.button.setAlpha(0f);
 
-        addTextView(replyButton, LocaleController.getString(R.string.Reply), R.drawable.input_reply, false);
+        addTextView(replyButton, LocaleController.getString(R.string.Reply), R.drawable.input_reply, true);
         addTextView(forwardButton, LocaleController.getString(R.string.Forward), R.drawable.input_forward, true);
-        addTextView(selectButton, LocaleController.getString(R.string.Select), R.drawable.select_between, false);
+        addTextView(selectButton, LocaleController.getString(R.string.Select), R.drawable.select_between, true);
 
         setOrientation(HORIZONTAL);
         setClipChildren(false);
@@ -114,10 +112,17 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         textView.setPadding(AndroidUtilities.dp(21), 0, AndroidUtilities.dp(21), 0);
         textView.setCompoundDrawablePadding(AndroidUtilities.dp(6));
-        ThemeBind.textColor(textView, Theme.key_glass_defaultText, resourcesProvider);
+        ThemeBind.textColor(textView, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider);
         textView.setTypeface(AndroidUtilities.bold());
+        ThemeBind.selectorBackground(
+            textView,
+            Theme.createSelectorDrawable(Theme.getColor(Theme.key_actionBarActionModeDefaultSelector, resourcesProvider), Theme.RIPPLE_MASK_CIRCLE_TO_BOUND_EDGE),
+            null,
+            ThemeBind.of(Theme.key_actionBarActionModeDefaultSelector),
+            resourcesProvider
+        );
         Drawable image = getContext().getResources().getDrawable(iconRes).mutate();
-        ThemeBind.drawableColorFilter(this, image, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+        ThemeBind.drawableColorFilter(this, image, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
         textView.setCompoundDrawablesWithIntrinsicBounds(iconLeft ? image : null, null, iconLeft ? null : image, null);
 
         button.textView = textView;

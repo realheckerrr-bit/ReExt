@@ -184,7 +184,7 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
                 holder.button.setTranslationY(dp(80) * (1f - visibility) - totalHeight);
             }
 
-            final int height = dp(48);
+            final int height = dp(44);
             final int gap = dp(10 + 10 * counterVisibility);
 
             totalHeight += (height + gap) * visibility;
@@ -228,14 +228,25 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
                 size = 50;
                 iconSize = 32;
             }
-            final ChatActivityBlurredRoundPageDownButton button = ChatActivityBlurredRoundPageDownButton.create(
-                getContext(),
-                size, iconSize,
-                resourcesProvider,
-                blurredBackgroundDrawableViewFactory,
-                colorProvider,
-                buttonIcons[buttonId]
-            );
+            final ChatActivityBlurredRoundPageDownButton button;
+            if (buttonId == BUTTON_ATTACH) {
+                // ReExt9 classic: flat attach icon, no floating glass circle.
+                button = ChatActivityBlurredRoundPageDownButton.createFlat(
+                    getContext(),
+                    size, iconSize,
+                    resourcesProvider,
+                    buttonIcons[buttonId],
+                    Theme.key_chat_messagePanelIcons
+                );
+            } else {
+                // ReExt9 classic: 42dp solid circle page-down/mention controls.
+                button = ChatActivityBlurredRoundPageDownButton.createClassicCircle(
+                    getContext(),
+                    size, iconSize,
+                    resourcesProvider,
+                    buttonIcons[buttonId]
+                );
+            }
 
             button.setPivotX(dp(size / 2f));
             button.setPivotY(dp(size / 2f + 8));

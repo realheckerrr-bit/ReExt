@@ -554,7 +554,9 @@ public class ChatActivity extends BaseFragment implements
     private TextView bottomOverlayText;
     private TextView bottomOverlayStartButton;
     private RadialProgressView bottomOverlayProgress;
-    private int bottomOverlayProgressColorKey = Theme.key_featuredStickers_buttonText;
+    // ReExt9 classic: drop the gift button from the channel bottom bar (classic #104).
+    private static final boolean GIFT_BUTTON_ENABLED = false;
+    private int bottomOverlayProgressColorKey = Theme.key_chat_fieldOverlayText;
     private int bottomOverlayStartButtonColor;
     private int bottomOverlayLockColor, bottomOverlayBoostColor, titleHiddenRightIconColor;
     private Drawable bottomOverlayLockDrawable;
@@ -7622,7 +7624,7 @@ public class ChatActivity extends BaseFragment implements
             mentionContainer.setAlpha(0f);
         }
         mentionContainer.setDialogId(dialog_id);
-        mentionContainer.setBackgroundDrawable(glassBackgroundDrawableFactoryFrosted.create(mentionContainer, blurredBackgroundColorProviderWhite));
+        // [classic] #34: leave the mention panel without a glass drawable so MentionsContainerView draws its flat panel.
         {
             final int indexToAdd = chatActivityFadeView != null ? contentView.indexOfChild(chatActivityFadeView) : -1;
             contentView.addView(mentionContainer, indexToAdd, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 110, Gravity.LEFT | Gravity.BOTTOM));
@@ -8172,6 +8174,7 @@ public class ChatActivity extends BaseFragment implements
             hashtagSearchTabs = new ChatSearchTabs(context) {
                 @Override
                 protected void onShownUpdate(boolean finish) {
+                    setBackgroundColor(actionBar.getBackgroundColor());
                     checkUi_topFade();
                     checkUi_messagesSearchListPadding();
                     checkUi_topPanelLayoutWidth();
@@ -8188,14 +8191,12 @@ public class ChatActivity extends BaseFragment implements
                 }
             };
             hashtagSearchTabs.setVisibility(View.GONE);
-            hashtagSearchTabs.setTabs(searchViewPager.createTabsView(true, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE));
-            hashtagSearchTabs.setPadding(0, dp(7.66f), 0, dp(7.66f));
-            hashtagSearchTabs.setBackground(glassBackgroundDrawableFactory.create(hashtagSearchTabs)
-                .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate))
-                .setRadius(dp(18)).setPadding(dp(7f)));
+            // [classic] #34: flat underline tabs on the action bar colour instead of the floating glass pill.
+            hashtagSearchTabs.setTabs(searchViewPager.createTabsView(true, 8));
+            hashtagSearchTabs.setBackgroundColor(actionBar.getBackgroundColor());
 
             hashtagSearchTabs.tabs.setOnTabLongClick((id, view) -> onHashtagSearchTabLongClick(id, view));
-            contentView.addView(hashtagSearchTabs, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, 50, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, -dp(5), 0, 0));
+            contentView.addView(hashtagSearchTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.FILL_HORIZONTAL | Gravity.TOP));
         }
         contentView.addView(topPanelLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
@@ -8889,7 +8890,7 @@ public class ChatActivity extends BaseFragment implements
             chatInputViewsContainer.setInputBubbleOffsets(l, r);
         });
 
-        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.BOTTOM, 0, 0, 0, (48 - 56) / 2));
+        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.BOTTOM, 0, 0, 0, (44 - 56) / 2));
 
         bottomOverlayStartButton = new TextView(context) {
             CellFlickerDrawable cellFlickerDrawable;
@@ -8904,21 +8905,22 @@ public class ChatActivity extends BaseFragment implements
                 }
                 cellFlickerDrawable.setParentWidth(getMeasuredWidth());
                 AndroidUtilities.rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
-                cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, AndroidUtilities.dp(22), null);
+                cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, AndroidUtilities.dp(4), null);
                 invalidate();
             }
         };
-        bottomOverlayStartButton.setBackground(Theme.AdaptiveRipple.filledRect(bottomOverlayStartButtonColor = getThemedColor(Theme.key_featuredStickers_addButton), 22));
+        // ReExt9 classic: full-width 8dp-radius start button with 8dp horizontal margins.
+        bottomOverlayStartButton.setBackground(Theme.AdaptiveRipple.filledRect(bottomOverlayStartButtonColor = getThemedColor(Theme.key_featuredStickers_addButton), 8));
         ThemeBind.textColor(bottomOverlayStartButton, Theme.key_featuredStickers_buttonText, getResourceProvider());
-        bottomOverlayStartButton.setText(LocaleController.getString(R.string.BotStart2));
-        bottomOverlayStartButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        bottomOverlayStartButton.setText(LocaleController.getString(R.string.BotStart));
+        bottomOverlayStartButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         bottomOverlayStartButton.setGravity(Gravity.CENTER);
         bottomOverlayStartButton.setTypeface(AndroidUtilities.bold());
         bottomOverlayStartButton.setVisibility(View.INVISIBLE);
         bottomOverlayStartButton.setOnClickListener(v -> bottomOverlayChatText.callOnClick());
-        bottomOverlayStartButton.setPadding(dp(31), 0, dp(31), 0);
+        bottomOverlayStartButton.setPadding(0, 0, 0, 0);
         ScaleStateListAnimator.apply(bottomOverlayStartButton, 0.02f, 1.2f);
-        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayStartButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 42, Gravity.CENTER, 3, 3, 3, 3));
+        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayStartButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.CENTER, 8, 0, 8, 0));
         bottomChannelButtonsLayout.makeViewWrapContent(bottomOverlayStartButton);
         bottomOverlayStartButton.setOnLongClickListener(v -> {
             if (!TextUtils.isEmpty(botUser)) {
@@ -9106,7 +9108,7 @@ public class ChatActivity extends BaseFragment implements
 
         bottomOverlayProgress = new RadialProgressView(context, themeDelegate);
         bottomOverlayProgress.setSize(AndroidUtilities.dp(22));
-        bottomOverlayProgress.setProgressColor(getThemedColor(Theme.key_featuredStickers_buttonText));
+        bottomOverlayProgress.setProgressColor(getThemedColor(bottomOverlayProgressColorKey));
         bottomOverlayProgress.setVisibility(View.INVISIBLE);
         bottomOverlayProgress.setScaleX(0.1f);
         bottomOverlayProgress.setScaleY(0.1f);
@@ -10968,8 +10970,7 @@ public class ChatActivity extends BaseFragment implements
             checkUi_topFade();
         });
 
-        topicsTabs.setSideMenuBackgroundDrawable(glassBackgroundDrawableFactory.create(topicsTabs, BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate)));
-        topicsTabs.setTopMenuBackgroundDrawable(glassBackgroundDrawableFactory.create(topicsTabs, BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate)));
+        // [classic] #34: no glass tabs - TopicsTabsView paints its own opaque window-background bars.
 
         int index = 8;
         topicsTabs.setCurrentTopic(getTopicId());
@@ -13043,7 +13044,7 @@ public class ChatActivity extends BaseFragment implements
         }
         float pinnedViewH = ChatHeaderUiHelper.getFinalTopPanelHeight(getTopPanelHeightWithPadding(dp(7)), parentChatActivity != null ? parentChatActivity.topPanelLayout : topPanelLayout)
             + (actionBarSearchTags != null ? dp((28 + 7) * actionBarSearchTags.shownT) : 0)
-            + ChatHeaderUiHelper.getFinalTopPanelHeight(dp(36 + 7) * getHashtagTabsShownT(), getHashtagTabsShownT());
+            + ChatHeaderUiHelper.getFinalTopPanelHeight(dp(40) * getHashtagTabsShownT(), getHashtagTabsShownT());
 
         float oldPadding = chatListViewPaddingTop;
         chatListViewPaddingTop = dp(4) + contentPaddingTop + (paddingTopHeight = pinnedViewH)
@@ -13195,7 +13196,7 @@ public class ChatActivity extends BaseFragment implements
         if (hashtagSearchTabs != null) {
             hashtagSearchTabs.setTranslationY(ty + ChatHeaderUiHelper.getTopPanelActionBarGapOffset(getHashtagTabsShownT()));
         }
-        ty += ChatHeaderUiHelper.getFinalTopPanelHeight(dp(36 + 7) * getHashtagTabsShownT(), getHashtagTabsShownT());
+        ty += ChatHeaderUiHelper.getFinalTopPanelHeight(dp(40) * getHashtagTabsShownT(), getHashtagTabsShownT());
 
         if (topicsTabs != null) {
             topicsTabs.setSideMenuBackgroundMarginTop(ty + ChatHeaderUiHelper.getFinalTopPanelHeight(getTopPanelHeightWithPadding(dp(7)), parentChatActivity != null ? parentChatActivity.topPanelLayout : topPanelLayout) * getHashtagTabsShownT());
@@ -18985,14 +18986,8 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 super.addView(child, index, params);
             }
-            if (chatActivityEnterView != null && child == chatActivityEnterView.botCommandsMenuContainer) {
-                BotCommandsMenuContainer botCommandsMenuContainer = (BotCommandsMenuContainer) child;
-                final BlurredBackgroundDrawable drawable = glassBackgroundDrawableFactory.create(botCommandsMenuContainer.listView, blurredBackgroundColorProviderWhite);
-                botCommandsMenuContainer.setBackgroundDrawable(drawable);
-            }
-            if (chatActivityEnterView != null && child == chatActivityEnterView.controlsView) {
-                chatActivityEnterView.controlsView.setBlurredBackgroundFactory(glassBackgroundDrawableFactory);
-            }
+            // [classic] #34: no glass bot-commands sheet or glass voice-controls overlay; both
+            // components keep their classic flat fallback drawing and public background APIs.
         }
 
         @Override
@@ -30326,7 +30321,6 @@ public class ChatActivity extends BaseFragment implements
         bottomOverlayChatWaitsReply = false;
         bottomOverlayLinks = false;
 
-        boolean accentTextButton = false;
         boolean forceVisible = false;
         boolean forceNoBottom = false;
         boolean showGiftButton = false;
@@ -30442,14 +30436,12 @@ public class ChatActivity extends BaseFragment implements
                             } else {
                                 bottomOverlayChatText.setText(LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.ChannelJoinRequestNoCaps : R.string.GroupJoinRequestNoCaps));
                                 bottomOverlayChatText.setEnabled(true);
-                                accentTextButton = true;
                             }
                         } else {
                             bottomOverlayChatText.setText(LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.ChannelJoinNoCaps : R.string.GroupJoinNoCaps));
                             bottomOverlayChatText.setEnabled(true);
                             showGiftButton = chatInfo != null && chatInfo.stargifts_available && BadgesController.INSTANCE.isExtera(chatInfo.id);
                             showSuggestButton = currentChat.broadcast_messages_allowed && currentChat.linked_monoforum_id != 0;
-                            accentTextButton = true;
                         }
                         showBottomOverlayProgress(false, false);
                     }
@@ -30509,7 +30501,7 @@ public class ChatActivity extends BaseFragment implements
                         SpannableStringBuilder builder = new SpannableStringBuilder(LocaleController.getString(R.string.BotUnblockNoCaps));
                         builder.append("\n").append(botUser);
                         builder.setSpan(new RelativeSizeSpan(0.75f), builder.length() - botUser.length(), builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        builder.setSpan(new ForegroundColorSpan(ColorUtils.setAlphaComponent(Theme.getColor(accentTextButton ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText), 175)), builder.length() - botUser.length(), builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        builder.setSpan(new ForegroundColorSpan(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_fieldOverlayText), 175)), builder.length() - botUser.length(), builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                         builder.setSpan(new TypefaceSpan(AndroidUtilities.regular()), builder.length() - botUser.length(), builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                         bottomOverlayChatText.setText(builder);
                         bottomOverlayChatText.setSingleLine(false);
@@ -30742,13 +30734,13 @@ public class ChatActivity extends BaseFragment implements
 
 
 
-        bottomOverlayChatText.setTextColorKey(accentTextButton ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
+        bottomOverlayChatText.setTextColorKey(Theme.key_chat_fieldOverlayText);
 
-        bottomChannelButtonsLayout.setCenterAccentBackground(accentTextButton, animated);
+        bottomChannelButtonsLayout.setCenterAccentBackground(false, animated);
         bottomChannelButtonsLayout.updateWrappingVisible(animated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_SEARCH, showSearchButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_DIRECT, showSuggestButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
-        bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIFT, showGiftButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
+        bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIFT, GIFT_BUTTON_ENABLED && showGiftButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
         bottomChannelButtonsLayout.showButton(ChatActivityChannelButtonsLayout.BUTTON_GIGA_GROUP_INFO, showGigaGroupButton && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE, animated);
 
         checkRaiseSensors();
@@ -50392,7 +50384,7 @@ public class ChatActivity extends BaseFragment implements
         if (actionBarSearchTags != null) {
             fadeHeight += dp(28 + 7) * actionBarSearchTags.shownT;
         }
-        fadeHeight += ChatHeaderUiHelper.getFinalTopPanelHeight(dp(36 + 7) * getHashtagTabsShownT(), getHashtagTabsShownT());
+        fadeHeight += ChatHeaderUiHelper.getFinalTopPanelHeight(dp(40) * getHashtagTabsShownT(), getHashtagTabsShownT());
 
         ChatHeaderUiHelper.setupChatTopFade(chatActivityFadeView, actionBar, getThemedColor(ChatHeaderUiHelper.getChatFadeColorKey()), (int) fadeHeight);
     }
@@ -50406,7 +50398,7 @@ public class ChatActivity extends BaseFragment implements
         final int top = (hasOwnActionBar ? AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() : 0) + dp(2)
             + ((int) ChatHeaderUiHelper.getFinalTopPanelHeight(getTopPanelHeightWithPadding(dp(7)), parentChatActivity != null ? parentChatActivity.topPanelLayout : topPanelLayout))
             + (actionBarSearchTags != null ? dp((28 + 7) * actionBarSearchTags.shownT) : 0)
-            + (int) ChatHeaderUiHelper.getFinalTopPanelHeight(dp(36 + 7) * getHashtagTabsShownT(), getHashtagTabsShownT());
+            + (int) ChatHeaderUiHelper.getFinalTopPanelHeight(dp(40) * getHashtagTabsShownT(), getHashtagTabsShownT());
 
         final int bottom = (int) windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(60);
         if (messagesSearchListView != null) {

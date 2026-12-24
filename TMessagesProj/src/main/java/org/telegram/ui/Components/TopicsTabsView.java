@@ -645,6 +645,8 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
     @Override
     public void updateColors() {
         try {
+            topTabsContainer.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+            sideTabsContainer.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
             applyToggleButtonColors();
         } catch (Exception e) {
             FileLog.e(e);
@@ -654,6 +656,7 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
     @Override
     public void addColorKeys(HashSet<Integer> colors) {
         colors.add(Theme.key_windowBackgroundWhiteGrayText2);
+        colors.add(Theme.key_windowBackgroundWhite);
     }
 
     public void updateSidemenuPosition() {
