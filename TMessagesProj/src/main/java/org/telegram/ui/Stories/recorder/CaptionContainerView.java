@@ -76,6 +76,7 @@ import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.Text;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import org.telegram.ui.Components.blur3.StrokeDrawable;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.DarkThemeResourceProvider;
 
@@ -84,7 +85,10 @@ public class CaptionContainerView extends FrameLayout {
     protected Theme.ResourcesProvider resourcesProvider;
     private final FrameLayout containerView;
 
-    // [classic] #16: liquid-glass stroke drawables removed -- classic caption has no glass outline.
+    // [classic] #16: the classic caption does not draw liquid-glass strokes, but these protected
+    // fields stay declared for subclass/plugin reflection compatibility (same for factoryForMentions below).
+    protected final StrokeDrawable strokeDrawable = new StrokeDrawable();
+    protected final StrokeDrawable strokeDrawableEmoji = new StrokeDrawable();
     protected final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     public final EditTextEmoji editText;
     private Drawable applyButtonCheck;
@@ -474,8 +478,10 @@ public class CaptionContainerView extends FrameLayout {
 
     // [classic] #16: upstream PhotoViewer installs a frosted liquid-glass factory here to
     // skin the caption box, mentions list and emoji panel. The classic caption paints its
-    // own blur/dim rounded rect, so the factory is ignored.
+    // own blur/dim rounded rect, so the factory is kept for API compatibility but not drawn.
+    protected @Nullable BlurredBackgroundDrawableViewFactory factoryForMentions;
     public void setBlurredBackgroundDrawableForMentions(BlurredBackgroundDrawableViewFactory factoryForMentions) {
+        this.factoryForMentions = factoryForMentions;
     }
 
     private MentionsContainerView.Delegate mentionsDelegate;
