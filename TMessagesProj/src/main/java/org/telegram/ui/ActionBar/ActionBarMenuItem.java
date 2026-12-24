@@ -1034,13 +1034,7 @@ public class ActionBarMenuItem extends FrameLayout {
 
     @Nullable
     MenuOverlayHost getSubMenuOverlayHost() {
-        if (getSubMenuOverlayProvider() == null) {
-            return null;
-        }
-        if (subMenuOverlayHostProvider != null) {
-            return subMenuOverlayHostProvider.run();
-        }
-        return parentMenu != null ? parentMenu.parentActionBar : null;
+        return null; // Classic ActionBar keeps its popup window; SimpleActionBarMenuItem supplies an overlay host.
     }
 
     boolean canOpenSubMenuOverlay() {
