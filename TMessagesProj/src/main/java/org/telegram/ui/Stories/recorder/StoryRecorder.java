@@ -1266,7 +1266,12 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
         public boolean dispatchKeyEventPreIme(KeyEvent event) {
             if (event != null && event.getKeyCode()
                     == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
-                onBackPressed();
+                // [classic] #16: on the bare camera page the caption's emoji/popup state can be
+                // stale, so onBackPressed() may consume BACK without closing. Fall back to close.
+                if (!onBackPressed() && currentPage == PAGE_CAMERA && currentEditMode == EDIT_MODE_NONE
+                        && galleryListView == null && (collageLayoutView == null || !collageLayoutView.hasContent())) {
+                    close(true);
+                }
                 return true;
             }
             return super.dispatchKeyEventPreIme(event);
@@ -2674,7 +2679,12 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             if (awaitingPlayer) {
                 return;
             }
-            onBackPressed();
+            // [classic] #16: same fallback as dispatchKeyEventPreIme -- stale caption emoji/popup
+            // state can make onBackPressed() consume BACK without closing, so force-close here.
+            if (!onBackPressed() && currentPage == PAGE_CAMERA && currentEditMode == EDIT_MODE_NONE
+                    && galleryListView == null && (collageLayoutView == null || !collageLayoutView.hasContent())) {
+                close(true);
+            }
         });
         actionBarContainer.addView(backButton, LayoutHelper.createFrame(56, 56, Gravity.TOP | Gravity.LEFT));
         flashViews.add(backButton);
