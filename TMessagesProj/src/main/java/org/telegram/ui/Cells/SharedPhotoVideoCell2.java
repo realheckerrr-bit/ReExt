@@ -675,7 +675,9 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             imageReceiver.setImageCoords(leftpadding + padPlus, padPlus, imageWidth, imageHeight);
             blurImageReceiver.setImageCoords(leftpadding + padPlus, padPlus, imageWidth, imageHeight);
         }
-        // classic: square media/story thumbnails at rest; only round while the checkbox-select animation runs
+        // [classic] #60: 11.9.5.0 square media/story thumbnails. The redesign rounded the grid's
+        // outer-top corners (dp18) and every cell (dp1) at rest; classic stays square at rest and
+        // only rounds to dp8 while the checkbox-select animation runs.
         imageReceiver.setRoundRadius(lerp(0, dp(8), checkBoxProgress));
         blurImageReceiver.setRoundRadius(imageReceiver.getRoundRadius());
         if (check2) {
