@@ -201,11 +201,7 @@ public class MainMenuHelper {
             case SETTINGS -> new MenuItemInfo(
                     R.drawable.msg_settings,
                     getString(R.string.Settings),
-                    () -> {
-                        final android.os.Bundle args = new android.os.Bundle();
-                        args.putLong("user_id", org.telegram.messenger.UserConfig.getInstance(fragment.getCurrentAccount()).getClientUserId());
-                        fragment.presentFragment(new org.telegram.ui.ProfileActivity(args));
-                    },
+                    () -> fragment.presentFragment(new SettingsActivity()),
                     null
             );
             case PLUGINS -> PluginsController.isPluginEngineSupported()
