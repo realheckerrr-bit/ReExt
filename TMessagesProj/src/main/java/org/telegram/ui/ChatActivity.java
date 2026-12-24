@@ -5488,6 +5488,7 @@ public class ChatActivity extends BaseFragment implements
                             AnimatorSet animatorSet = new AnimatorSet();
                             pullingDownBackAnimator = animatorSet;
                             if (pullingDownDrawable != null) {
+                                pullingDownDrawable.showBottomPanel(false);
                                 animatorPullingDownContainerVisibility.setValue(false, true);
                             }
                             ValueAnimator animator = ValueAnimator.ofFloat(pullingDownOffset, AndroidUtilities.dp(111));
@@ -5513,6 +5514,7 @@ public class ChatActivity extends BaseFragment implements
                             ValueAnimator animator = ValueAnimator.ofFloat(pullingDownOffset, 0);
                             pullingDownBackAnimator = animator;
                             if (pullingDownDrawable != null) {
+                                pullingDownDrawable.showBottomPanel(false);
                                 animatorPullingDownContainerVisibility.setValue(false, true);
                             }
                             animator.addUpdateListener(valueAnimator -> {
@@ -5620,6 +5622,7 @@ public class ChatActivity extends BaseFragment implements
                     if (pullingDownDrawable == null) {
                         pullingDownDrawable = new ChatPullingDownDrawable(currentAccount, fragmentView, dialog_id, dialogFolderId, dialogFilterId, getTopicId(), themeDelegate);
                         pullingDownDrawable.progressToBottomPanel = animatorPullingDownContainerVisibility.getFloatValue();
+                        pullingDownDrawable.showBottomPanel(pullingDownOffset > 0 && chatListView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING);
                         if (nextChannels != null && !nextChannels.isEmpty()) {
                             pullingDownDrawable.updateDialog(nextChannels.get(0));
                         } else if (isTopic) {
@@ -7090,6 +7093,7 @@ public class ChatActivity extends BaseFragment implements
                     chatListView.setOverScrollMode(View.OVER_SCROLL_NEVER);
                 }
                 if (pullingDownDrawable != null) {
+                    pullingDownDrawable.showBottomPanel(pullingDownOffset > 0 && chatListView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING);
                     animatorPullingDownContainerVisibility.setValue(pullingDownOffset > 0 && chatListView.getScrollState() == RecyclerView.SCROLL_STATE_DRAGGING, true);
                 }
                 return scrolled;
@@ -46458,8 +46462,19 @@ public class ChatActivity extends BaseFragment implements
         if (!themeDelegate.isThemeChangeAvailable(false)) {
         }
 
+        themeDescriptions.add(new ThemeDescription(mentionContainer, 0, null, getThemedPaint(Theme.key_paint_chatComposeBackground), null, null, Theme.key_chat_messagePanelBackground));
+        themeDescriptions.add(new ThemeDescription(mentionContainer, 0, null, null, new Drawable[]{Theme.chat_composeShadowDrawable}, null, Theme.key_chat_messagePanelShadow));
+        themeDescriptions.add(new ThemeDescription(mentionContainer, 0, null, null, new Drawable[]{Theme.chat_composeShadowRoundDrawable}, null, Theme.key_chat_messagePanelBackground));
         themeDescriptions.add(new ThemeDescription(searchContainer, 0, null, getThemedPaint(Theme.key_paint_chatComposeBackground), null, null, Theme.key_chat_messagePanelBackground));
+        themeDescriptions.add(new ThemeDescription(searchContainer, 0, null, null, new Drawable[]{Theme.chat_composeShadowDrawable}, null, Theme.key_chat_messagePanelShadow));
         themeDescriptions.add(new ThemeDescription(bottomOverlay, 0, null, getThemedPaint(Theme.key_paint_chatComposeBackground), null, null, Theme.key_chat_messagePanelBackground));
+        themeDescriptions.add(new ThemeDescription(bottomOverlay, 0, null, null, new Drawable[]{Theme.chat_composeShadowDrawable}, null, Theme.key_chat_messagePanelShadow));
+        themeDescriptions.add(new ThemeDescription(bottomChannelButtonsLayout, 0, null, getThemedPaint(Theme.key_paint_chatComposeBackground), null, null, Theme.key_chat_messagePanelBackground));
+        themeDescriptions.add(new ThemeDescription(bottomChannelButtonsLayout, 0, null, null, new Drawable[]{Theme.chat_composeShadowDrawable}, null, Theme.key_chat_messagePanelShadow));
+        themeDescriptions.add(new ThemeDescription(actionsButtonsLayout, 0, null, getThemedPaint(Theme.key_paint_chatComposeBackground), null, null, Theme.key_chat_messagePanelBackground));
+        themeDescriptions.add(new ThemeDescription(actionsButtonsLayout, 0, null, null, new Drawable[]{Theme.chat_composeShadowDrawable}, null, Theme.key_chat_messagePanelShadow));
+        themeDescriptions.add(new ThemeDescription(chatActivityEnterView, 0, null, getThemedPaint(Theme.key_paint_chatComposeBackground), null, null, Theme.key_chat_messagePanelBackground));
+        themeDescriptions.add(new ThemeDescription(chatActivityEnterView, 0, null, null, new Drawable[]{Theme.chat_composeShadowDrawable}, null, Theme.key_chat_messagePanelShadow));
 
         themeDescriptions.add(new ThemeDescription(chatActivityEnterView, ThemeDescription.FLAG_HINTTEXTCOLOR, new Class[]{ChatActivityEnterView.class}, new String[]{"messageEditText"}, null, null, null, Theme.key_glass_defaultText));
 //        themeDescriptions.add(new ThemeDescription(chatActivityEnterView, 0, new Class[]{ChatActivityEnterView.class}, new String[]{"audioSendButton"}, null, null, null, Theme.key_glass_defaultIcon));
@@ -50635,14 +50650,6 @@ public class ChatActivity extends BaseFragment implements
                 bottomViewsVisibilityController.getVisibility(BOTTOM_OVERLAY_CHAT_CONTAINER) *
                 (1f - animatorPullingDownContainerVisibility.getFloatValue())
             );
-        }
-
-        if (pullingDownDrawable != null) {
-            final float factor = animatorPullingDownContainerVisibility.getFloatValue();
-            if (pullingDownDrawable.progressToBottomPanel != factor) {
-                pullingDownDrawable.progressToBottomPanel = factor;
-                fragmentView.invalidate();
-            }
         }
 
         checkUi_inputIslandHeight();
