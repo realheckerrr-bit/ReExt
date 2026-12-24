@@ -5,11 +5,14 @@
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: `1d893ca1` (README/REEXT9 updater notes, GH_TOKEN for the build step); last code commit `5fae8779` (GitHub updater)
-- Last green CI build: run `50885512769` on `b925bacb` — **success**, published release
-  **`v13.2.2-reext-15`** (Latest), "Re:Ext v13.2.2 (Build #15)",
-  `ReExt-13.2.2-full-arm64-v8a.apk`, 87,705,179 bytes. This build contains the sheet-corner restore,
-  the flat sheet input bars and the emoji-panel fixes.
+- HEAD: docs refresh on top of `ea042eac` (README PR #20), which follows merged agent PRs #1-#3 and
+  classic batch `f1cde55a`; last code commit on the sync point is `4689d06c` (PR #3, audio cuts).
+- Agent branches (pushed and merged): `reext-13.2.2-ui-agent1` -> PR #3, `-agent2` -> PR #2,
+  `-agent3` -> PR #1.
+- Last fully green run: `51393808392` on `1d893ca1`; latest published release is
+  **`v13.2.2-reext-22`** (Build #22, 2026-12-23), `ReExt-13.2.2-full-arm64-v8a.apk`.
+- Current build in progress: run `51590240786` on `4689d06c` (issue #19). The workflow concurrency
+  group cancels older in-progress runs on newer pushes, so check the run for the final head.
 - Base commit (vendored source): `fd545b87` `ReExt9: vendor exteraGram 13.2.2 source as the new base (classic 9.6.6 UI to be applied on top)`
 - Fallback branch: `reext-9.6.6-port` (9.6.6 base + badges/inline-math work, older signed APKs)
 
@@ -440,3 +443,34 @@ the developer's GitHub repo `realheckerrr-bit/ReExt`:
   (`PreferenceItem.CHECK_UPDATES`) that forces an update check.
 - The workflow build step now passes `GH_TOKEN: ${{ github.token }}` so the plugin-analyzer
   download can authenticate (fixes the CI failures caused by GitHub rate limits).
+
+## 2026-12-24 - classic batch, settings cleanup, agent PR workflow, GitHub issues
+
+- `f1cde55a`: classic UI batch (flat headers in ~60 activities via `BaseFragment` /
+  `SimpleActionBar` / `ThemeBind`, `DialogsActivity` / `DialogsAdapter`, `DialogCell`,
+  `CallLogActivity`, `ChannelAdminLogActivity`, `ManageLinksActivity`, `TwoStepVerificationActivity`,
+  `SharedMediaLayout`, `TopicsTabsView` #34/#102, `FilterTabsView` #79, `CaptionPhotoViewer` #24,
+  `PollVotesAlert` #39, `PeerStoriesView` #37, `DialogStoriesCell` #80 partial, `Theme` #112/#116,
+  `LiteMode` #107, `RecyclerListView` section radius 0, `SettingsActivity`, `PostsSearchContainer`)
+  and removal of the exteraCommunity card / community entries from `MainPreferencesActivity` plus
+  the Support / Boosty / keeper / wallet / donate rows from `OtherPreferencesActivity` (sheet classes
+  kept for other entry points).
+- PR #1 (`80d2040a`, agent3): `DialogStoriesCell` remaining #80/#82/#87, `AlertsCreator` classic
+  inline `OpenUrlAlert2` dialog (#63), `SharedPhotoVideoCell2` #60 comment alignment.
+- PR #2 (`b9aa701d`, agent2): `PhotoViewer` #24/#99/#123 and new `PhotoViewerBlurDrawable` (classic
+  mute chip, 48dp send button, flat editor toolbar ripples/70dp items, no liquid-glass skins,
+  keyboard geometry, video control visibility).
+- PR #3 (`13e98e49`, agent1): `AudioPlayerAlert` #120 (panel height helper, my-list unsave/delete,
+  noforwards sync, `TL_getSavedMusic` retry) and `ChatAttachAlertAudioLayout` #119 (classic flat 56dp
+  search bar with opaque backdrop/hairline, auto-refresh menu off by default, no embedded-cover
+  parsing).
+- Workflow: agent branches use the `reext-13.2.2-ui-agentN` suffix, are pushed to GitHub and merged
+  through PRs; local `reext-13.2.2-ui` is reset/synced to `origin/reext-13.2.2-ui` after merges.
+  The local `remote.origin.fetch` refspec was repaired to the standard branches refspec.
+- Backlog now tracked in GitHub issues #5-#19: #5 README refresh (done via PR #20), #6 this
+  handover, #7-#17 remaining classic cuts (ProfileActivity, ChatActivity, DialogsActivity, ActionBar,
+  attachments, Components, Cells, Business, settings/auxiliary activities, stories/recorder,
+  PhotoViewer follow-ups), #18 device QA + over-the-top update check, #19 final CI build check.
+  Known issue #4 was a closed Quickdraw tracker.
+- CI: run `51590240786` in progress on `4689d06c` (final head after docs PRs remains docs-only, so it
+  does not cancel the build). Docs-only pushes are skipped by the workflow paths-ignore.
