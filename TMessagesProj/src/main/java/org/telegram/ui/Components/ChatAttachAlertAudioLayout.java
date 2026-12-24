@@ -15,7 +15,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.database.Cursor;
-import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -23,6 +23,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -38,7 +39,6 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
-import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.messenger.utils.TextWatcherImpl;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
@@ -68,6 +68,8 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
 
     private final FrameLayout frameLayout;
     private final FragmentSearchField searchField;
+    private final View searchShadow;
+    private final View searchBackdrop;
     private UniversalRecyclerView listView;
     private final View fadeView;
 
@@ -111,8 +113,13 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
         fadeView.setVisibility(INVISIBLE);
 
         frameLayout = new FrameLayout(context);
-        searchField = new ChatAttachAlert.AttachSearchField(context, parentAlert, resourcesProvider);
-        searchField.setPadding(dp(4), dp(4), dp(4), dp(4));
+        searchField = new ClassicFlatSearchField(context, parentAlert, resourcesProvider);
+        // [classic] 12.x floats this field as a translucent pill (5% black) over the list and takes its
+        // backdrop from setupBlurredSearchField(). 11.9.5.0 used a flush, opaque bar that still had the
+        // magnifier, so restore that shape -- and keep it dp(56) tall, which is what the
+        // padding/offset maths below already budgets for. (13.2.2's FragmentSearchField has no
+        // setClassicFlat(), so ClassicFlatSearchField drops the built-in pill/blur drawing.)
+        searchField.setBackgroundColor(getThemedColor(Theme.key_dialogBackground));
         searchField.editText.addTextChangedListener(new TextWatcherImpl() {
             @Override
             public void afterTextChanged(Editable s) {
@@ -144,10 +151,38 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
             }
         });
         searchField.editText.setHint(LocaleController.getString(R.string.SearchMusic));
+
+        // [classic] #119: auto-refresh is off by default (see onShow); this is the switch for it.
+        autoRefresh = MessagesController.getGlobalMainSettings().getBoolean(PREF_AUTO_REFRESH, false);
+        final ImageView menuIcon = new ImageView(context);
+        menuIcon.setScaleType(ImageView.ScaleType.CENTER);
+        menuIcon.setImageResource(R.drawable.ic_ab_other);
+        menuIcon.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_dialogTextBlack), 0.6f));
+        menuIcon.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(16)));
+        menuIcon.setLayoutParams(LayoutHelper.createLinear(32, 32, Gravity.CENTER_VERTICAL));
+        menuIcon.setOnClickListener(this::showPickerMenu);
+        searchField.addAdditionalIcon(menuIcon);
         frameLayout.addView(fadeView, LayoutHelper.createFrameMatchParent());
-        MarginLayoutParams lp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.LEFT, 7, 8, 7, 4);
+
+        // [classic] the bar clears the status bar through its top margin, and the offset maths in
+        // getCurrentItemTop() budgets statusBarHeight above it -- fill that band with the bar's own
+        // opaque background.
+        searchBackdrop = new View(context);
+        searchBackdrop.setBackgroundColor(getThemedColor(Theme.key_dialogBackground));
+        frameLayout.addView(searchBackdrop, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.statusBarHeight + dp(56), Gravity.TOP | Gravity.LEFT));
+
+        MarginLayoutParams lp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.TOP | Gravity.LEFT);
         lp.topMargin += AndroidUtilities.statusBarHeight;
         frameLayout.addView(searchField, lp);
+
+        // [classic] 11.9.5.0's hairline under the bar: without it a white bar merges into a white
+        // list as soon as rows slide beneath it.
+        searchShadow = new View(context);
+        searchShadow.setBackgroundColor(getThemedColor(Theme.key_dialogShadowLine));
+        searchShadow.setVisibility(INVISIBLE);
+        final FrameLayout.LayoutParams shadowLp = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight(), Gravity.TOP | Gravity.LEFT);
+        shadowLp.topMargin = AndroidUtilities.statusBarHeight + dp(56);
+        frameLayout.addView(searchShadow, shadowLp);
 
         topPanelLayout = new DialogsActivityTopPanelLayout(context);
         topPanelLayout.setPadding(dp(11), dp(21), dp(11), dp(21));
@@ -204,6 +239,7 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                 parentAlert.updateLayout(ChatAttachAlertAudioLayout.this, true, dy);
+                checkUi_searchShadow(); // [classic]
 //                if (listView.scrollingByUser) {
 //                    AndroidUtilities.hideKeyboard(searchField.editText);
 //                }
@@ -465,6 +501,7 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
                 listView.layoutManager.scrollToPositionWithOffset(savedPosition, savedTop - listView.getPaddingTop());
 //            });
         }
+        checkUi_searchShadow(); // [classic]
     };
 
     private void onItemClick(UItem item, View view, int position, float x, float y) {
@@ -514,9 +551,7 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
     }
 
     public void setupBlurredSearchField(BlurredBackgroundDrawableViewFactory factory) {
-        if (searchField != null) {
-            searchField.setupBlurredBackground(factory.create(searchField, BlurredBackgroundProviderImpl.topPanel(resourcesProvider)));
-        }
+        // [classic] #119: the audio picker keeps a flush opaque search bar, no blurred pill background.
         if (topPanelLayout != null) {
             final BlurredBackgroundDrawable topPanelLayoutBackground = factory.create(topPanelLayout, BlurredBackgroundProviderImpl.topPanel(resourcesProvider));
             topPanelLayoutBackground.setRadius(dp(24));
@@ -620,11 +655,45 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
 
     @Override
     public void onShow(ChatAttachAlert.AttachAlertLayout previousLayout) {
-        searchChats();
-        savedMusicList.load();
+        // [classic] #119: 12.x goes to the network every single time the picker opens -- Shared Music
+        // through messages_searchGlobal, Profile Music through getSavedMusic -- and rebuilds the list
+        // when each answer lands, which knocks the user off whatever they were reading. 11.9.5.0's
+        // picker was purely local (zero requests), so classic stays local unless auto-refresh is
+        // switched on in the three-dot menu.
+        if (autoRefresh) {
+            searchChats();
+            savedMusicList.load();
+        }
 
         listView.layoutManager.scrollToPositionWithOffset(0, 0);
         listView.adapter.update(false);
+        checkUi_searchShadow();
+    }
+
+    private static final String PREF_AUTO_REFRESH = "musicPickerAutoRefresh";
+    private boolean autoRefresh;
+
+    private void showPickerMenu(View anchor) {
+        ItemOptions.makeOptions(parentAlert.getContainer(), resourcesProvider, anchor)
+            .addChecked(autoRefresh, "Auto-refresh", () -> {
+                autoRefresh = !autoRefresh;
+                MessagesController.getGlobalMainSettings().edit().putBoolean(PREF_AUTO_REFRESH, autoRefresh).apply();
+                if (autoRefresh) {
+                    // Populate the sections straight away, so the switch does not need a reopen.
+                    searchChats();
+                    savedMusicList.load();
+                }
+            })
+            .setGravity(Gravity.RIGHT)
+            .show();
+    }
+
+    private void checkUi_searchShadow() {
+        if (searchShadow == null || listView == null) return;
+        final boolean visible = listView.canScrollVertically(-1);
+        if ((searchShadow.getVisibility() == VISIBLE) != visible) {
+            searchShadow.setVisibility(visible ? VISIBLE : INVISIBLE);
+        }
     }
 
     @Override
@@ -773,18 +842,7 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
 
                     audioEntry.messageObject = new MessageObject(parentAlert.currentAccount, message, false, true);
 
-                    final AudioInfo info = AudioInfo.getAudioInfo(file);
-                    if (info != null && info.getCover() != null) {
-                        final int size = dp(44);
-                        final Bitmap bitmap = info.getCover();
-                        if (bitmap.getWidth() > size || bitmap.getHeight() > size) {
-                            final float scale = Math.min((float) size / bitmap.getWidth(), (float) size / bitmap.getHeight());
-                            audioEntry.messageObject.audioCover = Bitmap.createScaledBitmap(bitmap, (int) (bitmap.getWidth() * scale), (int) (bitmap.getHeight() * scale), true);
-                        } else {
-                            audioEntry.messageObject.audioCover = bitmap;
-                        }
-                    }
-
+                    // [classic] #119: Match 11.9.5.0 and publish MediaStore rows directly; embedded-cover parsing blocked the picker for seconds.
                     newAudioEntries.add(audioEntry);
                     id--;
                 }
@@ -1023,6 +1081,27 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
         }
     }
 
+    @SuppressLint("ViewConstructor")
+    private static class ClassicFlatSearchField extends ChatAttachAlert.AttachSearchField {
+        public ClassicFlatSearchField(Context context, ChatAttachAlert parentAlert, Theme.ResourcesProvider resourcesProvider) {
+            super(context, parentAlert, resourcesProvider);
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            // [classic] #119: 13.2.2's FragmentSearchField always paints its rounded translucent pill
+            // (and blurred glass) in dispatchDraw. The classic flat bar is a plain opaque background
+            // set on the view, so draw only the search field's children here.
+            final int count = getChildCount();
+            for (int i = 0; i < count; i++) {
+                final View child = getChildAt(i);
+                if (child.getVisibility() == VISIBLE) {
+                    drawChild(canvas, child, getDrawingTime());
+                }
+            }
+        }
+    }
+
     public static final class EmptyView extends FrameLayout implements Theme.Colorable {
 
         private final Theme.ResourcesProvider resourcesProvider;
@@ -1119,6 +1198,12 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
         ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
 
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, Theme.key_dialogScrollGlow));
+
+        // [classic] the restored flat search bar and its hairline are plain view backgrounds, so they
+        // have to be re-resolved on a theme change like 11.9.5.0 did.
+        themeDescriptions.add(new ThemeDescription(searchField, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_dialogBackground));
+        themeDescriptions.add(new ThemeDescription(searchBackdrop, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_dialogBackground));
+        themeDescriptions.add(new ThemeDescription(searchShadow, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_dialogShadowLine));
 
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_SELECTOR, null, null, null, null, Theme.key_listSelector));
         themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{View.class}, Theme.dividerPaint, null, null, Theme.key_divider));

@@ -204,6 +204,11 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         return savedMusicList != null && savedMusicList.dialogId == UserConfig.getInstance(currentAccount).getClientUserId();
     }
 
+    // [classic] #120: owning a profile playlist still permits removal of a protected track.
+    private int getPlayerPanelHeightDp(MessageObject messageObject) {
+        return 184 + (isMyList() || (!noforwards && messageObject != null && !messageObject.isVoice()) ? 52 : 0);
+    }
+
     private ArrayList<MessageObject> playlist;
     private MessageObject lastMessageObject;
     private boolean noforwards;
@@ -338,7 +343,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 layoutParams = (LayoutParams) blurredView.getLayoutParams();
                 layoutParams.topMargin = -getPaddingTop();
 
-                int contentSize = dp(184 + (!isMyList() && !noforwards && messageObject != null && !messageObject.isVoice() ? 52 : 0));
+                int contentSize = dp(getPlayerPanelHeightDp(messageObject));
                 if (playlist.size() > 1) {
                     contentSize += backgroundPaddingTop + playlist.size() * dp(56);
                 }
@@ -347,8 +352,8 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                     padding = dp(8);
                 } else {
                     padding = (contentSize < availableHeight ? availableHeight - contentSize : availableHeight - (int) (availableHeight / 5 * 3.5f)) + dp(8);
-                    if (padding > availableHeight - dp(184 + (!isMyList() && !noforwards && messageObject != null && !messageObject.isVoice() ? 52 : 0) + 150)) {
-                        padding = availableHeight - dp(184 + (!isMyList() && !noforwards && messageObject != null && !messageObject.isVoice() ? 52 : 0) + 150);
+                    if (padding > availableHeight - dp(getPlayerPanelHeightDp(messageObject) + 150)) {
+                        padding = availableHeight - dp(getPlayerPanelHeightDp(messageObject) + 150);
                     }
                     if (padding < 0) {
                         padding = 0;
@@ -382,7 +387,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                         if (listAdapter.getItemCount() > 0) {
                             dismiss = ev.getY() < scrollOffsetY + dp(12);
                         } else {
-                            dismiss = ev.getY() < getMeasuredHeight() - dp(184 + (!isMyList() && !noforwards && messageObject != null && !messageObject.isVoice() ? 52 : 0) + 12);
+                            dismiss = ev.getY() < getMeasuredHeight() - dp(getPlayerPanelHeightDp(messageObject) + 12);
                         }
                     } else if (scrollOffsetY == 0 && playerLayout != null) {
                         dismiss = ev.getY() < playerLayout.getTop();
@@ -1234,7 +1239,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             }
         });
         listView.setOnItemLongClickListener((view, position) -> {
-            if (view instanceof AudioPlayerCell && !isMyList()) {
+            if (view instanceof AudioPlayerCell) {
                 showOptions((AudioPlayerCell) view, ((AudioPlayerCell) view).getMessageObject());
                 return true;
             }
@@ -1311,6 +1316,27 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 return;
             }
             saveToProfile(messageObject1, false, () -> {
+                if (isMyList()) {
+                    if (savedMusicList != null) {
+                        savedMusicList.remove(messageObject1);
+                    }
+                    playlist.remove(messageObject1);
+                    if (listAdapter != null) {
+                        listAdapter.notifyDataSetChanged();
+                    }
+                    if ((savedMusicList != null && savedMusicList.list.isEmpty()) || playlist.isEmpty()) {
+                        MediaController.getInstance().cleanup();
+                        dismiss();
+                        return;
+                    } else {
+                        if (savedMusicList != null) {
+                            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.musicListLoaded, savedMusicList);
+                        }
+                        if (MediaController.getInstance().getPlayingMessageObject() == messageObject1) {
+                            MediaController.getInstance().playNextMessage();
+                        }
+                    }
+                }
                 setVisibleInProfile(false);
                 BulletinFactory.of((FrameLayout) containerView, resourcesProvider)
                     .createSimpleBulletin(R.raw.ic_delete, getString(R.string.AudioSaveToMyProfileUnsaved))
@@ -1424,7 +1450,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
 
         if (isMyList()) {
             saveToProfileButton.setVisibility(View.GONE);
-            unsaveFromProfileButton.setVisibility(View.GONE);
+            unsaveFromProfileButton.setVisibility(View.VISIBLE);
 
             itemTouchHelper = new ItemTouchHelper(new ItemTouchHelper.Callback() {
                 @Override
@@ -1485,9 +1511,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             itemTouchHelper.attachToRecyclerView(listView);
         }
 
-        containerView.addView(playerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 184 + (!isMyList() && !noforwards && messageObject != null && !messageObject.isVoice() ? 52 : 0), Gravity.LEFT | Gravity.BOTTOM));
+        containerView.addView(playerLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, getPlayerPanelHeightDp(messageObject), Gravity.LEFT | Gravity.BOTTOM));
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) playerLayout.getLayoutParams();
-        layoutParams.height = dp(184 + (!isMyList() && !noforwards && messageObject != null && !messageObject.isVoice() ? 52 : 0));
+        layoutParams.height = dp(getPlayerPanelHeightDp(messageObject));
         playerLayout.setLayoutParams(layoutParams);
         containerView.addView(actionBar);
 
@@ -1763,11 +1789,20 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
             saveToProfile(messageObject, false, () -> {
                 if (savedMusicList != null) {
                     savedMusicList.remove(messageObject);
-                    if (savedMusicList.list.isEmpty()) {
-                        MediaController.getInstance().cleanup();
-                        dismiss();
-                    } else {
+                }
+                playlist.remove(messageObject);
+                if (listAdapter != null) {
+                    listAdapter.notifyDataSetChanged();
+                }
+                if ((savedMusicList != null && savedMusicList.list.isEmpty()) || playlist.isEmpty()) {
+                    MediaController.getInstance().cleanup();
+                    dismiss();
+                } else {
+                    if (savedMusicList != null) {
                         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.musicListLoaded, savedMusicList);
+                    }
+                    if (MediaController.getInstance().getPlayingMessageObject() == messageObject) {
+                        MediaController.getInstance().playNextMessage();
                     }
                 }
             }, false);
@@ -2296,12 +2331,12 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 MessagesController.getInstance(currentAccount).isPeerNoForwards(messageObject.getDialogId()) ||
                 messageObject.messageOwner.noforwards
             );
-            if (noforwards != this.noforwards) {
-                this.noforwards = noforwards;
-
-                FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) playerLayout.getLayoutParams();
-                layoutParams.height = dp(184 + (!noforwards && !isMyList() && !messageObject.isVoice() ? 52 : 0));
-                playerLayout.setLayoutParams(layoutParams);
+            this.noforwards = noforwards;
+            final int panelHeight = dp(getPlayerPanelHeightDp(messageObject));
+            FrameLayout.LayoutParams playerParams = (FrameLayout.LayoutParams) playerLayout.getLayoutParams();
+            if (playerParams.height != panelHeight) {
+                playerParams.height = panelHeight;
+                playerLayout.setLayoutParams(playerParams);
             }
             if (noforwards) {
                 optionsButton.hideSubItem(1);
@@ -2779,10 +2814,51 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         }
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
             if (err != null && FileRefController.isFileRefError(err.text)) {
-                if (triedFileRef || messageObject.getId() < 0) {
+                if (triedFileRef) {
                     AndroidUtilities.runOnUIThread(() -> {
                         BulletinFactory.of((FrameLayout) containerView, resourcesProvider)
                             .showForError(err);
+                    });
+                    return;
+                }
+                if (messageObject.getId() < 0) {
+                    final TLRPC.TL_getSavedMusic fileRefReq = new TLRPC.TL_getSavedMusic();
+                    fileRefReq.id = MessagesController.getInstance(currentAccount).getInputUser(UserConfig.getInstance(currentAccount).getClientUserId());
+                    fileRefReq.offset = 0;
+                    fileRefReq.limit = 100;
+                    ConnectionsManager.getInstance(currentAccount).sendRequest(fileRefReq, (res1, err1) -> {
+                        if (res1 instanceof TLRPC.TL_savedMusic) {
+                            final TLRPC.TL_savedMusic r = (TLRPC.TL_savedMusic) res1;
+                            TLRPC.Document freshDoc = null;
+                            for (TLRPC.Document doc : r.documents) {
+                                if (doc != null && doc.id == documentId) {
+                                    freshDoc = doc;
+                                    break;
+                                }
+                            }
+                            if (freshDoc != null) {
+                                if (document != null) {
+                                    document.file_reference = freshDoc.file_reference;
+                                    document.access_hash = freshDoc.access_hash;
+                                }
+                                if (messageObject.messageOwner != null && messageObject.messageOwner.media != null && messageObject.messageOwner.media.document != null) {
+                                    messageObject.messageOwner.media.document.file_reference = freshDoc.file_reference;
+                                    messageObject.messageOwner.media.document.access_hash = freshDoc.access_hash;
+                                }
+                                saveToProfile(messageObject, save, done, true);
+                            } else {
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    BulletinFactory.of((FrameLayout) containerView, resourcesProvider)
+                                        .createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, "CLIENT_MESSAGE_NOT_FOUND"))
+                                        .show();
+                                });
+                            }
+                        } else if (err1 != null) {
+                            AndroidUtilities.runOnUIThread(() -> {
+                                BulletinFactory.of((FrameLayout) containerView, resourcesProvider)
+                                    .showForError(err1);
+                            });
+                        }
                     });
                     return;
                 }
@@ -3067,7 +3143,12 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     }
 
     private void setVisibleInProfile(boolean visible) {
-        if (isMyList() || noforwards || lastMessageObject.isVoice()) {
+        if (isMyList()) {
+            saveToProfileButton.setVisibility(View.GONE);
+            unsaveFromProfileButton.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (noforwards || lastMessageObject != null && lastMessageObject.isVoice()) {
             saveToProfileButton.setVisibility(View.GONE);
             unsaveFromProfileButton.setVisibility(View.GONE);
             return;
@@ -3627,6 +3708,10 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         protected abstract TextView createTextView();
     }
 
+    // forkgram-classic: restore modern's tap-outside-to-dismiss. The profile playlist forces
+    // actionBar alpha to 1.0, which disables the inner containerView dismiss path (gated on
+    // alpha==0), and the full-height containerView means the base isTouchOutside (y < 0) never
+    // fires. Use the visible panel top (shadowDrawable bounds) instead.
     @Override
     protected boolean isTouchOutside(float x, float y) {
         if (topBulletinContainer != null && topBulletinContainer.getChildCount() > 0) {
