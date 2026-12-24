@@ -326,7 +326,6 @@ import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.ReplaceableIconDrawable;
 import org.telegram.ui.Components.ScamDrawable;
 import org.telegram.ui.Components.ShareAlert;
@@ -347,7 +346,6 @@ import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
-import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.voip.VoIPHelper;
@@ -2521,7 +2519,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     final float stories = sharedMediaLayout.getTabVisibility(SharedMediaLayout.TAB_STORIES, true);
                     final float archivedStories = sharedMediaLayout.getTabVisibility(SharedMediaLayout.TAB_ARCHIVED_STORIES, false);
                     offset = navigationBarHeight + getCurrentBottomTabsOffset() +
-                        (int) (dp(52) - bottomButtonsContainer.getTranslationY() - archivedStories * getBottomButtonHiddenOffset(bottomButtonContainer[1]) - stories * getBottomButtonHiddenOffset(bottomButtonContainer[0]));
+                        (int) (dp(72) - bottomButtonsContainer.getTranslationY() - archivedStories * getBottomButtonHiddenOffset(bottomButtonContainer[1]) - stories * getBottomButtonHiddenOffset(bottomButtonContainer[0]));
                 }
                 final float gifts = sharedMediaLayout != null && sharedMediaLayout.giftsContainer != null ? sharedMediaLayout.getTabVisibility(SharedMediaLayout.TAB_GIFTS, false) : 0;
                 if (gifts > 0) {
@@ -3782,18 +3780,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             bottomButtonContainer = new FrameLayout[2];
             bottomButton = new ButtonWithCounterView[2];
             for (int a = 0; a < 2; ++a) {
-                Button2 button2 = new Button2(context);
-                BlurredBackgroundDrawable drawable = getBaseSimpleGlass().factory.create(button2, new BlurredBackgroundColorProviderThemed(resourcesProvider, Theme.key_windowBackgroundWhite));
-                drawable.setPadding(dp(8));
-                drawable.setRadius(dp(22));
-                button2.setBackground(drawable);
-
+                // ReExt9 classic: flat bottom bar in place of the floating glass pill buttons.
                 bottomButtonContainer[a] = new FrameLayout(context);
+                ThemeBind.backgroundColor(bottomButtonContainer[a], Theme.key_windowBackgroundWhite, resourcesProvider);
 
-                    bottomButton[a] = new ButtonWithCounterView(context, resourcesProvider);
-                bottomButton[a].setRoundRadius(dp(19));
-                bottomButton[a].setUseWrapContent(true);
-                bottomButton[a].setPadding(dp(16), 0, dp(16), 0);
+                final View shadow = new View(context);
+                ThemeBind.backgroundColor(shadow, Theme.key_windowBackgroundGray, resourcesProvider);
+                bottomButtonContainer[a].addView(shadow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 1 / AndroidUtilities.density, Gravity.TOP | Gravity.FILL_HORIZONTAL));
+
+                bottomButton[a] = new ButtonWithCounterView(context, resourcesProvider);
                 if (a == 0) {
                     bottomButtonPostText = new SpannableStringBuilder("c");
                     bottomButtonPostText.setSpan(new ColoredImageSpan(R.drawable.filled_premium_camera), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -3806,7 +3801,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     bottomButton[a].setText(getString(R.string.StorySave), false);
                 }
                 final int finalA = a;
-                button2.setOnClickListener(v -> {
+                bottomButton[a].setOnClickListener(v -> {
                     if (finalA == 0 && !sharedMediaLayout.isActionModeShown()) {
                         if (SharedMediaLayout.isStoryAlbumPageType(sharedMediaLayout.getClosestTab())) {
                             int albumId = sharedMediaLayout.storyAlbums_getAlbumIdByTabType(sharedMediaLayout.getClosestTab());
@@ -3935,10 +3930,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                     }
                 });
-                ScaleStateListAnimator.apply(button2, .02f, 1.2f);
-                bottomButton[a].setStateListAnimator(null);
-                button2.addView(bottomButton[a], LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-                bottomButtonContainer[a].addView(button2, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 60, Gravity.CENTER_HORIZONTAL));
+                bottomButtonContainer[a].addView(bottomButton[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 12, 12, 12, 12));
                 bottomButtonsContainer.addView(bottomButtonContainer[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
                 if (a == 1 || !getMessagesController().storiesEnabled()) {
                     setBottomButtonHidden(bottomButtonContainer[a], 1f);
@@ -4025,12 +4017,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     container.setVisibility(View.VISIBLE);
                     container
                             .animate()
-                            .translationY(hidden ? BOTTOM_BUTTON_HIDDEN_SHIFT : 0)
-                            .alpha(hidden ? 0f : 1f)
+                            .translationY(hidden ? dp(72) : 0)
                             .setDuration(320)
                             .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
                             .setUpdateListener(anm -> updateBottomButtonY())
-                            .withEndAction(() -> container.setVisibility(hidden ? View.INVISIBLE : View.VISIBLE))
                             .start();
                 }
             }
@@ -4060,7 +4050,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             protected void onBottomButtonVisibilityChange() {
                 super.onBottomButtonVisibilityChange();
                 if (myProfile && bottomButtonContainer[0] != null && sharedMediaLayout != null) {
-                    setBottomButtonHidden(bottomButtonContainer[0], 1f - sharedMediaLayout.getBottomButtonStoriesVisibility());
+                    bottomButtonContainer[0].setTranslationY(dp(72) * (1f - sharedMediaLayout.getBottomButtonStoriesVisibility()));
                 }
             }
 
@@ -6297,7 +6287,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         createBirthdayEffect();
         if (myProfile) {
-            contentView.addView(bottomButtonsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 60, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
+            contentView.addView(bottomButtonsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 72 + (1 / AndroidUtilities.density), Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
         }
 
         if (actionsView != null && actionsView.hasCall()) {
@@ -6660,19 +6650,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         (a, b, c, d) -> updateBottomButtonY(),
         CubicBezierInterpolator.EASE_OUT_QUINT, 380, true);
 
-    /** The main tabs are glass now: a hidden bottom button slides a little down and fades out instead of going under them. */
-    private static final int BOTTOM_BUTTON_HIDDEN_SHIFT = AndroidUtilities.dp(16);
-
+    /** ReExt9 classic: a hidden bottom button slides the full 72dp bar down instead of fading. */
     private static void setBottomButtonHidden(View container, float hidden) {
         container.animate().cancel();
-        container.setTranslationY(BOTTOM_BUTTON_HIDDEN_SHIFT * hidden);
-        container.setAlpha(1f - hidden);
+        container.setTranslationY(AndroidUtilities.dp(72) * hidden);
         container.setVisibility(hidden < 1f ? View.VISIBLE : View.INVISIBLE);
     }
 
     /** How far a bottom button is out of the way of a bulletin, as when hidden ones went 72dp down. */
     private static float getBottomButtonHiddenOffset(View container) {
-        return AndroidUtilities.dp(72) * (1f - container.getAlpha());
+        return container.getTranslationY();
     }
 
     private void updateBottomButtonY() {
@@ -6682,14 +6669,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         float buttonsTranslationY;
         if (sharedMediaLayout != null && sharedMediaLayout.isAttachedToWindow()) {
-            buttonsTranslationY = dp(72 + 160) - (listView.getMeasuredHeight() - sharedMediaLayout.getY());
+            buttonsTranslationY = dp(72 + 64 + 48) - (listView.getMeasuredHeight() - sharedMediaLayout.getY());
         } else {
             buttonsTranslationY = dp(72);
         }
         animatorBottomButtonVisibility.setValue(buttonsTranslationY <= 0, true);
 
         final float factor = animatorBottomButtonVisibility.getFloatValue();
-        bottomButtonsContainer.setTranslationY(lerp(dp(60), 0, factor));
+        bottomButtonsContainer.setTranslationY(lerp(dp(72), 0, factor));
         bottomButtonsContainer.setAlpha(factor);
         bottomButtonsContainer.setVisibility(factor > 0 ? View.VISIBLE : View.INVISIBLE);
         final Bulletin bulletin = Bulletin.getVisibleBulletin();
