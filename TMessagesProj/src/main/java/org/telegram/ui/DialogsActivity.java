@@ -14833,7 +14833,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void checkUi_fadeView() {
         if (chatInputViewsContainer != null) {
-            chatInputViewsContainer.setBlurredBottomHeight(windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9) + chatInputViewsContainer.getInputBubbleHeight() + dp(7));
+            chatInputViewsContainer.setBlurredBottomHeight(windowInsetsStateHolder.getAnimatedMaxBottomInset() + chatInputViewsContainer.getInputBubbleHeight());
         }
     }
 
