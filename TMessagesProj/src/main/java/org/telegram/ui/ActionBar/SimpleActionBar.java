@@ -29,6 +29,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.utils.ui.GlassUiHelper;
@@ -108,6 +109,9 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     private ActionBar.ActionBarMenuOnItemClick actionBarMenuOnItemClick;
 
     private boolean occupyStatusBar = true;
+    boolean classicStyle;
+    private boolean classicSolidHeader;
+    private final Paint classicHeaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int extraHeight;
     private boolean animationsAllowed;
     private boolean attached;
@@ -138,6 +142,26 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         addView(backButton, LayoutHelper.createFrame(46, 46, Gravity.TOP | Gravity.LEFT));
     }
 
+    // [classic] #148: classic solid header without glass pills, white title/icons and left-aligned title.
+    public void useClassicStyle(boolean solidHeader) {
+        if (classicStyle && classicSolidHeader == solidHeader) {
+            return;
+        }
+        classicStyle = true;
+        classicSolidHeader = solidHeader;
+        glassBack = glassMenu = glassDone = null;
+        updateColors();
+        requestLayout();
+    }
+
+    boolean hasClassicSolidHeader() {
+        return classicSolidHeader;
+    }
+
+    public int getClassicHeaderBottom() {
+        return getRowTop() + ActionBar.getCurrentActionBarHeight();
+    }
+
     /* Glass */
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
@@ -148,7 +172,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
     private void createButtonsGlass() {
         final BlurredBackgroundDrawableViewFactory factory = buttonsGlassFactory != null ? buttonsGlassFactory : glassFactory;
-        if (factory == null) {
+        if (factory == null || classicStyle) {
             return;
         }
         final BlurredBackgroundColorProvider buttonsColors = buttonsGlassColorProvider != null ? buttonsGlassColorProvider : glassColorProvider;
@@ -254,6 +278,9 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     @Nullable
     @Override
     public BlurredBackgroundDrawable createMenuGlass(View owner) {
+        if (classicStyle) {
+            return null;
+        }
         final BlurredBackgroundDrawableViewFactory factory = menuGlassFactory != null ? menuGlassFactory : glassFactory;
         if (factory == null) {
             return null;
@@ -336,6 +363,15 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         animationsAllowed = attached;
+
+        if (classicSolidHeader) {
+            classicHeaderPaint.setColor(ColorUtils.blendARGB(
+                    getThemedColor(Theme.key_actionBarDefault),
+                    getThemedColor(Theme.key_actionBarActionModeDefault),
+                    getActionModeFactor()));
+            canvas.drawRect(0, 0, getWidth(), getRowTop() + ActionBar.getCurrentActionBarHeight(), classicHeaderPaint);
+            canvas.drawLine(0, getRowTop() + ActionBar.getCurrentActionBarHeight(), getWidth(), getRowTop() + ActionBar.getCurrentActionBarHeight(), Theme.dividerPaint);
+        }
 
         final int p = dp(6);
 
@@ -486,7 +522,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     }
 
     private int getSidePadding() {
-        return sidePadding >= 0 ? sidePadding : dp(GlassUiHelper.SIDE_PADDING_DP);
+        return classicStyle ? dp(4) : (sidePadding >= 0 ? sidePadding : dp(GlassUiHelper.SIDE_PADDING_DP));
     }
 
     private float sideButtonsOffset;
@@ -527,7 +563,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     void updateTitleInsets(boolean inPlace) {
         final int side = getSidePadding();
         final boolean hasBack = hasBackButton();
-        final boolean centered = ExteraConfig.getCenterTitle();
+        final boolean centered = !classicStyle && ExteraConfig.getCenterTitle();
         float menuWidth = 0f;
         float itemCount = 0f;
         if (menu != null && menu.getVisibility() != GONE) {
@@ -546,6 +582,8 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                 true,
                 inPlace
             );
+        } else if (classicStyle) {
+            titleLayout.setInsets(dp(hasBack ? 72 : 18), titleRight, false, inPlace);
         } else {
             titleLayout.setInsets(side + dp(hasBack ? 46 + GlassUiHelper.TITLE_START_GAP_DP : GlassUiHelper.TITLE_START_NO_BACK_DP), titleRight, false, inPlace);
         }
@@ -657,12 +695,12 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     }
 
     private void resolveColors() {
-        if (!hasCustomTitleColor) titleColor = getThemedColor(Theme.key_windowBackgroundWhiteBlackText);
-        if (!hasCustomSubtitleColor) subtitleColor = getThemedColor(Theme.key_windowBackgroundWhiteGrayText);
-        if (!hasCustomItemsColor) itemsColor = getThemedColor(Theme.key_windowBackgroundWhiteBlackText);
-        if (!hasCustomItemsActionModeColor) itemsActionModeColor = getThemedColor(Theme.key_windowBackgroundWhiteBlackText);
-        if (!hasCustomItemsBackgroundColor) itemsBackgroundColor = getThemedColor(Theme.key_listSelector);
-        if (!hasCustomItemsActionModeBackgroundColor) itemsActionModeBackgroundColor = getThemedColor(Theme.key_listSelector);
+        if (!hasCustomTitleColor) titleColor = getThemedColor(classicSolidHeader ? Theme.key_actionBarDefaultTitle : Theme.key_windowBackgroundWhiteBlackText);
+        if (!hasCustomSubtitleColor) subtitleColor = getThemedColor(classicSolidHeader ? Theme.key_actionBarDefaultSubtitle : Theme.key_windowBackgroundWhiteGrayText);
+        if (!hasCustomItemsColor) itemsColor = getThemedColor(classicSolidHeader ? Theme.key_actionBarDefaultIcon : Theme.key_windowBackgroundWhiteBlackText);
+        if (!hasCustomItemsActionModeColor) itemsActionModeColor = getThemedColor(classicSolidHeader ? Theme.key_actionBarActionModeDefaultIcon : Theme.key_windowBackgroundWhiteBlackText);
+        if (!hasCustomItemsBackgroundColor) itemsBackgroundColor = getThemedColor(classicSolidHeader ? Theme.key_actionBarDefaultSelector : Theme.key_listSelector);
+        if (!hasCustomItemsActionModeBackgroundColor) itemsActionModeBackgroundColor = getThemedColor(classicSolidHeader ? Theme.key_actionBarActionModeDefaultSelector : Theme.key_listSelector);
     }
 
     @Override
@@ -1285,10 +1323,11 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     }
 
     private void updateSearchColors() {
-        searchField.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        searchCaptionView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        searchField.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
-        searchField.setCursorColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        final int textColor = getThemedColor(classicSolidHeader ? Theme.key_actionBarDefaultSearch : Theme.key_windowBackgroundWhiteBlackText);
+        searchField.setTextColor(textColor);
+        searchCaptionView.setTextColor(textColor);
+        searchField.setHintTextColor(getThemedColor(classicSolidHeader ? Theme.key_actionBarDefaultSearchPlaceholder : Theme.key_windowBackgroundWhiteHintText));
+        searchField.setCursorColor(textColor);
         searchField.setHighlightColor(getThemedColor(Theme.key_chat_inTextSelectionHighlight));
         searchField.setHandlesColor(getThemedColor(Theme.key_chat_TextSelectionCursor));
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.SRC_IN);

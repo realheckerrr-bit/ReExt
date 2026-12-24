@@ -1083,8 +1083,8 @@ public class FilterTabsView extends FrameLayout {
         deletePaint.setStrokeWidth(dp(1.5f));
 
         selectorDrawable = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, null);
-        float rad = AndroidUtilities.dpf2(14);
-        selectorDrawable.setCornerRadii(new float[]{rad, rad, rad, rad, rad, rad, rad, rad});
+        float rad = AndroidUtilities.dpf2(3); // [classic] #79: classic underline indicator
+        selectorDrawable.setCornerRadii(new float[]{rad, rad, rad, rad, 0, 0, 0, 0});
         selectorDrawable.setColor(Theme.getColor(tabLineColorKey, resourcesProvider));
 
         setHorizontalScrollBarEnabled(false);
@@ -1330,6 +1330,14 @@ public class FilterTabsView extends FrameLayout {
     BlurredBackgroundDrawable blurredBackgroundDrawable;
 
     public void setBlurredBackground(BlurredBackgroundDrawable drawable) {
+        // [classic] flat opaque strip when glass is off, no floating pill surface
+        if (org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings() == null
+                || (!org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings().isBlurEnabled
+                    && !org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled)) {
+            blurredBackgroundDrawable = null;
+            setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+            return;
+        }
         setBackground(blurredBackgroundDrawable = drawable);
     }
 
@@ -1693,11 +1701,9 @@ public class FilterTabsView extends FrameLayout {
             canvas.translate(listView.getTranslationX(), 0);
             canvas.scale(listView.getScaleX(), 1f, listView.getPivotX() + listView.getX(), listView.getPivotY());
 
-            final float add = additionalTabWidth / 2f;
-
-            final int y = height / 2 - dp(14);
-            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
-            selectorDrawable.setAlpha(31);
+            // [classic] #79: bottom underline instead of the redesign's translucent pill.
+            selectorDrawable.setBounds((int) indicatorX, listView.getBottom() - AndroidUtilities.dpr(4), (int) (indicatorX + indicatorWidth), listView.getBottom());
+            selectorDrawable.setAlpha(255);
             selectorDrawable.draw(canvas);
             canvas.restore();
         }
@@ -1707,6 +1713,9 @@ public class FilterTabsView extends FrameLayout {
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.updateColors();
         }
+        final int tabLineColor = Theme.getColor(tabLineColorKey, resourcesProvider);
+        selectorDrawable.setColors(new int[]{tabLineColor, tabLineColor});
+        listView.invalidateViews();
         invalidate();
     }
 

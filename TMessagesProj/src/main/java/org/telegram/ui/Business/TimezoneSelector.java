@@ -58,6 +58,7 @@ public class TimezoneSelector extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         simpleActionBar.setTitle(getString(R.string.TimezoneTitle));

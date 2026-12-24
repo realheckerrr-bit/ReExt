@@ -476,6 +476,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         colorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         colorFramePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         colorFramePaint.setStrokeWidth(dp(1));

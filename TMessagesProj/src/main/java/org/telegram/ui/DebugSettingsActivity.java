@@ -113,6 +113,7 @@ public class DebugSettingsActivity extends UniversalFragment {
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         fragmentView = super.createView(context);
         listView.setSections();

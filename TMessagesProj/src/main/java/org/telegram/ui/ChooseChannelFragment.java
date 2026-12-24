@@ -60,6 +60,7 @@ class ChooseChannelFragment extends UniversalFragment {
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         searchItem = simpleActionBar.createMenu().addItem(0, R.drawable.outline_header_search, getResourceProvider()).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override
             public void onSearchExpand() {

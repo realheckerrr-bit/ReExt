@@ -101,6 +101,7 @@ public class DataUsage2Activity extends BaseFragment {
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         simpleActionBar.setTitle(LocaleController.getString(R.string.NetworkUsage));
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {

@@ -198,6 +198,7 @@ public class WebBrowserSettings extends UniversalFragment implements Notificatio
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
 
 //        if (parentLayout != null && parentLayout.isSheet()) {

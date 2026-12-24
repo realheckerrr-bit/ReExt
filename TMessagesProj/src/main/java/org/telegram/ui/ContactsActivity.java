@@ -267,6 +267,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         additionFloatingButtonOffset = MainTabsUiHelper.getTabsFabOffset(hasMainTabs);
         searching = false;

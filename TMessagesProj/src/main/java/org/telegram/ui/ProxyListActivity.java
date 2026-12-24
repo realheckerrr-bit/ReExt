@@ -479,6 +479,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         simpleActionBar.setBackButtonDrawable(new BackDrawable(false));
         simpleActionBar.setTitle(getString(R.string.ProxySettings));

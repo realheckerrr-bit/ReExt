@@ -280,6 +280,7 @@ public class ProfileNotificationsActivity extends BaseFragment implements Notifi
 
     @Override
     public View createView(final Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
 

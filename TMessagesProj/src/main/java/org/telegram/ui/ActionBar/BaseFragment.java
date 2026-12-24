@@ -308,14 +308,21 @@ public abstract class BaseFragment {
                 simpleGlass.setViews((FrameLayout) view, scrollViewForGlass, header, resourceProvider);
             }
 
-            if (useFadeDrawableForActionBar() && header != null) {
+            if (useFadeDrawableForActionBar() && header != null && !(header instanceof SimpleActionBar && ((SimpleActionBar) header).hasClassicSolidHeader())) {
                 header.setBackground(simpleGlass.createActionBarFadeDrawable(header));
             }
-            BaseFragmentSimpleGlass.setListViewParams(listViewForSimpleGlass, mSystemInsets.top, mSystemInsets.bottom, ActionBar.getCurrentActionBarHeight(), 0);
+            if (header instanceof SimpleActionBar && ((SimpleActionBar) header).hasClassicSolidHeader()) {
+                ThemeBind.backgroundColor(view, Theme.key_windowBackgroundGray, getResourceProvider());
+            }
+            setSimpleActionBarListParams(listViewForSimpleGlass, mSystemInsets.top, mSystemInsets.bottom, 0);
 
             if (drawEdgeNavigationBar()) {
                 navigationBarFadeView = new View(context);
-                navigationBarFadeView.setBackground(simpleGlass.createNavigationBarFadeDrawable(navigationBarFadeView));
+                if (simpleActionBar != null && simpleActionBar.hasClassicSolidHeader()) {
+                    ThemeBind.backgroundColor(navigationBarFadeView, Theme.key_windowBackgroundGray, getResourceProvider());
+                } else {
+                    navigationBarFadeView.setBackground(simpleGlass.createNavigationBarFadeDrawable(navigationBarFadeView));
+                }
                 FrameLayout.LayoutParams lp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM);
                 lp.height = mSystemInsets.bottom;
                 ((FrameLayout) view).addView(navigationBarFadeView, lp);
@@ -513,6 +520,24 @@ public abstract class BaseFragment {
      */
     protected boolean useSimpleActionBar() {
         return false;
+    }
+
+    protected final void useClassicSimpleActionBar(boolean solidHeader) {
+        if (simpleActionBar != null) {
+            simpleActionBar.useClassicStyle(solidHeader);
+        }
+    }
+
+    protected final void setSimpleActionBarListParams(ViewGroup listView, int insetTop, int insetBottom, int extraBottom) {
+        if (simpleActionBar == null || !simpleActionBar.hasClassicSolidHeader()) {
+            BaseFragmentSimpleGlass.setListViewParams(listView, insetTop, insetBottom, ActionBar.getCurrentActionBarHeight(), extraBottom);
+            return;
+        }
+        // [classic] #148: place rows directly below the solid classic header, full-width, no glass overscan.
+        final int top = simpleActionBar.getClassicHeaderBottom();
+        AndroidUtilities.setViewLayoutMargins(listView, 0, top, 0, 0);
+        listView.setPadding(0, 0, 0, insetBottom + extraBottom);
+        listView.setClipToPadding(false);
     }
 
     public SimpleActionBar createSimpleActionBar(Context context) {
@@ -1678,7 +1703,7 @@ public abstract class BaseFragment {
         final Insets insets = AndroidUtilities.getDefaultWindowInsets(windowInsets, false);
         mSystemInsets = insets;
         if (listViewForSimpleGlass != null) {
-            BaseFragmentSimpleGlass.setListViewParams(listViewForSimpleGlass, mSystemInsets.top, mSystemInsets.bottom, ActionBar.getCurrentActionBarHeight(), 0);
+            setSimpleActionBarListParams(listViewForSimpleGlass, mSystemInsets.top, mSystemInsets.bottom, 0);
         }
         if (navigationBarFadeView != null) {
             final int visibility = mSystemInsets.bottom >= dp(40) ? View.VISIBLE : View.GONE;

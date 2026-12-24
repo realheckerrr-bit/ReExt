@@ -2312,6 +2312,9 @@ public class Theme {
     public static Paint dialogs_countPaint;
     public static Paint dialogs_errorPaint;
     public static Paint dialogs_countGrayPaint;
+    // [classic] #116: fills behind the mention/reaction/poll glyphs, as 11.9.5.0 drew them.
+    public static Paint dialogs_reactionsCountPaint;
+    public static Paint dialogs_pollMentionCountPaint;
     public static Paint dialogs_actionMessagePaint;
     public static Paint dialogs_tagPaint;
     public static TextPaint[] dialogs_namePaint;
@@ -2756,6 +2759,7 @@ public class Theme {
     public static int[] keys_avatar_background2 = {key_avatar_background2Red, key_avatar_background2Orange, key_avatar_background2Violet, key_avatar_background2Green, key_avatar_background2Cyan, key_avatar_background2Blue, key_avatar_background2Pink};
     public static int[] keys_avatar_nameInMessage = {key_avatar_nameInMessageRed, key_avatar_nameInMessageOrange, key_avatar_nameInMessageViolet, key_avatar_nameInMessageGreen, key_avatar_nameInMessageCyan, key_avatar_nameInMessageBlue, key_avatar_nameInMessagePink};
 
+    public static final String CLASSIC_BLUE_HEADER_PREF = "classicBlueHeader"; // [classic] #112
     public static final int key_actionBarDefault = colorsCount++;
     public static final int key_actionBarDefaultSelector = colorsCount++;
     public static final int key_actionBarWhiteSelector = colorsCount++;
@@ -8092,6 +8096,8 @@ public class Theme {
             dialogs_tabletSeletedPaint = new Paint();
             dialogs_pinnedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             dialogs_countGrayPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            dialogs_reactionsCountPaint = new Paint(Paint.ANTI_ALIAS_FLAG); // [classic] #116
+            dialogs_pollMentionCountPaint = new Paint(Paint.ANTI_ALIAS_FLAG); // [classic] #116
             dialogs_errorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             dialogs_actionMessagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -8189,6 +8195,8 @@ public class Theme {
         dialogs_archiveTextPaintSmall.setColor(getColor(key_chats_archiveText));
         dialogs_countPaint.setColor(getColor(key_chats_unreadCounter));
         dialogs_countGrayPaint.setColor(getColor(key_chats_unreadCounterMuted));
+        dialogs_reactionsCountPaint.setColor(getColor(key_dialogReactionMentionBackground)); // [classic] #116
+        dialogs_pollMentionCountPaint.setColor(getColor(key_color_purple)); // [classic] #116
         dialogs_actionMessagePaint.setColor(getColor(key_chats_actionMessage));
         dialogs_errorPaint.setColor(getColor(key_chats_sentError));
         dialogs_onlinePaint.setColor(getColor(key_windowBackgroundWhiteBlueText3));
@@ -8210,9 +8218,10 @@ public class Theme {
         setDrawableColorByKey(dialogs_unmuteDrawable, key_chats_muteIcon);
         setDrawableColorByKey(dialogs_hiddenDrawable, key_chats_muteIcon);
 
-        setDrawableColorByKey(dialogs_mentionDrawable, key_chats_unreadCounter);
-        setDrawableColorByKey(dialogs_reactionsMentionDrawable, key_dialogReactionMentionBackground);
-        setDrawableColorByKey(dialogs_pollMentionDrawable, key_color_purple);
+        // [classic] #116: white glyphs on the coloured badges, as 11.9.5.0 tinted them.
+        setDrawableColorByKey(dialogs_mentionDrawable, key_chats_mentionIcon);
+        setDrawableColorByKey(dialogs_reactionsMentionDrawable, key_chats_mentionIcon);
+        setDrawableColorByKey(dialogs_pollMentionDrawable, key_chats_mentionIcon);
 
         setDrawableColorByKey(dialogs_mentionDrawableMuted, key_chats_unreadCounterMuted);
         setDrawableColorByKey(dialogs_reactionsMentionDrawableMuted, key_chats_unreadCounterMuted);
@@ -9309,6 +9318,20 @@ public class Theme {
         return getColor(key, isDefault, false);
     }
 
+    // [classic] #112: classic blue header palette (Telegram 9.6.6 / 11.9.5.0), applied by default on the stock accent only.
+    private static int getClassicHeaderColor(int key) {
+        if (key == key_actionBarDefault) return 0xff527da3;
+        if (key == key_actionBarDefaultArchived) return 0xff6f7a87;
+        if (key == key_actionBarDefaultSelector || key == key_actionBarTabSelector) return 0xff406d94;
+        if (key == key_actionBarDefaultArchivedSelector) return 0xff5e6772;
+        if (key == key_actionBarDefaultSubtitle || key == key_actionBarTabUnactiveText) return 0xffd5e8f7;
+        if (key == key_actionBarDefaultSearchPlaceholder || key == key_actionBarDefaultArchivedSearchPlaceholder) return 0x88ffffff;
+        if (key == key_actionBarDefaultIcon || key == key_actionBarDefaultTitle || key == key_actionBarDefaultSearch
+                || key == key_actionBarDefaultArchivedIcon || key == key_actionBarDefaultArchivedTitle || key == key_actionBarDefaultArchivedSearch
+                || key == key_actionBarTabActiveText || key == key_actionBarTabLine || key == key_telegram_color_dialogsLogo) return Color.WHITE;
+        return 0;
+    }
+
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
         if (SharedConfig.compactMode) {
             // compact mode swaps some message colors for its own keys, see getCompactColor
@@ -9372,6 +9395,12 @@ public class Theme {
                 useDefault = currentTheme.isDefaultMainAccent();
             }
             if (useDefault) {
+                final int classicHeaderColor = getClassicHeaderColor(key);
+                if (classicHeaderColor != 0 && currentTheme.currentAccentId == DEFALT_THEME_ACCENT_ID
+                        && ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Context.MODE_PRIVATE)
+                                .getBoolean(CLASSIC_BLUE_HEADER_PREF, true)) {
+                    return classicHeaderColor;
+                }
                 if (key == key_chat_serviceBackground) {
                     return serviceMessageColor;
                 } else if (key == key_chat_serviceBackgroundSelected) {

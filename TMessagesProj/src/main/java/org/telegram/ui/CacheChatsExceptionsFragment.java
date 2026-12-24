@@ -60,6 +60,7 @@ public class CacheChatsExceptionsFragment extends BaseFragment {
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         FrameLayout frameLayout = new FrameLayout(context);
         fragmentView = frameLayout;

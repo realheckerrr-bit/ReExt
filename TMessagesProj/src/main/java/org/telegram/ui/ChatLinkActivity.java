@@ -311,6 +311,7 @@ public class ChatLinkActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         searching = false;
         searchWas = false;

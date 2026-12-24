@@ -86,6 +86,7 @@ public class BusinessLinksActivity extends UniversalFragment implements Notifica
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         super.createView(context);
         simpleActionBar.setTitle(getString(R.string.BusinessLinks));

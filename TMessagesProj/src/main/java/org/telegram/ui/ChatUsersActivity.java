@@ -640,6 +640,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         searching = false;
 

@@ -4868,6 +4868,12 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         mentionLayout.draw(canvas);
                         canvas.restore();
                     } else {
+                        // [classic] #116: filled pill behind the @ glyph, white glyph inside.
+                        final int mx = (int) (mentionLeft - dp(2));
+                        rect.set(mx, countTop, mx + dp(BADGE_SIZE), countTop + dp(BADGE_SIZE));
+                        Paint pillPaint = drawCounterMuted && folderId != 0 ? Theme.dialogs_countGrayPaint : Theme.dialogs_countPaint;
+                        pillPaint.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
+                        canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, pillPaint);
                         final Drawable drawable = Theme.dialogs_mentionDrawable;
 
                         drawable.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
@@ -4888,25 +4894,33 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         s = drawReactionMention ? reactionsMentionsChangeProgress : (1f - reactionsMentionsChangeProgress);
                     }
 
+                    Theme.dialogs_reactionsCountPaint.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
                     final Drawable drawable = Theme.dialogs_reactionsMentionDrawable;
-
+                    canvas.save();
+                    canvas.scale(s, s, rect.centerX(), rect.centerY());
+                    canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, Theme.dialogs_reactionsCountPaint); // [classic] #116
                     drawable.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
                     DrawableUtils.setBounds(drawable,
                         x + dp(BADGE_DRAWABLE_OFFSET + BADGE_DRAWABLE_SIZE / 2f),
                         countTop + dp(BADGE_DRAWABLE_OFFSET + BADGE_DRAWABLE_SIZE / 2f), Gravity.CENTER);
-                    DrawableUtils.drawWithScale(canvas, drawable, s);
+                    drawable.draw(canvas);
+                    canvas.restore();
                 }
                 if ((drawPollVotesMention || pollVotesMentionsVisibility > 0) && pollVotesMentionsVisibility != 0) {
                     int x = pollVotesMentionLeft;
                     rect.set(x, countTop, x + dp(BADGE_SIZE), countTop + dp(BADGE_SIZE));
 
+                    Theme.dialogs_pollMentionCountPaint.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
                     final Drawable drawable = Theme.dialogs_pollMentionDrawable;
-
+                    canvas.save();
+                    canvas.scale(pollVotesMentionsVisibility, pollVotesMentionsVisibility, rect.centerX(), rect.centerY());
+                    canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, Theme.dialogs_pollMentionCountPaint); // [classic] #116
                     drawable.setAlpha((int) ((1.0f - reorderIconProgress) * 255));
                     DrawableUtils.setBounds(drawable,
                         x + dp(BADGE_DRAWABLE_OFFSET + BADGE_DRAWABLE_SIZE / 2f),
                         countTop + dp(BADGE_DRAWABLE_OFFSET + BADGE_DRAWABLE_SIZE / 2f), Gravity.CENTER);
-                    DrawableUtils.drawWithScale(canvas, drawable, pollVotesMentionsVisibility);
+                    drawable.draw(canvas);
+                    canvas.restore();
                 }
             } else if (openBot) {
                 canvas.save();

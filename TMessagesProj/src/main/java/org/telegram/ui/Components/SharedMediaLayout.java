@@ -804,6 +804,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private ArrayList<SharedAudioCell> audioCellCache = new ArrayList<>(10);
     private ArrayList<SharedAudioCell> audioCache = new ArrayList<>(10);
     public ScrollSlidingTextTabStripInner scrollSlidingTextTabStrip;
+    private View shadowLine; // [classic] #25: 11.9.5.0 divider under the tab strip
     //    public UniversalRecyclerView tabsListView;
     public SearchTagsList searchTagsList;
     private ChatActionCell floatingDateView;
@@ -2135,13 +2136,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             };
             savedMessagesContainer.chatActivity.setSavedDialog(dialog_id);
             savedMessagesContainer.chatActivity.reversed = true;
-            savedMessagesContainer.setClipToOutline(true);
-            savedMessagesContainer.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + dp(24), dp(24));
-                }
-            });
+            // [classic] #42: keep the embedded Saved Messages chat flat/square — 11.9.5.0 added it bare. The redesign clipped it to a dp(24) rounded outline (top corners only, via height+dp(24)).
         }
         chatUsersAdapter = new ChatUsersAdapter(context);
         if (topicId == 0) {
@@ -2947,7 +2942,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             mediaPages[a].listView.setFastScrollEnabled(RecyclerListView.FastScroll.DATE_TYPE);
             mediaPages[a].listView.setScrollingTouchSlop(RecyclerView.TOUCH_SLOP_PAGING);
             mediaPages[a].listView.setPinnedSectionOffsetY(-dp(2));
-            mediaPages[a].listView.setPadding(0, dp(48), 0, 0); // classic: flush list to the 48dp tab strip
+            mediaPages[a].listView.setPadding(0, dp(48), 0, 0); // [classic] #35: flush list to the 48dp tab strip (was dp(48 + 6) redesign gap)
             mediaPages[a].listView.setItemAnimator(null);
             mediaPages[a].listView.setClipToPadding(false);
             mediaPages[a].listView.setSectionsType(RecyclerListView.SECTIONS_TYPE_DATE);
@@ -3515,13 +3510,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
             };
             mediaPages[a].progressView.showDate(false);
-            mediaPages[a].progressView.setClipToOutline(true);
-            mediaPages[a].progressView.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(16));
-                }
-            });
+            // [classic] #35: no rounded-card clip on the empty/progress view (was dp(16) redesign corners)
             if (a != 0) {
                 mediaPages[a].setVisibility(View.GONE);
             }
@@ -3542,7 +3531,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             mediaPages[a].emptyView.button.setVisibility(View.GONE);
             mediaPages[a].emptyView.subtitle.setText(getString(R.string.SearchEmptyViewFilteredSubtitle2));
             mediaPages[a].emptyView.button.setVisibility(View.GONE);
-            mediaPages[a].emptyView.addView(mediaPages[a].progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT)); // classic: edge-to-edge, no inset
+            mediaPages[a].emptyView.addView(mediaPages[a].progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT)); // [classic] #35: edge-to-edge, no inset (was Gravity.FILL,12,48+12,12,12 redesign)
 
             mediaPages[a].listView.setEmptyView(mediaPages[a].emptyView);
             mediaPages[a].listView.setAnimateEmptyView(true, RecyclerListView.EMPTY_VIEW_ANIMATION_TYPE_ALPHA);
@@ -3634,16 +3623,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 setVisibleHeight(lastVisibleHeight);
             });
 
-            BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(scrollSlidingTextTabStrip, glassColors);
-            filterTabsViewBackground.setRadius(dp(18));
-            filterTabsViewBackground.setPadding(dp(6.666f));
-            scrollSlidingTextTabStrip.setPadding(0, dp(7), 0, dp(7));
-            scrollSlidingTextTabStrip.setClipToPadding(false);
-            scrollSlidingTextTabStrip.setBackground(null);
-            scrollSlidingTextTabStrip.setBlurredBackground(filterTabsViewBackground);
-            scrollSlidingTextTabStrip.setOpen(false);
-            // the glass of the tabs (inset by its padding) 12dp from the sides of the screen
-            addView(scrollSlidingTextTabStrip, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 50, Gravity.CENTER_HORIZONTAL | Gravity.TOP, GlassUiHelper.SIDE_PADDING_DP - TABS_GLASS_INSET_DP, 0, GlassUiHelper.SIDE_PADDING_DP - TABS_GLASS_INSET_DP, 0));
+            // [classic] #25: 11.9.5.0 flat full-width tab strip — no floating liquid-glass pill card.
+            addView(scrollSlidingTextTabStrip, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.LEFT | Gravity.TOP));
             searchTagsList = new SearchTagsList(getContext(), profileActivity, profileActivity.getCurrentAccount(), includeSavedDialogs() ? 0 : dialog_id, resourcesProvider) {
                 @Override
                 protected boolean setFilter(ReactionsLayoutInBubble.VisibleReaction reaction) {
@@ -3700,6 +3681,13 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             }
             applyTopPanelOffset();
         }
+
+        // [classic] #25: 11.9.5.0 divider line under the tab strip.
+        shadowLine = new View(context);
+        shadowLine.setBackgroundColor(getThemedColor(Theme.key_divider));
+        FrameLayout.LayoutParams shadowLayoutParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        shadowLayoutParams.topMargin = customTabs() ? 0 : dp(48) - 1;
+        addView(shadowLine, shadowLayoutParams);
 
         updateTabs(false);
         switchToCurrentSelectedMode(false);
@@ -4290,9 +4278,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             scrollSlidingTextTabStrip.setInitialTabId(initialTab);
             initialTab = -1;
         }
-        scrollSlidingTextTabStrip.animationDuration = 320;
+        // [classic] #25: 11.9.5.0 strip — opaque background, full-width weighted tabs, default indicator timing.
+        scrollSlidingTextTabStrip.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
         scrollSlidingTextTabStrip.setColors(Theme.key_profile_tabSelectedLine, Theme.key_profile_tabSelectedText, Theme.key_profile_tabText, Theme.key_profile_tabSelector);
-        scrollSlidingTextTabStrip.setUseMinimalWidth(true);
         scrollSlidingTextTabStrip.setDelegate(new ScrollSlidingTextTabStrip.ScrollSlidingTabStripDelegate() {
             @Override
             public void onPageSelected(int id, boolean forward) {
@@ -7058,7 +7046,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     private void switchToCurrentSelectedMode(boolean animated) {
-        boolean sections = false;
+        boolean sections = false; // [classic] #35: intentionally unused — classic never enables rounded section cards (see disableSections() below); the per-tab assignments are left as harmless no-ops to keep the revert minimal.
         if (giftsContainer != null) {
             giftsContainer.resetReordering();
         }
@@ -7311,8 +7299,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 if (savedMessagesContainer.getParent() != mediaPages[a]) {
                     AndroidUtilities.removeFromParent(savedMessagesContainer);
-                    mediaPages[a].addView(savedMessagesContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 48, 0, 0)); // classic: flush under the 48dp tab strip
-                    setTopMargin(savedMessagesContainer, pagesTabsTop + dp(48 + 8));
+                    // [classic] #42: flush the Saved Messages embed under the 48dp tab strip (was 48+8 redesign gap), matching the grids' getPagePaddingTop=dp(48).
+                    mediaPages[a].addView(savedMessagesContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 48, 0, 0));
                 }
             } else if (mediaPages[a].selectedType == TAB_BOT_PREVIEWS) {
                 if (currentAdapter != null) {

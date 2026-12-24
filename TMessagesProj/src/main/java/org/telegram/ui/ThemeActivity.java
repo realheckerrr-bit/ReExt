@@ -1068,6 +1068,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         lastIsDarkTheme = !Theme.isCurrentThemeDay();
 

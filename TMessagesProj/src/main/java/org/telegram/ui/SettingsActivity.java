@@ -335,7 +335,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 }
             }
         });
-        simpleActionBar.setBackground(null);
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundWhite, getResourceProvider()); // [classic] opaque flat settings bar
 
         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
         searchItem = menu.addItem(0, R.drawable.outline_header_search, resourceProvider).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
@@ -380,9 +380,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
-        BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight + MainTabsUiHelper.getFloatingTabsPadding(hasMainTabs));
+        listView.setSections(0, 0, false); // [classic] #5
+        BaseFragmentSimpleGlass.setListViewParams(listView, AndroidUtilities.statusBarHeight, 0, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -406,6 +405,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 }
             }
         });
+        ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundGray, getResourceProvider());
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
         actionBarFadeView = new View(context);
@@ -551,7 +551,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         updateColors();
         checkUi_menuItems();
 
-        simpleActionBar.setBackground(null);
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundWhite, getResourceProvider()); // [classic] opaque flat settings bar
         updateActionBarFadeHeight(mSystemInsets.top);
         updateActionBarVisible(true, false);
 
@@ -1146,7 +1146,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final Insets systemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
         navigationBarHeight = systemInsets.bottom;
         updateActionBarFadeHeight(systemInsets.top);
-        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, dp(12), additionNavigationBarHeight + MainTabsUiHelper.getFloatingTabsPadding(hasMainTabs));
+        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight); // [classic]
         return WindowInsetsCompat.CONSUMED;
     }
 

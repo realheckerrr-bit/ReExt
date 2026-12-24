@@ -341,6 +341,7 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
         if (chat != null) {
             currentReplyColor = selectedReplyColor = ChatObject.getColorId(chat);

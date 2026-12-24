@@ -3637,8 +3637,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     public void setSections() {
-        // ReExt9 classic: edge-to-edge rows, no inset section background.
-        setSections(0, dp(ExteraConfig.getSectionRadiusDp()), false);
+        // ReExt9 classic: edge-to-edge rows, no inset section background, no rounded corners.
+        setSections(0, 0, false);
     }
     public void setSections(boolean topPadding) {
         setSections(0, dp(ExteraConfig.getSectionRadiusDp()), topPadding);

@@ -288,16 +288,29 @@ public class BaseFragmentSimpleGlass {
         contentView.addView(header, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
         if (header instanceof SimpleActionBar) {
             final SimpleActionBar simpleActionBar = (SimpleActionBar) header;
-            simpleActionBar.setExtraHeight(dp(6));
-            simpleActionBar.setupGlass(factory, BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider));
-            simpleActionBar.setMenuGlass(menuFactory, menuGlassSource);
+            if (simpleActionBar.hasClassicSolidHeader()) {
+                // [classic] flat solid classic header — no glass buttons, no extra pill margin.
+                simpleActionBar.setExtraHeight(0);
+            } else {
+                simpleActionBar.setExtraHeight(dp(6));
+                simpleActionBar.setupGlass(factory, BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider));
+                simpleActionBar.setMenuGlass(menuFactory, menuGlassSource);
+            }
         } else if (header instanceof ActionBar) {
             final ActionBar actionBar = (ActionBar) header;
             actionBar.setAddToContainer(false);
-            actionBar.setCenterTitleAndGlass(true);
-            actionBar.setExtraHeight(dp(6));
-            actionBar.setGlassPadding(dp(GlassUiHelper.SIDE_PADDING_DP));
-            actionBar.doNotDrawCenterGlass = true;
+            if (GlassEngine.getCurrentGlassSettings() != null && !GlassEngine.getCurrentGlassSettings().isBlurEnabled && !GlassEngine.getCurrentGlassSettings().isLiquidGlassEnabled) {
+                // [classic] flat legacy action bar, left-aligned title, no glass pill padding.
+                actionBar.setCenterTitleAndGlass(false);
+                actionBar.setExtraHeight(0);
+                actionBar.setGlassPadding(0);
+                actionBar.doNotDrawCenterGlass = false;
+            } else {
+                actionBar.setCenterTitleAndGlass(true);
+                actionBar.setExtraHeight(dp(6));
+                actionBar.setGlassPadding(dp(GlassUiHelper.SIDE_PADDING_DP));
+                actionBar.doNotDrawCenterGlass = true;
+            }
             actionBar.setupGlass(factory, BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider));
         }
     }

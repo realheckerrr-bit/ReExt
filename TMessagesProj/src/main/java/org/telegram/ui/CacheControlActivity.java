@@ -1215,6 +1215,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         simpleActionBar.setBackground(null);
         simpleActionBar.setTitlesAlpha(0f);
         simpleActionBar.setBackButtonDrawable(new BackDrawable(false));

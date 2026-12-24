@@ -911,7 +911,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             titleView.setScaleY(titleScale);
             titleView.setTranslationY(titleBaseY);
             int cellWidth = dp(72);
-            lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(16);
+            lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(12); // [classic] #80
             float titleBaseX = lastViewRight;
             float titleAmplitude = dp(10) * (titleOverrideForward ? -1 : 1);
             float titleInOffset = titleOverrideAnimator != null ? -titleAmplitude * (1f - titleOverrideProgress) : 0;
@@ -1160,8 +1160,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         StoriesUtilities.updateColors();
         int color = getTextColor();
 
-        titleView.setTextColor(getTextLogoColor());
-        titleViewOut.setTextColor(getTextLogoColor());
+        titleView.setTextColor(color); // [classic] #80
+        titleViewOut.setTextColor(color); // [classic] #80
         if (subtitleOverlayContainer != null) {
             subtitleOverlayContainer.updateColors();
         }
@@ -1331,7 +1331,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         titleViewOut.setText(null, false);
         titleViewOut.setVisibility(GONE);
 
-        animatorHasTitleText.setValue(hasOverlayText, true);
+        animatorHasTitleText.setValue(!TextUtils.isEmpty(currentTitle) || hasOverlayText, true); // [classic] #80
         if (hasEllipsizedText) {
             ellipsizeSpanAnimator.addView(titleView);
         } else {
@@ -1458,7 +1458,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     private AnimatedTextView createTitleView() {
         AnimatedTextView view = new AnimatedTextView(getContext(), true, true, false);
         view.setGravity(Gravity.LEFT);
-        view.setTextColor(getTextLogoColor());
+        view.setTextColor(getTextColor()); // [classic] #80: classic action-bar title colour
         view.setEllipsizeByGradient(true);
         view.setTypeface(AndroidUtilities.bold());
         view.setPadding(0, dp(8), 0, dp(8));

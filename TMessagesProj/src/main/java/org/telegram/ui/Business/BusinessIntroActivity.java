@@ -114,6 +114,7 @@ public class BusinessIntroActivity extends UniversalFragment implements Notifica
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         AndroidUtilities.requestAdjustResize(getParentActivity(), classGuid);
 

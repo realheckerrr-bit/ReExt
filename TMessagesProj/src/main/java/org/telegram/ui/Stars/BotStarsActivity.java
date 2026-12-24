@@ -180,6 +180,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         final FrameLayout frameLayout;
         if (type == TYPE_TON || !self) {
             scrollCoordinator = new SiblingRecyclerPagerLayout(context);

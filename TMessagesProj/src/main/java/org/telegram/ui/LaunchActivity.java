@@ -3383,7 +3383,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 BaseFragment fragment;
                 boolean closePrevious = false;
                 if (open_settings == 1) {
-                    fragment = new SettingsActivity();
+                    final Bundle settingsArgs = new Bundle();
+                    settingsArgs.putLong("user_id", UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId());
+                    fragment = new ProfileActivity(settingsArgs); // [classic] #108 classic settings in ProfileActivity
                 } else if (open_settings == 2) {
                     fragment = new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC);
                 } else if (open_settings == 3) {

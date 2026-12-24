@@ -82,6 +82,7 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         setHasOwnBackground(true);
         simpleActionBar.setTitle(LocaleController.getString(R.string.Reactions));
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);

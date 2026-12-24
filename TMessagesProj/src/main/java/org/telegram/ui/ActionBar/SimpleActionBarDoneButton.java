@@ -212,7 +212,11 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         final float w = getWidth(), h = getHeight();
-        if (style == Style.ACCENT) {
+        if (parentBar.classicStyle) {
+            final int c = parentBar.getItemsColor(false);
+            checkDrawable.setColorFilter(new PorterDuffColorFilter(c, PorterDuff.Mode.SRC_IN));
+            textPaint.setColor(c);
+        } else if (style == Style.ACCENT) {
             fillPaint.setColor(ColorUtils.blendARGB(inactiveColor, accentColor, activeAnimator.getFloatValue()));
             rect.set(0, 0, w, h);
             canvas.drawRoundRect(rect, h / 2f, h / 2f, fillPaint);
