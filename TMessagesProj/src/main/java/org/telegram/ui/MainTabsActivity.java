@@ -84,7 +84,6 @@ import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.glass.GlassTabView;
-import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Wallet.WalletActivity;
 
 import java.util.ArrayList;
@@ -344,7 +343,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkContactsTabBadge();
         checkUnreadCount(true);
 
-        showAccountChangeHint();
         updateProxyButton(false, false);
     }
 
@@ -368,14 +366,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             } else {
                 tabs[INDEX_CONTACTS].setCounter(null, true, true);
             }
-        }
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (accountSwitchHint != null) {
-            accountSwitchHint.hide();
         }
     }
 
@@ -1505,39 +1495,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
 
-    private HintView2 accountSwitchHint;
-    private boolean accountSwitchHintShown;
-
-    private void showAccountChangeHint() {
-        if (accountSwitchHintShown) return;
-        if (isDrawerAccountPreview()) return;
-        if (!isBottomTabsEnabled()) return;
-
-        if (accountSwitchHint == null && HintsController.Hint.AccountSwitchHint.show()) {
-            AndroidUtilities.runOnUIThread(() -> {
-                if (getContext() == null || tabs == null) return;
-
-                final View v = tabs[INDEX_PROFILE];
-                final float translate = (contentView.getWidth() - ((tabsView.getX() + v.getX()) + v.getWidth()) + v.getWidth() / 2f) / AndroidUtilities.density;
-
-                accountSwitchHint = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
-                accountSwitchHint.setTranslationY(-navigationBarHeight + dp(4));
-                accountSwitchHint.setPadding(dp(7.33f), 0, dp(7.33f), 0);
-                accountSwitchHint.setMultilineText(false);
-                accountSwitchHint.setCloseButton(true);
-                accountSwitchHint.setText(getString(R.string.SwitchAccountHint));
-                accountSwitchHint.setJoint(1, -translate + 7.33f);
-                contentView.addView(accountSwitchHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, MainTabsUiHelper.getTabsViewHeightDp()));
-                accountSwitchHint.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(accountSwitchHint));
-                accountSwitchHint.setDuration(8000);
-                accountSwitchHint.show();
-
-                HintsController.Hint.AccountSwitchHint.increment();
-            }, 1500);
-        }
-
-        accountSwitchHintShown = true;
-    }
+    // [classic]: the bottom tabs do not advertise the account switcher. Upstream pops a
+    // "Long tap to switch accounts" HintView2 over the profile tab; classic drops the tooltip.
+    // HintsController.Hint.AccountSwitchHint stays declared so the long-tap handler still retires it.
 
 
     /* * */
