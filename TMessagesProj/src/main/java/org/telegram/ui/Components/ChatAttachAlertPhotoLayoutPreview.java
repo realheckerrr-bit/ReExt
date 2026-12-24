@@ -807,6 +807,10 @@ public class ChatAttachAlertPhotoLayoutPreview extends ChatAttachAlert.AttachAle
     public void onPreMeasure(int availableWidth, int availableHeight) {
         ignoreLayout = true;
 
+        // classic: content starts below the action bar, as in the other attach layouts
+        LayoutParams layoutParams = (LayoutParams) getLayoutParams();
+        layoutParams.topMargin = ActionBar.getCurrentActionBarHeight();
+
         if (!AndroidUtilities.isTablet() && AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y) {
             paddingTop = (int) (availableHeight / 3.5f);
         } else {
