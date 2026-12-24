@@ -58,7 +58,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.collection.LongSparseArray;
 import androidx.core.graphics.Insets;
-import androidx.core.math.MathUtils;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.RecyclerView;
@@ -92,7 +91,6 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SharedPrefsHelper;
-import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Wallet.GramWallet;
 import org.telegram.ui.Wallet.WalletActivity;
@@ -129,7 +127,6 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.Paint.PersistColorPalette;
 import org.telegram.ui.Components.Premium.boosts.UserSelectorBottomSheet;
-import org.telegram.ui.Components.ProfileGooeyView;
 import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
@@ -189,7 +186,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private FrameLayout topView;
     private FrameLayout avatarContainer;
     private FrameLayout avatarTouchView;
-    private ProfileGooeyView avatarGooey;
     private AvatarDrawable avatarDrawable;
     private BackupImageView avatarView;
     private FrameLayout cameraButton;
@@ -204,7 +200,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     private final HideOnScrollTracker hideOnScrollTracker = new HideOnScrollTracker();
 
     private View navigationBar;
-    private View actionBarFadeView;
 
     private int versionViewPressCount = 0;
 
@@ -332,7 +327,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 }
             }
         });
-        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundWhite, getResourceProvider()); // [classic] opaque flat settings bar
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider()); // [classic] opaque flat settings bar
 
         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
         searchItem = menu.addItem(0, R.drawable.outline_header_search, resourceProvider).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
@@ -514,7 +509,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         updateColors();
         checkUi_menuItems();
 
-        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundWhite, getResourceProvider()); // [classic] opaque flat settings bar
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider()); // [classic] opaque flat settings bar
         updateActionBarVisible(true, false);
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView, this::onApplyWindowInsets);
@@ -646,109 +641,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private void setActionBarVisibilityFactor(float factor) {
         simpleActionBar.setTitlesAlpha(factor);
-        if (actionBarFadeView != null) {
-            actionBarFadeView.setAlpha(factor);
-        }
-    }
-
-    /**
-     * Moves the avatar after its place in the list and hides it into the camera cutout while the list
-     * scrolls it up, as the profile does with its collapsing header.
-     */
-    private void updateAvatarHide() {
-        if (avatarGooey == null || avatarContainer == null) {
-            return;
-        }
-        float y = avatarTouchView.getHeight() / 2f;
-        float alpha = 1f;
-        View view = avatarTouchView;
-        while (view != null && view != fragmentView && view.getParent() instanceof View) {
-            y += view.getY();
-            alpha *= view.getAlpha();
-            view = (View) view.getParent();
-        }
-        if (view != fragmentView || !avatarTouchView.isAttachedToWindow() || avatarTouchView.getHeight() == 0) {
-            if (avatarHideShown != 0) {
-                avatarHideShown = 0;
-                avatarGooey.setHideProgress(1f);
-                cameraButton.setAlpha(0f);
-            }
-            return;
-        }
-        // the center of the avatar: with the list at its top, and in the cutout
-        final float shownY = y - getListItemTop(topView) + listView.getPaddingTop();
-        final float hiddenY = avatarGooey.getHiddenAvatarCenterY(-dp(16));
-        // the avatar goes with the list, it must not run into the name below it
-        final float shown = MathUtils.clamp((y - hiddenY) / Math.max(1, shownY - hiddenY), 0f, 1f);
-        final float centerY = Math.max(y, hiddenY);
-        avatarListY = y;
-        avatarShownY = shownY;
-        avatarHiddenY = hiddenY;
-
-        final float size = dp(90);
-        final float scale = AndroidUtilities.lerp(dp(avatarGooey.getHiddenAvatarSizeDp()), size, shown) / size * avatarTouchView.getScaleX();
-        final float translationX = avatarGooey.getWidth() / 2f - size * scale / 2f;
-        final boolean gooey = ExteraConfig.getGooeyAvatarAnimation();
-        final float avatarAlpha = gooey ? alpha : alpha * (1f - (float) Math.pow(1f - shown, 1.5f));
-        if (centerY == avatarHideCenterY && scale == avatarHideScale && shown == avatarHideShown && avatarAlpha == avatarGooey.getAlpha() && translationX == avatarContainer.getTranslationX()) {
-            return; // called on each draw: no invalidation without changes
-        }
-        avatarHideCenterY = centerY;
-        avatarHideScale = scale;
-        avatarHideShown = shown;
-        avatarGooey.setAlpha(avatarAlpha);
-        avatarContainer.setScaleX(scale);
-        avatarContainer.setScaleY(scale);
-        avatarContainer.setTranslationX(translationX);
-        avatarContainer.setTranslationY(centerY - size * scale / 2f);
-        cameraButton.setAlpha(alpha * MathUtils.clamp(AndroidUtilities.ilerp(shown, 0.75f, 1f), 0f, 1f));
-        cameraButton.setScaleX(scale);
-        cameraButton.setScaleY(scale);
-        cameraButton.setTranslationX(translationX + dp(60) * scale);
-        cameraButton.setTranslationY(centerY - size * scale / 2f + dp(60) * scale);
-        if (gooey) {
-            avatarGooey.setHideProgress(1f - shown);
-        } else {
-            avatarGooey.setBlurIntensity(0f);
-            avatarGooey.setGooeyEnabled(false);
-            avatarGooey.setVisibility(shown <= 0f ? View.GONE : View.VISIBLE);
-        }
-    }
-
-    private float avatarHideCenterY, avatarHideScale, avatarHideShown = -1;
-    /** The center of the avatar in the list, at the top of the list and in the cutout, from the last update. */
-    private float avatarListY, avatarShownY, avatarHiddenY;
-
-    /** The list does not stop with the avatar half hidden: it scrolls on to the shown or the hidden avatar. */
-    private void snapAvatarHide() {
-        if (avatarGooey == null || searchItem != null && searchItem.isSearchFieldVisible2() || avatarHideShown <= 0 || avatarHideShown >= 1) {
-            return;
-        }
-        if (avatarHideShown >= 0.5f) {
-            listView.smoothScrollBy(0, (int) -(avatarShownY - avatarListY), CubicBezierInterpolator.EASE_OUT_QUINT);
-        } else {
-            listView.smoothScrollBy(0, (int) Math.ceil(avatarListY - avatarHiddenY), CubicBezierInterpolator.EASE_OUT_QUINT);
-        }
-    }
-
-    /** Top of the list item holding {@code view}, in the list. */
-    private float getListItemTop(View view) {
-        float top = 0;
-        while (view != null && view != listView && view.getParent() instanceof View) {
-            top += view.getY();
-            view = (View) view.getParent();
-        }
-        return top;
-    }
-
-    private void updateActionBarFadeHeight(int insetTop) {
-        if (actionBarFadeView == null) return;
-        int height = insetTop + ActionBar.getCurrentActionBarHeight();
-        ViewGroup.LayoutParams params = actionBarFadeView.getLayoutParams();
-        if (params.height != height) {
-            params.height = height;
-            actionBarFadeView.setLayoutParams(params);
-        }
     }
 
     private void updateListInsets(int top, int bottom) {
