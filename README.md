@@ -31,11 +31,15 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: `1d893ca1` (`docs: README as handover, REEXT9 updater notes, GH_TOKEN for the build step`)
+- HEAD: docs refresh on top of `4689d06c` (`Merge pull request #3`, audio cuts); agent branches
+  `reext-13.2.2-ui-agent1`, `-agent2`, `-agent3` are pushed and merged via PRs #3, #2, #1.
 - CI: `.github/workflows/build-reext9-1322.yml` builds on every push to the branch (docs-only pushes are skipped) and publishes a GitHub release. The build step passes `GH_TOKEN` (from `github.token`) so the plugin-analyzer download can authenticate.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green run before the updater work: run `50896969524` on `5f006f32` (badge text "Developer of Re:Ext").
-- The updater run on `5fae8779` was blocked by an external GitHub rate limit while downloading the plugin analyzer; the `GH_TOKEN` addition should let the next run pass.
+- Last fully green run: run `51393808392` on `1d893ca1`; latest published release is
+  **`v13.2.2-reext-22`** (Build #22).
+- Current build: run **`51590240786`** on `4689d06c` (merged classic batch + PRs #1-#3) — tracked
+  in issue #19. Merging further PRs cancels older in-progress runs by design.
+- Known remaining tasks are tracked as GitHub issues #5-#19 and in [REEXT9.md](REEXT9.md).
 
 ## In-app updater
 
@@ -109,27 +113,38 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
 - ChatEditActivity full conversion (#27) + AutoDeleteMessagesActivity flat list with manual header.
 - Branding: Re:Ext in all locales, badge "Developer of Re:Ext", app id `com.reext.messenger`,
   version 13.2.2 / code 7303 (+ abi), APK naming `ReExt-<version>-...`.
+- Classic batch `f1cde55a`: flat headers injected into ~60 activities via `BaseFragment` /
+  `SimpleActionBar` / `ThemeBind`; `DialogsActivity` / `DialogsAdapter`, `DialogCell`,
+  `CallLogActivity`, `ChannelAdminLogActivity`, `ManageLinksActivity`, `TwoStepVerificationActivity`,
+  `SharedMediaLayout` (#25/#35/#42), `TopicsTabsView` (#34/#102), `FilterTabsView` (#79),
+  `CaptionPhotoViewer` (#24), `PollVotesAlert` (#39), `PeerStoriesView` (#37),
+  `DialogStoriesCell` (#80 partial), `Theme` (#112/#116), `LiteMode` (#107), `RecyclerListView`
+  section radius 0, `SettingsActivity`, `PostsSearchContainer`.
+- Settings cleanup (`f1cde55a`): removed the exteraCommunity card and community/channel/forum entries
+  from `MainPreferencesActivity`, and the Support banner / Boosty / keeper / wallet / donate rows from
+  `OtherPreferencesActivity`; underlying sheet classes kept for other entry points.
+- Agent PR #2 (`b9aa701d`): `PhotoViewer` #24/#99/#123 plus new `PhotoViewerBlurDrawable`
+  (classic mute chip, 48dp send button, flat editor toolbar, no liquid-glass skins, keyboard
+  geometry, video control visibility).
+- Agent PR #1 (`80d2040a`): `DialogStoriesCell` remaining #80/#82/#87, `AlertsCreator` classic inline
+  `OpenUrlAlert2` dialog (#63), `SharedPhotoVideoCell2` #60 comment alignment.
+- Agent PR #3 (`13e98e49`): `AudioPlayerAlert` (#120) and `ChatAttachAlertAudioLayout` (#119)
+  classic audio UI — player panel height, my-list delete/unsave, `TL_getSavedMusic` retry, flat 56dp
+  search bar with opaque backdrop/hairline, auto-refresh menu off by default, no embedded cover parsing.
 
 ### Remaining classic cuts
 
-Known remaining forkgram cuts (issue numbers from forkgram's `[classic]` markers):
+Known remaining work is tracked in GitHub issues #7-#17 (classic cuts + PhotoViewer follow-ups) and
+#18 (device QA). Highlights:
 
-- `PollVotesAlert` #39 (SectionCell/UserCell row layout, sheet tweaks)
-- `CaptionPhotoViewer` #24 (button margins, move bounds, editText margins)
-- `PeerStoriesView` #37 (input backgrounds/paint)
-- `FilterTabsView` #79 (`getTabPositionById`, nullable `findDefaultTab`)
-- `DialogStoriesCell` #80/#82/#87 (title colour, always show story/MyStory title, `menuItemsOffset`,
-  radial progress `avatarCorners`)
-- `AudioPlayerAlert` #120 (player panel height, list deletion)
-- `ChatAttachAlertAudioLayout` #119 (`setClassicFlat`, `key_dialogBackground`, dp(56) search field)
-- `TopicsTabsView` #34/#102 (opaque top/side containers, remove glass background setters)
-- `Theme` #112 (classic blue header palette), #116 (white glyph fills on colored badges)
-- `LiteModeSettingsActivity` #107/#5
-- `PhotoViewer` #99/#123/#24
-- Plus the `ProfileActivity` / `DialogsActivity` / `ChatActivity` clusters (glass remnants, header
-  metrics, section handling)
+- `ProfileActivity`, `DialogsActivity` and `ChatActivity` remaining clusters (glass remnants, header
+  metrics, section handling).
+- Remaining forkgram diffs across `ActionBar` components, attachment/picker layouts, `Components`,
+  `Cells`, `Business` screens, settings/auxiliary activities, and stories/recorder.
+- `PhotoViewer` skipped hunks (send icon compatibility, sticker-mode overload follow-up).
+- Device visual QA and over-the-top update check (CI verifies compilation only).
 
-The full per-file cut list is in REEXT9.md.
+The full per-file cut list and architecture constraints are in REEXT9.md.
 
 ### Constraints and deliberate deviations
 
