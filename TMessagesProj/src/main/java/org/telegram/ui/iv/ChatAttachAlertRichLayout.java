@@ -954,7 +954,8 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
             }
         });
         if (previewSendButton != null) {
-            previewSendButton.setBackground(RichEditor.withShadow(Theme.createRoundRectDrawable(dp(22), getThemedColor(Theme.key_featuredStickers_addButton))));
+            // classic: flat send button (no elevation)
+            previewSendButton.setBackground(Theme.createRoundRectDrawable(dp(22), getThemedColor(Theme.key_featuredStickers_addButton)));
             messageSendPreview.setSendButtonWidth(dp(44));
         }
 
