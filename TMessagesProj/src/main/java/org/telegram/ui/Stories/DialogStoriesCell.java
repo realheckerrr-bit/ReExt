@@ -611,7 +611,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             titleView.setText(currentTitle, animated && !LocaleController.isRTL);
         }
 
-        animatorHasTitleText.setValue(true, animated);
+        animatorHasTitleText.setValue(!TextUtils.isEmpty(currentTitle) || hasOverlayText, animated); // [classic] #80
 
         miniItems.clear();
         for (int i = 0; i < items.size(); i++) {
@@ -660,8 +660,12 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         float maxY = getMeasuredHeight() - ActionBar.getCurrentActionBarHeight() - dp(4);
         float bottomY = AndroidUtilities.lerp(0, maxY, collapsedProgress1);
         recyclerListView.setTranslationY(bottomY);
+        // [classic] #82: 11.9.5.0 never slides the story row sideways. The redesign splits the
+        // collapsed landing into a dp(56) list slide plus a small per-cell menuItemsOffset, which
+        // only sums correctly at collapsedProgress == 1 — the two halves run on different
+        // interpolators, so mid-transition the row drifts right and then snaps into the mini row.
         listViewMini.setTranslationY(bottomY);
-        listViewMini.setTranslationX(menuItemsOffset);
+        listViewMini.setTranslationX(menuItemsOffset); // [classic] #82: 11.9.5.0 is a flat dp(68) here
 
         for (int i = 0; i < viewsDrawInParent.size(); i++) {
             viewsDrawInParent.get(i).drawInParent = false;
@@ -911,7 +915,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             titleView.setScaleY(titleScale);
             titleView.setTranslationY(titleBaseY);
             int cellWidth = dp(72);
-            lastViewRight += -cellWidth + getAvatarRight(cellWidth, collapsedProgress) + dp(12); // [classic] #80
+            lastViewRight += -cellWidth + dp(6) + getAvatarRight(cellWidth, collapsedProgress) + dp(12); // [classic] #80: restore the 11.9.5.0 dp(6) title gap
             float titleBaseX = lastViewRight;
             float titleAmplitude = dp(10) * (titleOverrideForward ? -1 : 1);
             float titleInOffset = titleOverrideAnimator != null ? -titleAmplitude * (1f - titleOverrideProgress) : 0;
@@ -1879,6 +1883,14 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                         (int) (avatarImage.getImageX() - dp(3)), (int) (avatarImage.getImageY() - dp(3)),
                         (int) (avatarImage.getImageX2() + dp(3)), (int) (avatarImage.getImageY2() + dp(3))
                 );
+                // [classic] #87: the story-upload ring is the same ring in another state — shape it
+                // like the segments ring so it does not flash back to a circle mid-upload.
+                if (ExteraConfig.getAvatarCorners() < 28) {
+                    float ringWidth = avatarImage.getImageX2() - avatarImage.getImageX() + dp(6);
+                    radialProgress.setRoundRectRadius(Math.max(0, ExteraConfig.getAvatarCorners(finalSize, true) + (ringWidth - finalSize) / 2f));
+                } else {
+                    radialProgress.setRoundRectRadius(-1);
+                }
                 radialProgress.setProgress(Utilities.clamp(uploadingProgress, 1f, 0), progressWasDrawn);
                 if (avatarImage.getVisible()) {
                     radialProgress.draw(canvas);
