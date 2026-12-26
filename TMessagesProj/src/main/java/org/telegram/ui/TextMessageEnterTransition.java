@@ -360,9 +360,6 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             drawableFromTop -= dp(46);
         }
 
-        listViewTargetBottomPadding = listView.getPaddingBottom()
-            - (chatActivity.getInputIslandHeightTarget() - dp(48));
-
         gradientMatrix = new Matrix();
         gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         gradientPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
@@ -435,7 +432,6 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
     private final RectF messageReplySelectorRect = new RectF();
     private Path replyRoundRect;
     private float[] roundRectRadii;
-    private float listViewTargetBottomPadding;
 
     public void onDraw(Canvas canvas) {
         if (drawBitmaps && !initBitmaps && crossfadeTextBitmap != null && messageView.getTransitionParams().wasDraw) {
@@ -465,7 +461,9 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             messageViewX = messageView.getX() + listView.getX() - container.getX();
             messageViewY = messageView.getTop() + messageView.getPaddingTop() + listView.getTop() - container.getY();
 
-            messageViewY -= (listViewTargetBottomPadding - listView.getPaddingBottom());
+            // ReExt9 classic: restore the pre-input-island landing spot by pre-compensating
+            // the classic top view/reply panel height instead of collapsing the modern island.
+            messageViewY += enterView.getTopViewHeight();
 
             lastMessageX = messageViewX;
             lastMessageY = messageViewY;
