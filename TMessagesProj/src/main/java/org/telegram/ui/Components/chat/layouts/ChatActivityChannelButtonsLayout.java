@@ -81,9 +81,10 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
         this.resourcesProvider = resourcesProvider;
 
         container = new FrameLayout(context);
-        container.setClipToOutline(true);
-        container.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(24)));
-        addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER_VERTICAL));
+        // ReExt9 classic: full-width solid bar, no rounded capsule clipping.
+        container.setClipToOutline(false);
+        container.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(22)));
+        addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.CENTER_VERTICAL));
     }
 
     /** also called on every theme update (Theme.Colorable) */
@@ -118,13 +119,13 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             final BoolAnimator visibilityAnimator = new BoolAnimator(animatorId, this,
                 CubicBezierInterpolator.EASE_OUT_QUINT, 300);
 
-            final ChatActivityBlurredRoundButton button = ChatActivityBlurredRoundButton.create(
+            // ReExt9 classic: flat inline icon buttons on the solid channel bar (no glass capsule).
+            final ChatActivityBlurredRoundButton button = ChatActivityBlurredRoundButton.createFlat(
                 getContext(),
-                blurredBackgroundDrawableViewFactory,
-                colorProvider,
                 resourcesProvider,
                 buttonIcons[buttonId],
-                48
+                48,
+                Theme.key_chat_fieldOverlayText
             );
 
             if (buttonId == BUTTON_GIFT) {
@@ -153,12 +154,18 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
         buttonHolders[buttonId].visibilityAnimator.setValue(show, animated);
     }
 
+    private boolean centerMenuVisible;
+
+    public void setCenterMenuVisible(boolean visible) {
+        centerMenuVisible = visible;
+        container.setAlpha(visible ? 0 : 1);
+        invalidate();
+    }
+
     private BlurredBackgroundDrawable containerDrawable;
     public void setupDrawableForContainer() {
-        containerDrawable = blurredBackgroundDrawableViewFactory.create(this)
-            .setColorProvider(colorProvider)
-            .setRadius(dp(22))
-            .setPadding(dp(6));
+        // ReExt9 classic: the channel bar is flat and solid, never a floating glass capsule.
+        containerDrawable = null;
     }
 
     public boolean isButtonVisible(final int buttonId) {
@@ -265,28 +272,12 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
     private float totalWidthLeft, totalWidthRight;
 
     private void checkContainerPaddings(boolean canRequestLayout) {
-        int paddingLeft = dp(7), paddingRight = dp(7);
-        for (final int buttonId : buttonsOrderLeft) {
-            final ButtonHolder holder = buttonHolders[buttonId];
-            if (holder == null) {
-                continue;
-            }
-            paddingLeft += holder.visibilityAnimator.getValue() ? dp(48 + 10) : 0;
-        }
-
-        for (final int buttonId : buttonsOrderRight) {
-            final ButtonHolder holder = buttonHolders[buttonId];
-            if (holder == null) {
-                continue;
-            }
-            paddingRight += holder.visibilityAnimator.getValue() ? dp(48 + 10) : 0;
-        }
-
+        // ReExt9 classic: solid channel bar spans the full width, icons float inline at the corners.
         final MarginLayoutParams lp = (MarginLayoutParams) container.getLayoutParams();
 
-        if (lp.leftMargin != paddingLeft || lp.rightMargin != paddingRight) {
-            lp.leftMargin = paddingLeft;
-            lp.rightMargin = paddingRight;
+        if (lp.leftMargin != 0 || lp.rightMargin != 0) {
+            lp.leftMargin = 0;
+            lp.rightMargin = 0;
             if (canRequestLayout) {
                 container.requestLayout();
             }
@@ -309,16 +300,14 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             holder.button.setScaleY(lerp(0.4f, 1f, visibility));
         }
 
-        int sideMargin = dp(3);
-
         for (final int buttonId : buttonsOrderLeft) {
             final ButtonHolder holder = buttonHolders[buttonId];
             if (holder == null) {
                 continue;
             }
 
-            final float width = holder.visibilityAnimator.getFloatValue() * dp(48 + 10);    // width + margin
-            holder.button.setTranslationX(sideMargin + totalWidthLeft);
+            final float width = holder.visibilityAnimator.getFloatValue() * dp(44 + 10);    // width + margin
+            holder.button.setTranslationX(dp(1) + totalWidthLeft);
             totalWidthLeft += width;
         }
 
@@ -328,8 +317,8 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                 continue;
             }
 
-            final float width = holder.visibilityAnimator.getFloatValue() * dp(48 + 10);    // width + margin
-            holder.button.setTranslationX(getMeasuredWidth() - holder.button.getMeasuredWidth() - sideMargin - totalWidthRight);
+            final float width = holder.visibilityAnimator.getFloatValue() * dp(44 + 10);    // width + margin
+            holder.button.setTranslationX(getMeasuredWidth() - holder.button.getMeasuredWidth() - dp(1) - totalWidthRight);
             totalWidthRight += width;
         }
 
@@ -417,7 +406,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-        if (child == container && containerDrawable != null) {
+        if (child == container && containerDrawable != null && !centerMenuVisible) {
             tmpRect.set(
                 totalWidthLeft + dp(1), 0,
                 getMeasuredWidth() - dp(1) - totalWidthRight,
@@ -434,16 +423,16 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         final int accentAlpha = (int) (255 * totalVisibilityFactor * animatorCenterAccentBackground.getFloatValue());
-        if (accentAlpha > 0) {
+        if (accentAlpha > 0 && !centerMenuVisible) {
             tmpRect.set(
                 totalWidthLeft + dp(10),
-                dp(7),
+                dp(9),
                 getMeasuredWidth() - dp(10) - totalWidthRight,
-                getMeasuredHeight() - dp(7)
+                getMeasuredHeight() - dp(9)
             );
             backgroundAccentPaint.setColor(accentColor);
             backgroundAccentPaint.setAlpha(accentAlpha);
-            canvas.drawRoundRect(tmpRect, dp(21), dp(21), backgroundAccentPaint);
+            canvas.drawRoundRect(tmpRect, dp(19), dp(19), backgroundAccentPaint);
         }
 
         super.dispatchDraw(canvas);

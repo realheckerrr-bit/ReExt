@@ -100,4 +100,33 @@ public class ChatActivityBlurredRoundPageDownButton extends FrameLayout {
 
         return button;
     }
+
+    // ReExt9 classic: solid 42dp circle with floating shadow (page-down/mention controls).
+    public static ChatActivityBlurredRoundPageDownButton createClassicCircle(
+        Context context,
+        int size, int iconSize,
+        Theme.ResourcesProvider resourcesProvider,
+        @DrawableRes int res
+    ) {
+        ChatActivityBlurredRoundPageDownButton button = new ChatActivityBlurredRoundPageDownButton(context, resourcesProvider);
+        button.addButtonView(ChatActivityBlurredRoundButton.createClassicCircle(context, resourcesProvider, res, iconSize), size);
+        ScaleStateListAnimator.apply(button, .13f, 2f);
+
+        return button;
+    }
+
+    // ReExt9 classic: flat inline icon without glass capsule.
+    public static ChatActivityBlurredRoundPageDownButton createFlat(
+        Context context,
+        int size, int iconSize,
+        Theme.ResourcesProvider resourcesProvider,
+        @DrawableRes int res,
+        int iconColorKey
+    ) {
+        ChatActivityBlurredRoundPageDownButton button = new ChatActivityBlurredRoundPageDownButton(context, resourcesProvider);
+        button.addButtonView(ChatActivityBlurredRoundButton.createFlat(context, resourcesProvider, res, iconSize, iconColorKey), size);
+        ScaleStateListAnimator.apply(button, .13f, 2f);
+
+        return button;
+    }
 }
