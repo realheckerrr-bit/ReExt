@@ -252,7 +252,7 @@ public class CaptionContainerView extends FrameLayout {
                 CaptionContainerView.this.onLineCountChanged(oldLineCount, newLineCount);
             }
         };
-        editText.glassDesignForEmojiView = true;
+        // [classic] #24: no glassDesignForEmojiView -- keep the classic flat emoji panel.
         editText.getEditText().addTextChangedListener(new EditTextSuggestionsFix());
         editText.setFocusable(true);
         editText.allowEmojisForNonPremium(LocaleUtils.canUseLocalPremiumEmojis(currentAccount) && getEditTextStyle() == EditTextEmoji.STYLE_PHOTOVIEWER);
