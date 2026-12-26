@@ -31,16 +31,17 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: docs refresh on top of `be1f6d05` (merge of PR #50, `ContactAddActivity` classic layout);
-  the classic backlog PRs #22-#44, #46, #48 and #50 are all merged into it.
+- HEAD: docs refresh on top of `72dc9d7f` (merge of PR #61, classic profile saved-music row);
+  the classic backlog PRs #22-#50, #55, #57, #59 and #61 are all merged into it. The docs merge is
+  docs-only and skipped by the workflow path-ignore, so the last full code build is `72dc9d7f`.
 - CI: `.github/workflows/build-reext9-1322.yml` builds on every push to the branch (docs-only pushes are skipped) and publishes a GitHub release. The build step passes `GH_TOKEN` (from `github.token`) so the plugin-analyzer download can authenticate.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green run: run `51956361300` (Build #49) on `be1f6d05`; latest published release is
-  **`v13.2.2-reext-49`** (Build #49, 2026-12-26).
+- Last fully green main run: run `51970644181` (Build #57) on `72dc9d7f`; latest published release is
+  **`v13.2.2-reext-57`** (Build #57, 2026-12-26).
 - Known remaining tasks are tracked as GitHub issues #18 (device visual QA + over-the-top update
   check) and #45 (deeper classic `ChatActivity` chrome parity) and in [REEXT9.md](REEXT9.md).
-  Closed classic-cut issues: #4-#17, #33, #36-#40, #47, #49; final build check #19 closed once the
-  `be1f6d05` build went green.
+  Closed classic-cut issues: #4-#17, #33, #36-#40, #47, #49, #54, #56, #58, #60; closed tracking audit
+  #53 and final build check #19 (closed once the main builds went green).
 
 ## In-app updater
 
@@ -155,12 +156,24 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
     (Extera corner helper), 20dp name/status header, underlined `EditTextBoldCursor` fields, inline
     info text + share-phone checkbox, classic photo rows; notes kept with `contactNoteLengthLimit`,
     `MediaDataController.getEntities` entities and `addContact(user, note, ...)`.
+  - #55 (`5367efae`, issue #54): solid `LPhotoPaintView` editing toolbar (#148) and classic
+    `TextMessageEnterTransition` landing position.
+  - #57 (`af8f7ae1`, issue #56): classic profile rating-badge offsets and collectible gift pattern
+    anchor.
+  - #59 (`8cbaf4c4`, issue #58): `CaptionContainerView` classic flat emoji panel (removed
+    `glassDesignForEmojiView = true`).
+  - #61 (`72dc9d7f`, issue #60): `ProfileActivity` restored the classic static saved-music row
+    (`musicRow`/`VIEW_TYPE_MUSIC`, `ProfileMusicView.setStaticMode(true)`, tap opens
+    `onSavedMusicClick()`), wired through click/`isEnabled`/`getItemViewType`/`fillPositions` and
+    `updateColors`, and removed the hidden modern header `musicView`/`balanceView` overlay wiring.
+    Extera `NowPlayingCard`/now-playing rows stay independent; `ProfileBalanceView` and
+    `ProfileWalletCardDialog` classes remain in the tree.
 
 ### Remaining classic cuts
 
-All original classic-cut issues #7-#17 and #33-#40, #47, #49 are closed, as is the final build
-check #19 (run `51956361300` on `be1f6d05` went green and published `v13.2.2-reext-49`). Remaining
-open items:
+All original classic-cut issues #7-#17 and #33-#40, #47 and #49 are closed, as are the follow-up
+cuts #54, #56, #58 and #60 (PRs #55, #57, #59, #61), and the final build check #19. Tracking audit
+issue #53 is closed; the remaining open items are:
 
 - **#45**: deeper `ChatActivity` chrome architecture parity (dedicated classic `bottomOverlayChat`
   bar with 51/67dp dynamic height and classic button prefs, standalone classic 42dp page-down/
