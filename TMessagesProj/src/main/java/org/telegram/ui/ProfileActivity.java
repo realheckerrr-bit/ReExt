@@ -1315,6 +1315,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         private int currentColor;
         private Paint paint = new Paint();
+        private final RectF drawProfilePatternRect = new RectF();
 
         public TopView(Context context) {
             super(context);
@@ -1492,7 +1493,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         canvas.clipRect(0, 0, getMeasuredWidth(), y1);
                         float atop = actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0;
                         float maxExpand = getHeaderOnlyExtraHeight() + atop + (actionBar.getHeight() - atop) / 2f;
-                        StarGiftPatterns.drawProfileAnimatedPattern(canvas, emoji, getMeasuredWidth(), maxExpand, calculateHeaderExtraDiff(), avatarContainer, 1.0f);
+                        // ReExt9 classic: forkgram-classic #130 anchors the pattern box to the real
+                        // left-anchored avatar rect (scale included), grown about its centre to the
+                        // dp(96) the maths expects, with the top pinned dp(20) under the real top.
+                        final float patternRx = avatarContainer.getX();
+                        final float patternRy = avatarContainer.getY();
+                        final float patternRw = avatarContainer.getWidth() * avatarContainer.getScaleX();
+                        final float patternRh = avatarContainer.getHeight() * avatarContainer.getScaleY();
+                        final float patternHalf = Math.max(AndroidUtilities.dpf2(48f), Math.max(patternRw, patternRh) / 2f);
+                        final float patternTop = patternRy + AndroidUtilities.dpf2(20f);
+                        drawProfilePatternRect.set(
+                                patternRx + patternRw / 2f - patternHalf,
+                                patternTop,
+                                patternRx + patternRw / 2f + patternHalf,
+                                patternTop + patternHalf * 2f
+                        );
+                        StarGiftPatterns.drawProfileAnimatedPattern(canvas, emoji, getMeasuredWidth(), maxExpand, calculateHeaderExtraDiff(), drawProfilePatternRect, 1.0f);
                         canvas.restore();
                     }
                 }
@@ -5998,7 +6014,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         ratingView.setResourcesProvider(resourcesProvider);
         checkStarRatingVisible();
         ratingView.setDelegate(visibility -> {
-            onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(lastOnlineTextViewX, lastOnlineTextRatingPadding));
+            onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(lastOnlineTextViewX));
             onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(lastOnlineTextViewY));
         });
         ratingView.setOnClickListener(this::showStarRatingBottomSheet);
@@ -6990,7 +7006,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         nameTextView.setTranslationX(nameTextViewX);
         nameTextView.setTranslationY(Math.max(minNameY, nameTextViewY));
-        onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(onlineTextViewX, onlineTextRatingPadding * Math.min(1f, diff)));
+        onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(onlineTextViewX));
         onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(Math.max(minOnlineY, onlineTextViewY)));
 
         updateActionsPosition();
@@ -9387,7 +9403,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         nameTextView.setTranslationX(AndroidUtilities.dpf2(18f) - nameTextView.getLeft());
                         // ReExt9 classic: classic expanded-name offsets 38/18.
                         nameTextView.setTranslationY(newTop + h - getActionsExtraHeight() - dpf2(38f) - nameTextView.getBottom() + additionalTranslationY);
-                        onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(dpf2(16) - onlineTextView.getLeft(), 0));
+                        onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(dpf2(16) - onlineTextView.getLeft()));
                         onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(newTop + h - getActionsExtraHeight() - dpf2(18) - onlineTextView.getBottom() + additionalTranslationY));
                         updateCollectibleHint();
                     }
@@ -9653,7 +9669,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         nameX = AndroidUtilities.dpf2(18f) - params.leftMargin;
         params = (FrameLayout.LayoutParams) onlineTextView.getLayoutParams();
         onlineX = AndroidUtilities.dpf2(16f) - params.leftMargin;
-        onlineTextRatingPadding = hasFallbackPhoto ? 0 : onlineTextView.getPaddingLeft();
 
         if (playProfileAnimation != 2)
             storyView.setAlpha(1f);
@@ -16952,7 +16967,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (self && hasFallbackPhoto) {
             customPhotoOffset = dp(28) * photoDescriptionProgress;
             if (onlineTextView != null) {
-                onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(lastOnlineTextViewX, lastOnlineTextRatingPadding));
+                onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(lastOnlineTextViewX));
                 avatarContainer2.invalidate();
             }
         }
@@ -16991,25 +17006,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private float lastOnlineTextViewX;
     private float getOnlineTextViewTranslationXWithOffsets(float onlineX) {
-        return getOnlineTextViewTranslationXWithOffsets(onlineX, onlineTextRatingPadding);
-    }
-
-    private float getOnlineTextViewTranslationXWithOffsets(float onlineX, float ratingPadding) {
         lastOnlineTextViewX = onlineX;
-        lastOnlineTextRatingPadding = ratingPadding;
-        final float expanded = Utilities.clamp01(playProfileAnimation == 2 ? 1 : avatarAnimationProgress >= 1 || playProfileAnimation == 0 ? currentExpandAnimatorValue : 0);
-        final float ratingVisibility = ratingView != null ? ratingView.getVisibilityFactor() : 0;
-        return onlineX + ratingPadding * ratingVisibility * (1f - expanded) + Math.max(0, (customPhotoOffset + getRatingViewTranslationXOffset()) * expanded);
+        // ReExt9 classic: restore the 11.9.5.0 unconditional rating-badge X offset. The
+        // redesign gated it by avatar expand progress, so at rest the badge landed dp(22)
+        // too far left against the classic small left avatar instead of in the name/status block.
+        return onlineX + customPhotoOffset + getRatingViewTranslationXOffset();
     }
-
-    // centered subtitle with star rating keeps its position as it was before accounting for padding
-    private float onlineTextRatingPadding, lastOnlineTextRatingPadding;
 
     private float lastOnlineTextViewY;
     private float getOnlineTextViewTranslationYWithOffsets(float onlineY) {
         lastOnlineTextViewY = onlineY;
-        final float expanded = Utilities.clamp01(playProfileAnimation == 2 ? 1 : avatarAnimationProgress >= 1 || playProfileAnimation == 0 ? currentExpandAnimatorValue : 0);
-        return onlineY + getRatingViewTranslationYOffset() * (1.0f - expanded);
+        // ReExt9 classic: restore the unconditional 11.9.5.0 rating-badge Y offset.
+        return onlineY + getRatingViewTranslationYOffset();
     }
 
     private float lastRatingViewTranslationXOffset;
