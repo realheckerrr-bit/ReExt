@@ -5,16 +5,18 @@
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: docs refresh on top of `be1f6d05` (merge of PR #50, ContactAddActivity classic layout); the
-  classic backlog PRs #22-#44, #46, #48 and #50 are merged into it. The docs merge commit is
-  docs-only and skipped by the workflow path-ignore, so the last full code build is `be1f6d05`.
-- Last fully green run: `51956361300` (Build #49) on `be1f6d05`; latest published release is
-  **`v13.2.2-reext-49`** (Build #49, 2026-12-26), `ReExt-13.2.2-full-arm64-v8a.apk`.
-- Final build check #19 is closed; open follow-ups are #45 (deeper classic `ChatActivity` chrome
-  architecture parity) and #18 (device visual QA + over-the-top update check).
+- HEAD: docs refresh on top of `72dc9d7f` (merge of PR #61, classic profile
+  saved-music row); the classic backlog PRs #22-#50, #55, #57, #59 and #61 are merged into it. The
+  docs merge commit is docs-only and skipped by the workflow path-ignore, so the last full code
+  build is `72dc9d7f`.
+- Last fully green main run: `51970644181` (Build #57) on `72dc9d7f`; latest
+  published release is **`v13.2.2-reext-57`** (Build #57, 2026-12-26),
+  `ReExt-13.2.2-full-arm64-v8a.apk`.
+- Final build check #19 and audit issue #53 are closed; open follow-ups are #45 (deeper classic
+  `ChatActivity` chrome architecture parity) and #18 (device visual QA + over-the-top update check).
 - Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
-  `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch were
-  removed/deleted after merge.
+  `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch and
+  follow-up cuts were removed/deleted after merge.
 - Base commit (vendored source): `fd545b87` `ReExt9: vendor exteraGram 13.2.2 source as the new base (classic 9.6.6 UI to be applied on top)`
 - Fallback branch: `reext-9.6.6-port` (9.6.6 base + badges/inline-math work, older signed APKs)
 
@@ -171,9 +173,12 @@ without any app-side logging.
 
 ## Open items / next actions (for the next agent)
 
-1. The stage-2 run on `eb9a843b` is green and `v13.2.2-reext-5` is published; CI remains the only
-   build path (the workflow builds every push to `reext-13.2.2-ui`, except docs-only pushes).
-2. Finish the non-default parts of the revert: `LiteMode` blur/glass flags, `BlurredBackgroundDrawable`, profile header, glass engine — each as its own commit so a regression is easy to bisect.
+1. CI remains the only build path (the workflow builds pushes to `reext-13.2.2-ui`, except
+   docs-only pushes, and `workflow_dispatch` runs on feature branches; every successful run
+   publishes `v13.2.2-reext-<run_number>`). Verify a branch with dispatch, merge, then confirm the
+   main push run is green and its release is `releases/latest`.
+2. Remaining UI work is tracked in #45 (deeper classic `ChatActivity` chrome architecture) and #18
+   (device visual QA + over-the-top update check); #53's follow-up audit is closed.
 3. Visual QA on device: drawer mode vs bottom tabs, solar icon coverage, flat sections, no glass outlines.
 4. If a change turns out to be too divergent, the previous signed APK is always available:
    `v13.2.2-reext-4` (stage-1 build) and the `reext-9.6.6-port` artifacts.
@@ -286,9 +291,15 @@ which `Theme.fallbackKeys` resolves — readable, but the *alpha* differs from t
 is why it still looked wrong.
 
 Device-QA watch item: the early return in `setBlurredBackgroundDrawableFactory` is global, so the
-story-recorder emoji panel also loses its glass button pills when glass is off. Its icons stay light
-(`glassDesignForEmojiView` is still true there), so this should be neutral or better, but check the
-backspace/search buttons over a bright camera preview.
+story-recorder emoji panel also loses its glass button pills when glass is off. PR #59 (`8cbaf4c4`,
+issue #58) removed `CaptionContainerView`'s `glassDesignForEmojiView = true`, so that panel now takes
+the classic flat palette/keys too; check the backspace/search buttons over a bright camera preview.
+
+### Story-recorder caption emoji panel (resolved 2026-12-26, issue #58)
+
+`CaptionContainerView` had `glassDesignForEmojiView = true`; an earlier note here wrongly called that
+intentional. forkgram-classic #24 removes it, and PR #59 (`8cbaf4c4`) removed the flag so the story
+caption emoji panel uses the classic flat palette instead of the light glass one.
 
 ### Sheet corners live in the PNG, not in code (resolved 2026-12-21)
 
@@ -349,11 +360,6 @@ Verified 2026-12-21; each was suspected modern chrome and turned out fine:
 - **`ChatActivityBlurredRoundButton`**: radius is `BUTTON_SIZE/2f` — a circle, the classic shape.
 - **`DialogCell`**: the only `addRoundRect` uses the thumb image's own `getRoundRadius()`. No
   modern chrome.
-- **`CaptionContainerView:318` `glassDesignForEmojiView = true`**: looks like the same mis-gating bug
-  as the chat emoji panel, but it is **intentional**. This is the story-recorder caption editor over
-  a camera preview (`setHintColor(0xffffffff)`, `BlurringShader.StoryBlurDrawer`), so the light glass
-  palette is there for legibility. Forcing the classic dark themed keys would make it unreadable.
-  Do not "fix" this one.
 
 ### Lock keypad (resolved 2026-12-21, `[classic] #134`)
 
@@ -477,7 +483,7 @@ the developer's GitHub repo `realheckerrr-bit/ReExt`:
 - CI: run `51590240786` in progress on `4689d06c` (final head after docs PRs remains docs-only, so it
   does not cancel the build). Docs-only pushes are skipped by the workflow paths-ignore.
 
-## 2026-12-24/26 - classic backlog batch completed (PRs #22-#50)
+## 2026-12-24/26 - classic backlog batch completed (PRs #22-#50, #55, #57, #59, #61)
 
 All classic-cut tracker issues #7-#17, #33 and #36-#40 were implemented as focused PRs (each merged
 through a PR after a green branch CI run, then worktree/branch deleted and main pulled):
@@ -517,9 +523,31 @@ through a PR after a green branch CI run, then worktree/branch deleted and main 
   `updateCustomPhotoInfo()` runs `TransitionManager` and toggles `oldPhotoCell` visibility. Note:
   classic forkgram had no notes field; the underlined note field is a Re:Ext-only preservation of
   13.2.2/Extera note editing.
-- Final main build: run `51956361300` (Build #49) on `be1f6d05` - success, release
-  `v13.2.2-reext-49` published. Final main worktree clean, synced to origin.
+- #51 (`142c0161`) and #52 (`9ccf019a`): docs-only refreshes (skipped by CI path-ignore).
+- #55 (`5367efae`, issue #54): solid `LPhotoPaintView` editing toolbar (#148) and classic
+  `TextMessageEnterTransition` landing position.
+- #57 (`af8f7ae1`, issue #56): classic profile rating-badge offsets and collectible gift pattern
+  anchor.
+- #59 (`8cbaf4c4`, issue #58): `CaptionContainerView` classic flat emoji panel (removed
+  `glassDesignForEmojiView = true`).
+- #61 (`72dc9d7f`, issue #60): `ProfileActivity` restored the classic static saved-music
+  row (`musicRow`/`VIEW_TYPE_MUSIC`, `ProfileMusicView.setStaticMode(true)`, tap opens
+  `onSavedMusicClick()`), wired in click/`isEnabled`/`getItemViewType`/`fillPositions` and
+  `updateColors`, and removed the hidden modern header `musicView`/`balanceView` overlay wiring
+  (`updateMusicPosition()`, `setParentExpanded`, glass factory, addView, color/visibility updates).
+  Extera `NowPlayingCard`/now-playing rows stay independent; `ProfileBalanceView` and
+  `ProfileWalletCardDialog` remain in the tree but are no longer created from `ProfileActivity`.
+- Release/push behavior: the workflow builds pushes to `reext-13.2.2-ui` (except docs-only) with
+  concurrency group `reext9-1322-<ref>` and `cancel-in-progress`, so a later push can cancel an
+  in-progress main run; `workflow_dispatch` feature-branch runs verify a branch and also publish a
+  release because every successful run runs the release step with tag `v13.2.2-reext-<run_number>`.
+  Consequence: feature-branch verification builds (#50, #51, #52, #55) exist as releases; the
+  authoritative build is the newest successful main push run (verified below), which the updater
+  picks via `releases/latest`.
+- Final main build: run `51970644181` (Build #57) on `72dc9d7f` - success, release
+  `v13.2.2-reext-57` published as latest. Final main worktree clean, synced to origin.
 - Open: #45 (deeper ChatActivity architecture parity), #18 (device QA + OTA update check).
-  A follow-up audit subagent hit the provider usage limit; manual spot-checks of the merged classic
-  files found no new blocker beyond the deferred ChatActivity architecture work in #45. Device QA
-  (#18) remains the open visual verification step.
+  Audit issue #53 closed after the follow-up cuts landed (audit subagent was unavailable at the
+  provider usage limit; manual diff/marker audits covered the classic ProfileActivity marked diff
+  and frozen/non-frozen files). No remaining pure visual classic cut beyond the deferred #45
+  architecture work was found. Device QA (#18) remains the open visual verification step.
