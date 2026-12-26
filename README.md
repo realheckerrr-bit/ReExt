@@ -158,15 +158,15 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
 
 ### Remaining classic cuts
 
-All original classic-cut issues #7-#17 and #33-#40, #47, #49 are closed. Remaining open items:
+All original classic-cut issues #7-#17 and #33-#40, #47, #49 are closed, as is the final build
+check #19 (run `51956361300` on `be1f6d05` went green and published `v13.2.2-reext-49`). Remaining
+open items:
 
 - **#45**: deeper `ChatActivity` chrome architecture parity (dedicated classic `bottomOverlayChat`
   bar with 51/67dp dynamic height and classic button prefs, standalone classic 42dp page-down/
   mention/search control views, classic `bottomMessagesActionContainer` action mode). #38 restored
   the flat visual controls inside the existing 13.2.2 chat layouts.
 - **#18**: device visual QA and over-the-top update check (CI verifies compilation only).
-- **#19**: final build/release verification for the merged classic batch; closed once the
-  `be1f6d05` build (run `51956361300`) went green.
 
 The full per-file cut list and architecture constraints are in REEXT9.md.
 
