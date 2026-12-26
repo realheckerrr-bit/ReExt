@@ -31,15 +31,16 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: docs refresh on top of `4689d06c` (`Merge pull request #3`, audio cuts); agent branches
-  `reext-13.2.2-ui-agent1`, `-agent2`, `-agent3` are pushed and merged via PRs #3, #2, #1.
+- HEAD: docs refresh on top of `be1f6d05` (merge of PR #50, `ContactAddActivity` classic layout);
+  the classic backlog PRs #22-#44, #46, #48 and #50 are all merged into it.
 - CI: `.github/workflows/build-reext9-1322.yml` builds on every push to the branch (docs-only pushes are skipped) and publishes a GitHub release. The build step passes `GH_TOKEN` (from `github.token`) so the plugin-analyzer download can authenticate.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green run: run `51393808392` on `1d893ca1`; latest published release is
-  **`v13.2.2-reext-22`** (Build #22).
-- Current build: run **`51590240786`** on `4689d06c` (merged classic batch + PRs #1-#3) — tracked
-  in issue #19. Merging further PRs cancels older in-progress runs by design.
-- Known remaining tasks are tracked as GitHub issues #5-#19 and in [REEXT9.md](REEXT9.md).
+- Last fully green run: run `51956361300` (Build #49) on `be1f6d05`; latest published release is
+  **`v13.2.2-reext-49`** (Build #49, 2026-12-26).
+- Known remaining tasks are tracked as GitHub issues #18 (device visual QA + over-the-top update
+  check) and #45 (deeper classic `ChatActivity` chrome parity) and in [REEXT9.md](REEXT9.md).
+  Closed classic-cut issues: #4-#17, #33, #36-#40, #47, #49; final build check #19 closed once the
+  `be1f6d05` build went green.
 
 ## In-app updater
 
@@ -131,18 +132,41 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
 - Agent PR #3 (`13e98e49`): `AudioPlayerAlert` (#120) and `ChatAttachAlertAudioLayout` (#119)
   classic audio UI — player panel height, my-list delete/unsave, `TL_getSavedMusic` retry, flat 56dp
   search bar with opaque backdrop/hairline, auto-refresh menu off by default, no embedded cover parsing.
+- Classic backlog batch PRs #22-#44:
+  - #23 (`b34a04a2`) business screens flat layouts (#14); #24 (`4221fa43`) cells diffs (#13);
+    #25 (`9bfbf0c8`) ActionBar components (#10); #26 (`207200e9`) components diffs (#12);
+    #27 (`61d4c998`) settings and auxiliary activities (#15); #28 (`5eff662c`) classic dialogs flat UI
+    (#9); #29 (`ecab3199`) PhotoViewer send icon + 3-arg `enableStickerMode` (#17);
+    #30 (`46f3399a`) story recorder and caption cuts (#16); #31 (`2d70fd18`) attachment picker and
+    preview cuts (#11); #32 (`e2606331`) flat profile story bottom bar (#7); #34 (`b2ba2836`) settings
+    drawer/links routing fix (#33); #35 (`d4ecbbb8`) full-width flat chat input bar + chat chrome cuts
+    (#8); #41 (`34fea121`) compose shadow, classic pull-down bottom panel, bot keyboard background
+    (#36); #42 (`5b26a536`) classic message-panel send/voice controls (#37); #43 (`b713d129`) settings
+    gray header, QR share flat controls, account hint, profile gifts anchoring (#40); #44 (`47a1f3c3`)
+    RichEditor and RichEditorToolbar flat cuts (#39).
+  - #22 (`7b8d26e5`) exposes `hasClassicSolidHeader` for `BaseFragmentSimpleGlass` (CI fix).
+  - #46 (`fd754a1a`) classic flat chat chrome controls (#38): flat `BotCommandsMenuContainer` +
+    mention panel, inline 48dp channel-bar icons and classic Start button, solid 42dp chat side
+    controls, flat action-mode text buttons, underline hashtag tabs, flat topics tabs; 13.2.2 public
+    APIs and Extera select/long-press-forward features preserved.
+  - #48 (`4a49d185`) drops the `PERFORMANCE_CLASS_LOW` gate on `TextMessageEnterTransition` and
+    flattens the four `CommunitySheet` lists with `setSections(0, 0, false)` (#47).
+  - #50 (`be1f6d05`) `ContactAddActivity` classic flat white `ScrollView` form (#49): 60dp avatar
+    (Extera corner helper), 20dp name/status header, underlined `EditTextBoldCursor` fields, inline
+    info text + share-phone checkbox, classic photo rows; notes kept with `contactNoteLengthLimit`,
+    `MediaDataController.getEntities` entities and `addContact(user, note, ...)`.
 
 ### Remaining classic cuts
 
-Known remaining work is tracked in GitHub issues #7-#17 (classic cuts + PhotoViewer follow-ups) and
-#18 (device QA). Highlights:
+All original classic-cut issues #7-#17 and #33-#40, #47, #49 are closed. Remaining open items:
 
-- `ProfileActivity`, `DialogsActivity` and `ChatActivity` remaining clusters (glass remnants, header
-  metrics, section handling).
-- Remaining forkgram diffs across `ActionBar` components, attachment/picker layouts, `Components`,
-  `Cells`, `Business` screens, settings/auxiliary activities, and stories/recorder.
-- `PhotoViewer` skipped hunks (send icon compatibility, sticker-mode overload follow-up).
-- Device visual QA and over-the-top update check (CI verifies compilation only).
+- **#45**: deeper `ChatActivity` chrome architecture parity (dedicated classic `bottomOverlayChat`
+  bar with 51/67dp dynamic height and classic button prefs, standalone classic 42dp page-down/
+  mention/search control views, classic `bottomMessagesActionContainer` action mode). #38 restored
+  the flat visual controls inside the existing 13.2.2 chat layouts.
+- **#18**: device visual QA and over-the-top update check (CI verifies compilation only).
+- **#19**: final build/release verification for the merged classic batch; closed once the
+  `be1f6d05` build (run `51956361300`) went green.
 
 The full per-file cut list and architecture constraints are in REEXT9.md.
 

@@ -1,18 +1,20 @@
-# ReExt9 — Handover (as of 2026-12-09)
+# ReExt9 — Handover (as of 2026-12-26)
 
 > Full 9.6.6-UI exteraGram-style app is being built as **ReExt9 v13.2.2** = exteraGram **13.2.2 source + classic 9.6.6 UI**.
 
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: docs refresh on top of `ea042eac` (README PR #20), which follows merged agent PRs #1-#3 and
-  classic batch `f1cde55a`; last code commit on the sync point is `4689d06c` (PR #3, audio cuts).
-- Agent branches (pushed and merged): `reext-13.2.2-ui-agent1` -> PR #3, `-agent2` -> PR #2,
-  `-agent3` -> PR #1.
-- Last fully green run: `51393808392` on `1d893ca1`; latest published release is
-  **`v13.2.2-reext-22`** (Build #22, 2026-12-23), `ReExt-13.2.2-full-arm64-v8a.apk`.
-- Current build in progress: run `51590240786` on `4689d06c` (issue #19). The workflow concurrency
-  group cancels older in-progress runs on newer pushes, so check the run for the final head.
+- HEAD: docs refresh on top of `be1f6d05` (merge of PR #50, ContactAddActivity classic layout); the
+  classic backlog PRs #22-#44, #46, #48 and #50 are merged into it. The docs merge commit is
+  docs-only and skipped by the workflow path-ignore, so the last full code build is `be1f6d05`.
+- Last fully green run: `51956361300` (Build #49) on `be1f6d05`; latest published release is
+  **`v13.2.2-reext-49`** (Build #49, 2026-12-26), `ReExt-13.2.2-full-arm64-v8a.apk`.
+- Final build check #19 is closed; open follow-ups are #45 (deeper classic `ChatActivity` chrome
+  architecture parity) and #18 (device visual QA + over-the-top update check).
+- Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
+  `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch were
+  removed/deleted after merge.
 - Base commit (vendored source): `fd545b87` `ReExt9: vendor exteraGram 13.2.2 source as the new base (classic 9.6.6 UI to be applied on top)`
 - Fallback branch: `reext-9.6.6-port` (9.6.6 base + badges/inline-math work, older signed APKs)
 
@@ -474,3 +476,50 @@ the developer's GitHub repo `realheckerrr-bit/ReExt`:
   Known issue #4 was a closed Quickdraw tracker.
 - CI: run `51590240786` in progress on `4689d06c` (final head after docs PRs remains docs-only, so it
   does not cancel the build). Docs-only pushes are skipped by the workflow paths-ignore.
+
+## 2026-12-24/26 - classic backlog batch completed (PRs #22-#50)
+
+All classic-cut tracker issues #7-#17, #33 and #36-#40 were implemented as focused PRs (each merged
+through a PR after a green branch CI run, then worktree/branch deleted and main pulled):
+
+- #22 (`7b8d26e5`): expose `hasClassicSolidHeader` for `BaseFragmentSimpleGlass` (CI fix).
+- #23 (`b34a04a2`, #14) business screens remaining flat layouts; #24 (`4221fa43`, #13) cells diffs;
+  #25 (`9bfbf0c8`, #10) ActionBar components; #26 (`207200e9`, #12) components diffs;
+  #27 (`61d4c998`, #15) settings and auxiliary activity flat cuts; #28 (`5eff662c`, #9) classic
+  dialogs flat UI; #29 (`ecab3199`, #17) PhotoViewer classic send icon + 3-arg `enableStickerMode`;
+  #30 (`46f3399a`, #16) story recorder and caption cuts; #31 (`2d70fd18`, #11) attachment picker and
+  preview flat cuts; #32 (`e2606331`, #7) flat profile story bottom bar; #34 (`b2ba2836`, #33) fix
+  settings drawer/links opening own profile; #35 (`d4ecbbb8`, #8) full-width flat chat input bar and
+  chat chrome cuts; #41 (`34fea121`, #36) compose shadow, classic pull-down bottom panel, bot keyboard
+  background; #42 (`5b26a536`, #37) classic message-panel send/voice controls; #43 (`b713d129`, #40)
+  settings gray header, QR share flat controls, account hint, profile gifts anchoring; #44
+  (`47a1f3c3`, #39) RichEditor and RichEditorToolbar flat cuts.
+- #46 (`fd754a1a`, #38): classic flat chat chrome controls in the existing 13.2.2 layouts - flat
+  `BotCommandsMenuContainer` fallback (opaque window background + sheet shadow, offset refresh, no
+  outline clip), no frosted mention/controls backgrounds, flat inline 48dp channel-bar icons with no
+  glass capsules/accent pill and classic 8dp-radius full-width Start button, solid 42dp side controls
+  with `floating_shadow` + `key_chat_goDownButton`, flat action-mode Reply/Forward/Select text
+  buttons, underline hashtag tabs, flat topics tabs. Preserved `BotCommandsMenuContainer`/
+  `MentionsContainerView`/`ControlsView` setters, public `ChatActivityChannelButtonsLayout` APIs,
+  Extera select button and long-press forward. Deeper architecture parity deferred to #45.
+- #48 (`4a49d185`, #47): removed the `PERFORMANCE_CLASS_LOW` gate around `TextMessageEnterTransition`
+  in `ChatListItemAnimator` and flattened the four `CommunitySheet` lists with `setSections(0, 0, false)`.
+- #50 (`be1f6d05`, #49): `ContactAddActivity` restored to the classic pre-12.0 flat white
+  `ScrollView` + `LinearLayout` form - 60dp avatar (`ExteraConfig.getAvatarCorners(60)`), classic
+  20dp name/status header at 80dp offset, underlined `EditTextBoldCursor` first/last/note fields with
+  classic margins and note bottom-padding alignment, inline `infoTextView` and share-phone
+  `CheckBoxCell` (checked by default), classic photo `TextCell` rows added directly to the layout
+  with `TransitionManager` visibility updates, `ThemeBind` dynamic colors/selectors. Notes still use
+  `contactNoteLengthLimit`, `MediaDataController.getEntities`, `addContact(user, note, ...)` and
+  `focusNotes`; kept simpleActionBar done button, weak observers, `imageUpdater`, `getResourceProvider`,
+  `isSupportEdgeToEdge`, `getListViewForSimpleGlass` (returns null), `onThemeColorsChanged`,
+  `addThemeColorKeys`. Avatar info text (hidden/visible phone) is updated in `updateAvatarLayout()`;
+  `updateCustomPhotoInfo()` runs `TransitionManager` and toggles `oldPhotoCell` visibility. Note:
+  classic forkgram had no notes field; the underlined note field is a Re:Ext-only preservation of
+  13.2.2/Extera note editing.
+- Final main build: run `51956361300` (Build #49) on `be1f6d05` - success, release
+  `v13.2.2-reext-49` published. Final main worktree clean, synced to origin.
+- Open: #45 (deeper ChatActivity architecture parity), #18 (device QA + OTA update check).
+  A follow-up audit subagent hit the provider usage limit; manual spot-checks of the merged classic
+  files found no new blocker beyond the deferred ChatActivity architecture work in #45. Device QA
+  (#18) remains the open visual verification step.
