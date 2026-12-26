@@ -206,7 +206,8 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
         });
         foundChatsView.setClipToPadding(false);
         foundChatsView.setVisibility(View.GONE);
-        foundChatsView.setSections();
+        // [classic] flat full-width rows: zero the modern section inset and radius
+        foundChatsView.setSections(0, 0, false);
         foundChatsView.adapter.setApplyBackground(false);
         foundChatsView.setPadding(0, AndroidUtilities.statusBarHeight + dp(52), 0, AndroidUtilities.navigationBarHeight);
 
@@ -726,7 +727,8 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
 
             listView = new UniversalRecyclerView(context, currentAccount, 0, CommunitySheet.this::fillItemsCommunity,
                 CommunitySheet.this::onClickCommunity, CommunitySheet.this::onLongClickCommunity, resourcesProvider);
-            listView.setSections();
+            // [classic] flat full-width rows: zero the modern section inset and radius
+            listView.setSections(0, 0, false);
             listView.adapter.setApplyBackground(false);
             listView.setClipToPadding(false);
             listView.setPadding(0, 0, 0, AndroidUtilities.navigationBarHeight + dp(12 + 48));
@@ -861,7 +863,8 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
 
             listView = new UniversalRecyclerView(context, currentAccount, 0, CommunitySheet.this::fillItemsChatsToAdd,
                     CommunitySheet.this::onClickChatToAdd, null, resourcesProvider);
-            listView.setSections();
+            // [classic] flat full-width rows: zero the modern section inset and radius
+            listView.setSections(0, 0, false);
             listView.adapter.setApplyBackground(false);
             listView.setClipToPadding(false);
             listView.setPadding(0, 0, 0, AndroidUtilities.navigationBarHeight + dp(12 + 48));
@@ -938,7 +941,8 @@ public class CommunitySheet extends BottomSheet implements NotificationCenter.No
 
             listView = new UniversalRecyclerView(context, currentAccount, 0, CommunitySheet.this::fillItemsRequests,
                     CommunitySheet.this::onClickRequest, null, resourcesProvider);
-            listView.setSections();
+            // [classic] flat full-width rows: zero the modern section inset and radius
+            listView.setSections(0, 0, false);
             listView.adapter.setApplyBackground(false);
             listView.setClipToPadding(false);
             listView.setPadding(0, 0, 0, AndroidUtilities.navigationBarHeight + dp(12 + 48));
