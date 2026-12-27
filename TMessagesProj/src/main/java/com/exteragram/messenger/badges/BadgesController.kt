@@ -65,6 +65,13 @@ object BadgesController {
 
     private fun isReExtDeveloper(id: Long): Boolean = id == REEXT_DEVELOPER_ID
 
+    // Official Re:Ext Telegram channels: extera's API does not know about this fork either, so pin them here.
+    // Null text makes the badge bulletin use the localized OfficialChannel string with the channel title.
+    private val REEXT_OFFICIAL_CHANNEL_IDS = setOf(5704846399L, 5956064263L)
+    val REEXT_OFFICIAL_BADGE = BadgeDTO(5253643754979494754L, null)
+
+    private fun isReExtOfficialChannel(id: Long): Boolean = REEXT_OFFICIAL_CHANNEL_IDS.contains(id)
+
     init {
         val profileDao = ExteraDatabase.getInstance().profileDao()
         apiBadgeSource = ApiBadgeSource(profileDao)
@@ -108,6 +115,9 @@ object BadgesController {
                 is TLRPC.User -> obj.id to true
                 is TLRPC.Chat -> obj.id to false
                 else -> return null
+            }
+            if (!isUser && isReExtOfficialChannel(id)) {
+                return REEXT_OFFICIAL_BADGE
             }
             if (!isUser && isTrusted(id)) {
                 return TRUSTED_BADGE
@@ -156,7 +166,7 @@ object BadgesController {
     }
 
     fun isExtera(id: Long): Boolean {
-        return isReExtDeveloper(id) || apiBadgeSource.isDeveloper(id)
+        return isReExtDeveloper(id) || isReExtOfficialChannel(id) || apiBadgeSource.isDeveloper(id)
     }
 
     fun isExtera(chat: TLRPC.Chat?): Boolean {
@@ -165,6 +175,7 @@ object BadgesController {
 
     fun getDefaultBadge(peer: TLObject?): BadgeDTO? {
         val id = peerId(peer) ?: return null
+        if (peer is TLRPC.Chat && isReExtOfficialChannel(id)) return REEXT_OFFICIAL_BADGE
         if (isReExtDeveloper(id)) return REEXT_DEV_BADGE
         return if (apiBadgeSource.isDeveloper(id)) DEV_BADGE else SUPPORTER_BADGE
     }
