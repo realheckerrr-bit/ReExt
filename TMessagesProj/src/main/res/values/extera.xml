@@ -1156,6 +1156,10 @@
     <string name="ReExtAppUpdate">Update Re:Ext</string>
     <string name="ReExtAppUpdateBeta">Update Re:Ext Beta</string>
     <string name="ReExtAllowInstallPermission">Allow Re:Ext to install updates in the system settings, then try again.</string>
+    <string name="ReExtRemoteConfigRefresh">Refresh remote config</string>
+    <string name="ReExtRemoteConfigUpdated">Remote config updated</string>
+    <string name="ReExtRemoteConfigUpToDate">Remote config is up to date</string>
+    <string name="ReExtRemoteConfigFailed">Could not refresh remote config</string>
 
     <!-- Message Details -->
     <string name="Details">Details</string>

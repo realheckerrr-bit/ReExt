@@ -17,6 +17,7 @@ package com.exteragram.messenger.preferences
 import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.View
+import com.exteragram.messenger.config.ReExtRemoteConfig
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
@@ -37,6 +38,7 @@ import org.telegram.messenger.SharedConfig
 import org.telegram.messenger.browser.Browser
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.AlertDialog
+import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.LaunchActivity
@@ -56,6 +58,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         DEVELOPER,
         UPDATE_CHANNEL,
         CHECK_UPDATES,
+        REFRESH_REMOTE_CONFIG,
         CREDITS;
 
         val id: Int = ordinal + 1
@@ -90,6 +93,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(PreferenceItem.DEVELOPER, getString(R.string.DeveloperTitle), R.drawable.msg_mention, "@$DEVELOPER_USERNAME", linkAlias = "developer"))
         items.add(uCheck(PreferenceItem.UPDATE_CHANNEL, getString(R.string.ReExtUnstableUpdates), unstableUpdates, getString(R.string.ReExtUnstableUpdatesInfo), linkAlias = "unstableUpdates"))
         items.add(uButton(PreferenceItem.CHECK_UPDATES, getString(R.string.DebugMenuCheckAppUpdate), R.drawable.msg_info, "GitHub", linkAlias = "updates"))
+        items.add(uButton(PreferenceItem.REFRESH_REMOTE_CONFIG, getString(R.string.ReExtRemoteConfigRefresh), R.drawable.msg_retry, "reext-config", linkAlias = "remoteConfig"))
         items.add(uButton(PreferenceItem.CREDITS, getString(R.string.ReExtCredits), R.drawable.msg_info, "exteraGram \u00b7 forkgram", showDivider = false, linkAlias = "credits"))
         items.add(UItem.asShadow())
     }
@@ -115,6 +119,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable)
             }
             PreferenceItem.CHECK_UPDATES -> (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
+            PreferenceItem.REFRESH_REMOTE_CONFIG -> refreshRemoteConfig()
             PreferenceItem.CREDITS -> showCredits()
         }
     }
@@ -129,6 +134,24 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             return true
         }
         return super.onLongClick(item, view, position, x, y)
+    }
+
+    private var remoteConfigRefreshing = false
+
+    private fun refreshRemoteConfig() {
+        if (remoteConfigRefreshing) return
+        remoteConfigRefreshing = true
+        ReExtRemoteConfig.forceRefresh { success, updated ->
+            remoteConfigRefreshing = false
+            val activity = parentActivity
+            if (activity == null || activity.isFinishing) return@forceRefresh
+            val textRes = when {
+                !success -> R.string.ReExtRemoteConfigFailed
+                updated -> R.string.ReExtRemoteConfigUpdated
+                else -> R.string.ReExtRemoteConfigUpToDate
+            }
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(textRes)).show()
+        }
     }
 
     private fun showCredits() {
