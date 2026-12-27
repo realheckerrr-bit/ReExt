@@ -60,6 +60,7 @@ import org.telegram.ui.Components.spoilers.SpoilersTextView;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
 import java.io.File;
+import java.util.Locale;
 
 public class UpdateAppAlertDialog extends BottomSheet {
 
@@ -304,21 +305,28 @@ public class UpdateAppAlertDialog extends BottomSheet {
             downloadTask.cancel();
             downloadTask = null;
         }
+        downloading = false;
         super.dismiss();
     }
 
     protected String getDoneButtonText() {
         if (githubRelease != null) {
             File path = GithubUpdater.getDownloadedApk(getContext(), githubRelease);
-            return path.exists() && path.length() > 0 ? LocaleController.getString(R.string.AppUpdateNow) : LocaleController.getString(R.string.AppUpdateDownloadNow);
+            return GithubUpdater.isApkReady(path, githubRelease) ? LocaleController.getString(R.string.AppUpdateNow) : LocaleController.getString(R.string.AppUpdateDownloadNow);
         }
         File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
         return path.exists() ? LocaleController.getString(R.string.AppUpdateNow) : LocaleController.getString(R.string.AppUpdateDownloadNow);
     }
 
     protected String getTitleText() {
-        if (githubRelease != null && !TextUtils.isEmpty(githubRelease.name)) {
-            return githubRelease.name;
+        if (githubRelease != null) {
+            if (!TextUtils.isEmpty(githubRelease.name)) {
+                if (githubRelease.isBetaRelease() && !githubRelease.name.toLowerCase(Locale.US).contains("beta")) {
+                    return githubRelease.name + " Beta";
+                }
+                return githubRelease.name;
+            }
+            return LocaleController.getString(githubRelease.isBetaRelease() ? R.string.ReExtAppUpdateBeta : R.string.UpdateAvailable);
         }
         return LocaleController.getString(R.string.UpdateAvailable);
     }
@@ -329,9 +337,10 @@ public class UpdateAppAlertDialog extends BottomSheet {
                 return;
             }
             File path = GithubUpdater.getDownloadedApk(getContext(), githubRelease);
-            if (path.exists() && path.length() > 0) {
+            if (GithubUpdater.isApkReady(path, githubRelease)) {
+                Activity activity = (Activity) getContext();
                 dismiss();
-                UpdaterUtils.installUpdate((Activity) getContext(), path);
+                UpdaterUtils.installUpdate(activity, path);
                 return;
             }
             startGithubDownload();
@@ -371,9 +380,10 @@ public class UpdateAppAlertDialog extends BottomSheet {
                 downloading = false;
                 downloadTask = null;
                 if (getContext() instanceof Activity) {
-                    GithubUpdater.markBuildDownloaded(getContext(), githubRelease);
+                    Activity activity = (Activity) getContext();
+                    GithubUpdater.markBuildDownloaded(activity, githubRelease);
                     dismiss();
-                    UpdaterUtils.installUpdate((Activity) getContext(), file);
+                    UpdaterUtils.installUpdate(activity, file);
                 }
             }
 

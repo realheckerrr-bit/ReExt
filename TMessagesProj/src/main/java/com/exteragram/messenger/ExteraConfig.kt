@@ -416,6 +416,7 @@ var exportFolder by StringPref("")
 // Updates
 var updateScheduleTimestamp by LongPref(0L)
 var sdkUpdateScheduleTimestamp by LongPref(0L)
+var unstableUpdates by BooleanPref(BuildVars.REEXT_BETA)
 
 // Misc
 var targetLang by StringPref(TranslatorUtils.TARGET_LANG_FOLLOW_APP)

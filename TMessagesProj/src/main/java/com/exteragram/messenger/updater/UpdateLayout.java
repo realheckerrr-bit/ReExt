@@ -30,6 +30,7 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -50,6 +51,8 @@ public class UpdateLayout extends IUpdateLayout {
     private RadialProgress2 updateLayoutIcon;
     private AnimatedTextView updateTextView;
     private AnimatedTextView.AnimatedTextDrawable updateSizeTextView;
+    private GithubUpdater.DownloadTask githubDownloadTask;
+    private float githubDownloadProgress;
 
     private final Activity activity;
     private final ViewGroup sideMenuContainer;
@@ -85,18 +88,39 @@ public class UpdateLayout extends IUpdateLayout {
         updateLayout.setBackground(Theme.getSelectorDrawable(0x40ffffff, false));
         sideMenuContainer.addView(updateLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.LEFT | Gravity.BOTTOM));
         updateLayout.setOnClickListener(v -> {
-            if (!SharedConfig.isAppUpdateAvailable()) {
+            if (SharedConfig.isAppUpdateAvailable()) {
+                if (updateLayoutIcon.getIcon() == MediaActionDrawable.ICON_DOWNLOAD) {
+                    FileLoader.getInstance(currentAccount).loadFile(SharedConfig.pendingAppUpdate.document, "update", FileLoader.PRIORITY_NORMAL, 1);
+                    updateAppUpdateViews(currentAccount, true);
+                } else if (updateLayoutIcon.getIcon() == MediaActionDrawable.ICON_CANCEL) {
+                    FileLoader.getInstance(currentAccount).cancelLoadFile(SharedConfig.pendingAppUpdate.document);
+                    updateAppUpdateViews(currentAccount, true);
+                } else {
+                    AndroidUtilities.openForView(SharedConfig.pendingAppUpdate.document, activity);
+                }
                 return;
             }
-            if (updateLayoutIcon.getIcon() == MediaActionDrawable.ICON_DOWNLOAD) {
-                FileLoader.getInstance(currentAccount).loadFile(SharedConfig.pendingAppUpdate.document, "update", FileLoader.PRIORITY_NORMAL, 1);
-                updateAppUpdateViews(currentAccount,  true);
-            } else if (updateLayoutIcon.getIcon() == MediaActionDrawable.ICON_CANCEL) {
-                FileLoader.getInstance(currentAccount).cancelLoadFile(SharedConfig.pendingAppUpdate.document);
-                updateAppUpdateViews(currentAccount, true);
-            } else {
-                AndroidUtilities.openForView(SharedConfig.pendingAppUpdate.document, activity);
+            GithubUpdater.ReleaseInfo release = GithubUpdater.getPendingRelease(activity);
+            if (release == null) {
+                return;
             }
+            if (githubDownloadTask != null) {
+                githubDownloadTask.cancel();
+                githubDownloadTask = null;
+                githubDownloadProgress = 0f;
+                updateAppUpdateViews(currentAccount, true);
+                return;
+            }
+            File path = GithubUpdater.getDownloadedApk(activity, release);
+            if (GithubUpdater.isApkReady(path, release)) {
+                try {
+                    new UpdateAppAlertDialog(activity, release, currentAccount).show();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+                return;
+            }
+            startGithubDownload(release, currentAccount);
         });
 
         updateTextView = new AnimatedTextView(activity, true, true, true) {
@@ -168,35 +192,120 @@ public class UpdateLayout extends IUpdateLayout {
                 }
             }
             updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(SharedConfig.pendingAppUpdate.document.size) : null, animated);
-            if (updateLayout.getTag() != null) {
-                return;
-            }
-            updateLayout.setVisibility(View.VISIBLE);
-            updateLayout.setTag(1);
-            if (animated) {
-                updateLayout.animate().translationY(0).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(null).setDuration(180).start();
-            } else {
-                updateLayout.setTranslationY(0);
-            }
+            showUpdateLayout(animated);
         } else {
-            if (updateLayout == null || updateLayout.getTag() == null) {
-                return;
-            }
-            updateLayout.setTag(null);
-            if (animated) {
-                updateLayout.animate().translationY(dp(44)).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(new AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationEnd(Animator animation) {
-                        if (updateLayout.getTag() == null) {
-                            updateLayout.setVisibility(View.INVISIBLE);
-                        }
-                    }
-                }).setDuration(180).start();
+            GithubUpdater.ReleaseInfo release = GithubUpdater.getPendingRelease(activity);
+            if (release != null) {
+                createUpdateUI(currentAccount);
+
+                File path = GithubUpdater.getDownloadedApk(activity, release);
+                boolean showSize;
+                if (GithubUpdater.isApkReady(path, release)) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
+                    setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
+                    showSize = false;
+                } else if (githubDownloadTask != null) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
+                    updateLayoutIcon.setProgress(githubDownloadProgress, false);
+                    setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) (githubDownloadProgress * 100)), animated);
+                    showSize = false;
+                } else {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
+                    setUpdateText(LocaleController.getString(release.isBetaRelease() ? R.string.ReExtAppUpdateBeta : R.string.ReExtAppUpdate), animated);
+                    showSize = true;
+                }
+                updateSizeTextView.setText(showSize && release.assetSize > 0 ? AndroidUtilities.formatFileSize(release.assetSize) : null, animated);
+                showUpdateLayout(animated);
             } else {
-                updateLayout.setTranslationY(dp(44));
-                updateLayout.setVisibility(View.INVISIBLE);
+                hideUpdateLayout(animated);
             }
         }
+    }
+
+    private void showUpdateLayout(boolean animated) {
+        if (updateLayout.getTag() != null) {
+            return;
+        }
+        updateLayout.setVisibility(View.VISIBLE);
+        updateLayout.setTag(1);
+        if (animated) {
+            updateLayout.animate().translationY(0).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(null).setDuration(180).start();
+        } else {
+            updateLayout.setTranslationY(0);
+        }
+    }
+
+    private void hideUpdateLayout(boolean animated) {
+        if (githubDownloadTask != null) {
+            githubDownloadTask.cancel();
+            githubDownloadTask = null;
+            githubDownloadProgress = 0f;
+        }
+        if (updateLayout == null || updateLayout.getTag() == null) {
+            return;
+        }
+        updateLayout.setTag(null);
+        if (animated) {
+            updateLayout.animate().translationY(dp(44)).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (updateLayout.getTag() == null) {
+                        updateLayout.setVisibility(View.INVISIBLE);
+                    }
+                }
+            }).setDuration(180).start();
+        } else {
+            updateLayout.setTranslationY(dp(44));
+            updateLayout.setVisibility(View.INVISIBLE);
+        }
+    }
+
+    private void startGithubDownload(GithubUpdater.ReleaseInfo release, int currentAccount) {
+        if (githubDownloadTask != null) {
+            return;
+        }
+        githubDownloadProgress = 0f;
+        updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, true);
+        updateLayoutIcon.setProgress(0f, false);
+        setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, 0), true);
+        updateSizeTextView.setText(null, true);
+        final GithubUpdater.DownloadTask[] taskHolder = new GithubUpdater.DownloadTask[1];
+        taskHolder[0] = GithubUpdater.downloadApk(activity, release, new GithubUpdater.DownloadCallback() {
+            @Override
+            public void onProgress(float progress) {
+                if (githubDownloadTask != taskHolder[0]) {
+                    return;
+                }
+                githubDownloadProgress = progress;
+                if (updateLayoutIcon != null) {
+                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, false);
+                    updateLayoutIcon.setProgress(progress, true);
+                    setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) (progress * 100f)), false);
+                }
+            }
+
+            @Override
+            public void onComplete(File file) {
+                if (githubDownloadTask != taskHolder[0]) {
+                    return;
+                }
+                githubDownloadTask = null;
+                githubDownloadProgress = 0f;
+                GithubUpdater.markBuildDownloaded(activity, release);
+                updateAppUpdateViews(currentAccount, true);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (githubDownloadTask != taskHolder[0]) {
+                    return;
+                }
+                githubDownloadTask = null;
+                githubDownloadProgress = 0f;
+                updateAppUpdateViews(currentAccount, true);
+            }
+        });
+        githubDownloadTask = taskHolder[0];
     }
 
     private void setUpdateText(String text, boolean animate) {

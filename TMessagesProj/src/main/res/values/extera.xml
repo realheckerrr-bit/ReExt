@@ -1150,6 +1150,12 @@
     <string name="UpdateInstalledNotification">Update complete. Tap to open the app.</string>
     <string name="UpdateFailedToInstall">Update installation failed with error code: %d</string>
     <string name="UpdateAvailable">Update Available!</string>
+    <string name="ReExtUnstableUpdates">Unstable updates</string>
+    <string name="ReExtUnstableUpdatesInfo">Receive beta builds before they are marked stable.</string>
+    <string name="ReExtNoStableRelease">No stable release is available yet. Enable unstable updates to receive beta builds.</string>
+    <string name="ReExtAppUpdate">Update Re:Ext</string>
+    <string name="ReExtAppUpdateBeta">Update Re:Ext Beta</string>
+    <string name="ReExtAllowInstallPermission">Allow Re:Ext to install updates in the system settings, then try again.</string>
 
     <!-- Message Details -->
     <string name="Details">Details</string>
