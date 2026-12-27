@@ -13,8 +13,11 @@ package com.exteragram.messenger.updater;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.text.TextUtils;
+
+import com.exteragram.messenger.ExteraConfig;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -27,11 +30,13 @@ import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -43,22 +48,27 @@ import java.util.regex.Pattern;
 /**
  * In-app updater backed by the Re:Ext GitHub releases.
  *
- * The CI publishes every branch build as a GitHub release tagged
+ * The CI publishes main-branch builds as GitHub releases tagged
  * {@code v<versionName>-reext-<runNumber>} with the signed APK attached.
- * Builds keep the same Android versionName (13.2.2), so the build number from
- * the tag is used together with the release publish time to detect newer
- * builds; a newer versionName always wins.
+ * Beta builds are marked as GitHub prereleases and are only offered when the
+ * unstable channel is enabled. Builds keep the same Android versionName
+ * (13.2.2), so the run number baked into BuildConfig is compared against the
+ * release tag to detect newer builds; a newer versionName always wins.
  */
 public class GithubUpdater {
 
     public static final String OWNER = "realheckerrr-bit";
     public static final String REPO = "ReExt";
     public static final String API_LATEST_RELEASE = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases/latest";
+    public static final String API_RELEASES = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases?per_page=50";
     public static final String RELEASES_URL = "https://github.com/" + OWNER + "/" + REPO + "/releases";
+    public static final String ERROR_NO_STABLE_RELEASE = "NO_STABLE_RELEASE";
+    public static final String ERROR_NO_RELEASE = "NO_RELEASE";
 
     private static final String PREFS_NAME = "reext_updater";
     private static final String PREF_DOWNLOADED_BUILD = "downloaded_build";
     private static final String PREF_DOWNLOADED_AT = "downloaded_at";
+    private static final String PREF_PENDING_RELEASE = "pending_release";
     private static final int CONNECT_TIMEOUT_MS = 15_000;
     private static final int READ_TIMEOUT_MS = 25_000;
 
@@ -102,10 +112,16 @@ public class GithubUpdater {
         public String assetName;
         public String assetUrl;
         public long assetSize;
+        public String assetDigest;
         public String htmlUrl;
         public Date publishedAt;
         public String versionName;
         public int buildNumber;
+        public boolean prerelease;
+
+        public boolean isBetaRelease() {
+            return prerelease;
+        }
 
         public String getDisplayTitle() {
             if (!TextUtils.isEmpty(name)) {
@@ -154,6 +170,11 @@ public class GithubUpdater {
                     }
                 }
 
+                int installedBuild = BuildVars.REEXT_BUILD_NUMBER;
+                if (installedBuild > 0 && buildNumber > 0) {
+                    return buildNumber > installedBuild;
+                }
+
                 SharedPreferences prefs = getPrefs(context);
                 int downloadedBuild = prefs.getInt(PREF_DOWNLOADED_BUILD, 0);
                 long downloadedAt = prefs.getLong(PREF_DOWNLOADED_AT, 0L);
@@ -170,10 +191,103 @@ public class GithubUpdater {
             }
             return false;
         }
+
+        public JSONObject toJson() {
+            JSONObject json = new JSONObject();
+            try {
+                json.put("tag_name", tagName);
+                json.put("name", name);
+                json.put("changelog", changelog);
+                json.put("asset_name", assetName);
+                json.put("asset_url", assetUrl);
+                json.put("asset_size", assetSize);
+                json.put("asset_digest", assetDigest);
+                json.put("html_url", htmlUrl);
+                json.put("published_at_ms", publishedAt != null ? publishedAt.getTime() : 0L);
+                json.put("version_name", versionName);
+                json.put("build_number", buildNumber);
+                json.put("prerelease", prerelease);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            return json;
+        }
+
+        public static ReleaseInfo fromJson(JSONObject json) {
+            ReleaseInfo release = new ReleaseInfo();
+            release.tagName = json.optString("tag_name", "");
+            release.name = json.optString("name", "");
+            release.changelog = json.optString("changelog", "");
+            release.assetName = json.optString("asset_name", "");
+            release.assetUrl = json.optString("asset_url", "");
+            release.assetSize = json.optLong("asset_size", 0L);
+            release.assetDigest = json.optString("asset_digest", "");
+            release.htmlUrl = json.optString("html_url", RELEASES_URL);
+            long publishedMs = json.optLong("published_at_ms", 0L);
+            if (publishedMs > 0L) {
+                release.publishedAt = new Date(publishedMs);
+            }
+            release.versionName = json.optString("version_name", "");
+            release.buildNumber = json.optInt("build_number", 0);
+            release.prerelease = json.optBoolean("prerelease", false);
+            return release;
+        }
     }
 
     private static SharedPreferences getPrefs(Context context) {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static ReleaseInfo getPendingRelease(Context context) {
+        if (context == null) {
+            return null;
+        }
+        try {
+            String raw = getPrefs(context).getString(PREF_PENDING_RELEASE, null);
+            if (TextUtils.isEmpty(raw)) {
+                return null;
+            }
+            ReleaseInfo release = ReleaseInfo.fromJson(new JSONObject(raw));
+            if (TextUtils.isEmpty(release.assetUrl)
+                    || !release.isNewerThanInstalled(context)
+                    || (release.isBetaRelease() && !ExteraConfig.getUnstableUpdates())) {
+                clearPendingRelease(context);
+                return null;
+            }
+            return release;
+        } catch (Throwable t) {
+            FileLog.e(t);
+            clearPendingRelease(context);
+            return null;
+        }
+    }
+
+    public static void setPendingRelease(Context context, ReleaseInfo release) {
+        if (context == null || release == null) {
+            return;
+        }
+        try {
+            getPrefs(context).edit().putString(PREF_PENDING_RELEASE, release.toJson().toString()).apply();
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+    }
+
+    public static boolean clearPendingRelease(Context context) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            SharedPreferences prefs = getPrefs(context);
+            if (!prefs.contains(PREF_PENDING_RELEASE)) {
+                return false;
+            }
+            prefs.edit().remove(PREF_PENDING_RELEASE).apply();
+            return true;
+        } catch (Throwable t) {
+            FileLog.e(t);
+            return false;
+        }
     }
 
     public static void markBuildDownloaded(Context context, ReleaseInfo release) {
@@ -191,11 +305,15 @@ public class GithubUpdater {
     }
 
     public static void fetchLatestRelease(CheckCallback callback) {
+        fetchLatestRelease(false, callback);
+    }
+
+    public static void fetchLatestRelease(boolean includePrereleases, CheckCallback callback) {
         new Thread(() -> {
             ReleaseInfo release = null;
             String error = null;
             try {
-                release = fetchLatestReleaseSync();
+                release = fetchLatestReleaseSync(includePrereleases);
             } catch (Throwable t) {
                 FileLog.e(t);
                 error = t.getMessage();
@@ -209,10 +327,10 @@ public class GithubUpdater {
         }, "ReExt-GitHub-Check").start();
     }
 
-    private static ReleaseInfo fetchLatestReleaseSync() throws Exception {
+    private static ReleaseInfo fetchLatestReleaseSync(boolean includePrereleases) throws Exception {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL(API_LATEST_RELEASE);
+            URL url = new URL(API_RELEASES);
             connection = (HttpURLConnection) url.openConnection();
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
             connection.setReadTimeout(READ_TIMEOUT_MS);
@@ -223,63 +341,118 @@ public class GithubUpdater {
             InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
             String body = readStream(stream);
             if (code != 200) {
-                throw new IllegalStateException("GitHub API error " + code);
+                String message = "GitHub API error " + code;
+                try {
+                    JSONObject errorJson = new JSONObject(body);
+                    String apiMessage = errorJson.optString("message", "");
+                    if (!TextUtils.isEmpty(apiMessage)) {
+                        message += ": " + apiMessage;
+                    }
+                } catch (Throwable ignored) {
+                }
+                throw new IllegalStateException(message);
             }
-            JSONObject json = new JSONObject(body);
-            if (json.optBoolean("draft")) {
-                throw new IllegalStateException("No published release");
-            }
-            if (json.optBoolean("prerelease")) {
-                // Stable channel: ignore prereleases. The CI publishes normal releases.
-                throw new IllegalStateException("Only prerelease available");
-            }
-            ReleaseInfo release = new ReleaseInfo();
-            release.tagName = json.optString("tag_name", "");
-            release.name = json.optString("name", "");
-            release.changelog = json.optString("body", "");
-            release.htmlUrl = json.optString("html_url", RELEASES_URL);
-            release.publishedAt = parseTimestamp(json.optString("published_at", json.optString("created_at", "")));
-            parseVersionAndBuild(release);
-
-            JSONArray assets = json.optJSONArray("assets");
-            JSONObject selectedAsset = null;
-            int bestScore = -1;
-            long bestSize = -1;
-            if (assets != null) {
-                for (int i = 0; i < assets.length(); i++) {
-                    JSONObject asset = assets.optJSONObject(i);
-                    if (asset == null) {
-                        continue;
-                    }
-                    String name = asset.optString("name", "");
-                    if (!name.toLowerCase(Locale.US).endsWith(".apk")) {
-                        continue;
-                    }
-                    String downloadUrl = asset.optString("browser_download_url", "");
-                    if (TextUtils.isEmpty(downloadUrl)) {
-                        continue;
-                    }
-                    int score = scoreApkForDevice(name);
-                    long size = asset.optLong("size", 0L);
-                    if (selectedAsset == null || score > bestScore || (score == bestScore && size > bestSize)) {
-                        selectedAsset = asset;
-                        bestScore = score;
-                        bestSize = size;
-                    }
+            JSONArray releases = new JSONArray(body);
+            ReleaseInfo best = null;
+            for (int i = 0; i < releases.length(); i++) {
+                JSONObject json = releases.optJSONObject(i);
+                if (json == null || json.optBoolean("draft")) {
+                    continue;
+                }
+                ReleaseInfo release = parseRelease(json);
+                if (!includePrereleases && release.prerelease) {
+                    continue;
+                }
+                if (TextUtils.isEmpty(release.assetUrl)) {
+                    continue;
+                }
+                if (best == null || compareReleases(release, best) > 0) {
+                    best = release;
                 }
             }
-            if (selectedAsset == null) {
-                throw new IllegalStateException("No APK asset in latest release");
+            if (best == null) {
+                throw new IllegalStateException(includePrereleases ? ERROR_NO_RELEASE : ERROR_NO_STABLE_RELEASE);
             }
-            release.assetName = selectedAsset.optString("name", "");
-            release.assetUrl = selectedAsset.optString("browser_download_url", "");
-            release.assetSize = selectedAsset.optLong("size", 0L);
-            return release;
+            return best;
         } finally {
             if (connection != null) {
                 connection.disconnect();
             }
         }
+    }
+
+    private static ReleaseInfo parseRelease(JSONObject json) {
+        ReleaseInfo release = new ReleaseInfo();
+        release.tagName = json.optString("tag_name", "");
+        release.name = json.optString("name", "");
+        release.changelog = json.optString("body", "");
+        release.htmlUrl = json.optString("html_url", RELEASES_URL);
+        release.publishedAt = parseTimestamp(json.optString("published_at", json.optString("created_at", "")));
+        release.prerelease = json.optBoolean("prerelease")
+                || looksLikeBetaRelease(release.name)
+                || looksLikeBetaRelease(release.tagName);
+        parseVersionAndBuild(release);
+
+        JSONArray assets = json.optJSONArray("assets");
+        JSONObject selectedAsset = null;
+        int bestScore = -1;
+        long bestSize = -1;
+        if (assets != null) {
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject asset = assets.optJSONObject(i);
+                if (asset == null) {
+                    continue;
+                }
+                String name = asset.optString("name", "");
+                if (!name.toLowerCase(Locale.US).endsWith(".apk")) {
+                    continue;
+                }
+                String downloadUrl = asset.optString("browser_download_url", "");
+                if (TextUtils.isEmpty(downloadUrl)) {
+                    continue;
+                }
+                int score = scoreApkForDevice(name);
+                long size = asset.optLong("size", 0L);
+                if (selectedAsset == null || score > bestScore || (score == bestScore && size > bestSize)) {
+                    selectedAsset = asset;
+                    bestScore = score;
+                    bestSize = size;
+                }
+            }
+        }
+        if (selectedAsset != null) {
+            release.assetName = selectedAsset.optString("name", "");
+            release.assetUrl = selectedAsset.optString("browser_download_url", "");
+            release.assetSize = selectedAsset.optLong("size", 0L);
+            release.assetDigest = selectedAsset.optString("digest", "");
+            if ("null".equals(release.assetDigest)) {
+                release.assetDigest = "";
+            }
+        }
+        return release;
+    }
+
+    private static boolean looksLikeBetaRelease(String value) {
+        if (TextUtils.isEmpty(value)) {
+            return false;
+        }
+        String lower = value.toLowerCase(Locale.US);
+        return lower.contains("beta") || lower.contains("unstable");
+    }
+
+    private static int compareReleases(ReleaseInfo a, ReleaseInfo b) {
+        if (!TextUtils.isEmpty(a.versionName) && !TextUtils.isEmpty(b.versionName)) {
+            int cmp = compareVersions(a.versionName, b.versionName);
+            if (cmp != 0) {
+                return cmp;
+            }
+        }
+        if (a.buildNumber != b.buildNumber) {
+            return Integer.compare(a.buildNumber, b.buildNumber);
+        }
+        long aTime = a.publishedAt != null ? a.publishedAt.getTime() : 0L;
+        long bTime = b.publishedAt != null ? b.publishedAt.getTime() : 0L;
+        return Long.compare(aTime, bTime);
     }
 
     private static void parseVersionAndBuild(ReleaseInfo release) {
@@ -390,14 +563,25 @@ public class GithubUpdater {
 
     public static DownloadTask downloadApk(Context context, ReleaseInfo release, DownloadCallback callback) {
         DownloadTask task = new DownloadTask();
-        File target = getDownloadedApk(context, release);
-        if (target.exists() && target.length() > 0 && (release.assetSize <= 0 || target.length() == release.assetSize)) {
-            callback.onProgress(1.0f);
-            callback.onComplete(target);
-            return task;
-        }
-        final File finalTarget = target;
+        final Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        final File finalTarget = getDownloadedApk(appContext, release);
         Thread thread = new Thread(() -> {
+            if (isUsableApk(appContext, finalTarget, release)) {
+                if (callback != null) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (task.isCancelled()) {
+                            return;
+                        }
+                        callback.onProgress(1.0f);
+                        callback.onComplete(finalTarget);
+                    });
+                }
+                return;
+            }
+            if (finalTarget.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                finalTarget.delete();
+            }
             File temp = new File(finalTarget.getParentFile(), finalTarget.getName() + ".part");
             HttpURLConnection connection = null;
             try {
@@ -435,6 +619,9 @@ public class GithubUpdater {
                         }
                         out.write(buffer, 0, read);
                         downloaded += read;
+                        if (release.assetSize > 0 && downloaded > release.assetSize) {
+                            throw new IllegalStateException("Downloaded file is larger than expected");
+                        }
                         if (total > 0 && callback != null) {
                             long now = System.currentTimeMillis();
                             float progress = Math.min(1.0f, downloaded / (float) total);
@@ -442,7 +629,11 @@ public class GithubUpdater {
                                 lastProgressTime = now;
                                 lastProgress = progress;
                                 final float progressToSend = progress;
-                                AndroidUtilities.runOnUIThread(() -> callback.onProgress(progressToSend));
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (!task.isCancelled()) {
+                                        callback.onProgress(progressToSend);
+                                    }
+                                });
                             }
                         }
                     }
@@ -451,6 +642,18 @@ public class GithubUpdater {
                     //noinspection ResultOfMethodCallIgnored
                     temp.delete();
                     return;
+                }
+                if (release.assetSize > 0 && temp.length() != release.assetSize) {
+                    throw new IllegalStateException("Downloaded file size mismatch");
+                }
+                if (total > 0 && temp.length() != total) {
+                    throw new IllegalStateException("Download incomplete");
+                }
+                if (!verifyDigest(temp, release.assetDigest)) {
+                    throw new IllegalStateException("Downloaded file checksum mismatch");
+                }
+                if (!isReExtApk(appContext, temp)) {
+                    throw new IllegalStateException("Downloaded file is not a valid Re:Ext APK");
                 }
                 if (finalTarget.exists()) {
                     //noinspection ResultOfMethodCallIgnored
@@ -470,6 +673,9 @@ public class GithubUpdater {
                 }
                 if (callback != null) {
                     AndroidUtilities.runOnUIThread(() -> {
+                        if (task.isCancelled()) {
+                            return;
+                        }
                         callback.onProgress(1.0f);
                         callback.onComplete(finalTarget);
                     });
@@ -484,7 +690,11 @@ public class GithubUpdater {
                         message = t.getClass().getSimpleName();
                     }
                     final String errorMessage = message;
-                    AndroidUtilities.runOnUIThread(() -> callback.onError(errorMessage));
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (!task.isCancelled()) {
+                            callback.onError(errorMessage);
+                        }
+                    });
                 }
             } finally {
                 if (connection != null) {
@@ -495,6 +705,79 @@ public class GithubUpdater {
         }, "ReExt-GitHub-Download");
         thread.start();
         return task;
+    }
+
+    public static boolean isApkReady(File file, ReleaseInfo release) {
+        if (file == null || !file.exists() || !file.isFile() || file.length() <= 0L) {
+            return false;
+        }
+        return release == null || release.assetSize <= 0L || file.length() == release.assetSize;
+    }
+
+    public static boolean isUsableApk(Context context, File file, ReleaseInfo release) {
+        if (context == null || !isApkReady(file, release)) {
+            return false;
+        }
+        if (release != null && !verifyDigest(file, release.assetDigest)) {
+            return false;
+        }
+        return isReExtApk(context, file);
+    }
+
+    private static boolean isReExtApk(Context context, File file) {
+        try {
+            PackageManager pm = context.getPackageManager();
+            PackageInfo info = pm.getPackageArchiveInfo(file.getAbsolutePath(), 0);
+            return info != null && context.getPackageName().equals(info.packageName);
+        } catch (Throwable t) {
+            FileLog.e(t);
+            return false;
+        }
+    }
+
+    private static boolean verifyDigest(File file, String digest) {
+        if (TextUtils.isEmpty(digest) || "null".equalsIgnoreCase(digest)) {
+            return true;
+        }
+        int separator = digest.indexOf(':');
+        if (separator <= 0 || separator >= digest.length() - 1) {
+            return false;
+        }
+        String algorithm = digest.substring(0, separator).trim().toLowerCase(Locale.US);
+        String expected = digest.substring(separator + 1).trim();
+        String jcaAlgorithm;
+        switch (algorithm) {
+            case "sha256":
+                jcaAlgorithm = "SHA-256";
+                break;
+            case "sha512":
+                jcaAlgorithm = "SHA-512";
+                break;
+            case "sha1":
+                jcaAlgorithm = "SHA-1";
+                break;
+            default:
+                FileLog.w("Unknown APK digest algorithm: " + algorithm);
+                return true;
+        }
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
+            MessageDigest messageDigest = MessageDigest.getInstance(jcaAlgorithm);
+            byte[] buffer = new byte[16 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                messageDigest.update(buffer, 0, read);
+            }
+            byte[] hash = messageDigest.digest();
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte value : hash) {
+                hex.append(Character.forDigit((value >> 4) & 0xF, 16));
+                hex.append(Character.forDigit(value & 0xF, 16));
+            }
+            return expected.equalsIgnoreCase(hex.toString());
+        } catch (Throwable t) {
+            FileLog.e(t);
+            return false;
+        }
     }
 
     private static class OutputStreamHolder implements AutoCloseable {

@@ -297,6 +297,9 @@ public class AppUtils {
         }
 
         builder.append(BuildVars.BUILD_VERSION_STRING);
+        if (BuildVars.REEXT_BETA) {
+            builder.append(" Beta");
+        }
 
         try {
             PackageInfo info = ApplicationLoader.applicationContext

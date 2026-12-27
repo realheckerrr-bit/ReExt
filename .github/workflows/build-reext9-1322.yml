@@ -5,6 +5,16 @@ name: Build ReExt9 (13.2.2 engine)
 # progressively on top of it. No upstream clone: everything is built in place.
 on:
   workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release channel (auto uses repository variable REEXT_RELEASE_CHANNEL, fallback beta)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - beta
+          - stable
   push:
     branches: [ reext-13.2.2-ui ]
     # docs-only pushes do not need a 30-minute native build
@@ -44,6 +54,43 @@ jobs:
         with:
           fetch-depth: 1
           submodules: recursive
+
+      - name: Resolve release channel
+        id: channel
+        env:
+          REF: ${{ github.ref }}
+          INPUT_CHANNEL: ${{ github.event.inputs.channel }}
+          REPO_CHANNEL: ${{ vars.REEXT_RELEASE_CHANNEL }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          PUBLISH=false
+          BETA=true
+          CHANNEL=beta
+          if [ "$REF" = "refs/heads/reext-13.2.2-ui" ]; then
+            PUBLISH=true
+            CHANNEL="${INPUT_CHANNEL:-auto}"
+            if [ "$CHANNEL" = "auto" ]; then
+              CHANNEL="${REPO_CHANNEL:-beta}"
+            fi
+            if [ "$CHANNEL" = "stable" ]; then
+              BETA=false
+            else
+              CHANNEL=beta
+              BETA=true
+            fi
+          fi
+          if [ "$BETA" = "true" ]; then
+            TITLE="Re:Ext v13.2.2 Beta (Build #${BUILD_NUMBER})"
+          else
+            TITLE="Re:Ext v13.2.2 (Build #${BUILD_NUMBER})"
+          fi
+          echo "ref=$REF publish=$PUBLISH channel=$CHANNEL beta=$BETA title=$TITLE"
+          {
+            echo "publish=$PUBLISH"
+            echo "channel=$CHANNEL"
+            echo "beta=$BETA"
+            echo "release_title=$TITLE"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Show submodule state
         run: |
@@ -121,6 +168,8 @@ jobs:
           chmod +x gradlew
           ./gradlew :TMessagesProj:assembleFullArm64Release \
             --no-daemon --no-configuration-cache --console=plain \
+            -PreextBuildNumber=${{ github.run_number }} \
+            -PreextBeta=${{ steps.channel.outputs.beta }} \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
       - name: Verify APK signature
@@ -139,10 +188,11 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub release
-        if: success()
+        if: success() && github.ref == 'refs/heads/reext-13.2.2-ui'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v13.2.2-reext-${{ github.run_number }}
-          name: "Re:Ext v13.2.2 (Build #${{ github.run_number }})"
+          name: ${{ steps.channel.outputs.release_title }}
+          prerelease: ${{ steps.channel.outputs.beta == 'true' }}
           files: TMessagesProj/build/outputs/apk/**/*.apk
           generate_release_notes: true

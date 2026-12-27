@@ -6334,9 +6334,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (progress != null) {
             progress.init();
         }
-        GithubUpdater.fetchLatestRelease((release, error) -> {
+        final boolean includePrereleases = ExteraConfig.getUnstableUpdates();
+        GithubUpdater.fetchLatestRelease(includePrereleases, (release, error) -> {
             if (release != null) {
                 if (release.isNewerThanInstalled(LaunchActivity.this)) {
+                    GithubUpdater.setPendingRelease(LaunchActivity.this, release);
                     try {
                         new UpdateAppAlertDialog(LaunchActivity.this, release, accountNum).show();
                     } catch (Exception e) {
@@ -6344,11 +6346,15 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
                 } else {
+                    boolean pendingChanged = GithubUpdater.clearPendingRelease(LaunchActivity.this);
                     BaseFragment fragment = getLastFragment();
 
                     if (SharedConfig.pendingAppUpdate != null) {
                         SharedConfig.pendingAppUpdate = null;
                         SharedConfig.saveConfig();
+                        pendingChanged = true;
+                    }
+                    if (pendingChanged) {
                         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
                     }
 
@@ -6361,16 +6367,25 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                 }
             } else {
+                boolean pendingChanged = false;
+                if (GithubUpdater.ERROR_NO_STABLE_RELEASE.equals(error)) {
+                    pendingChanged = GithubUpdater.clearPendingRelease(LaunchActivity.this);
+                }
                 if (progress != null) {
                     progress.end();
                 }
-                if (force) {
-                    BaseFragment fragment = getLastFragment();
-                    if (fragment != null) {
+                BaseFragment fragment = getLastFragment();
+                if (force && fragment != null) {
+                    if (GithubUpdater.ERROR_NO_STABLE_RELEASE.equals(error)) {
+                        BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.ReExtNoStableRelease)).show();
+                    } else {
                         TLRPC.TL_error updateError = new TLRPC.TL_error();
                         updateError.text = error != null ? error : "UPDATE_CHECK_FAILED";
                         BulletinFactory.of(fragment).showForError(updateError);
                     }
+                }
+                if (pendingChanged) {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
                 }
             }
         });

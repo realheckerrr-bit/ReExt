@@ -15,6 +15,9 @@ import com.exteragram.messenger.ExteraConfig;
 public class BuildVars {
 
     public static boolean DEBUG_VERSION = BuildConfig.BUILD_TYPE.equals("debug");
+    // Must be initialized before LOGS_ENABLED: loading ExteraConfig initializes prefs that read these flags.
+    public static int REEXT_BUILD_NUMBER = BuildConfig.REEXT_BUILD_NUMBER;
+    public static boolean REEXT_BETA = BuildConfig.REEXT_BETA;
     public static boolean LOGS_ENABLED = ExteraConfig.getLogging();
     public static boolean DEBUG_PRIVATE_VERSION = false;
     public static boolean USE_CLOUD_STRINGS = true;

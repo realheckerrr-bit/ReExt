@@ -22,13 +22,18 @@ import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
 import com.exteragram.messenger.preferences.chats.ChatsPreferencesActivity
 import com.exteragram.messenger.preferences.components.HeaderSettingsCell
+import com.exteragram.messenger.unstableUpdates
+import com.exteragram.messenger.updateScheduleTimestamp
+import com.exteragram.messenger.updater.GithubUpdater
 import com.exteragram.messenger.useSystemIconShape
 import com.exteragram.messenger.utils.addIf
 import com.exteragram.messenger.utils.system.VibratorUtils
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.BuildVars
 import org.telegram.messenger.LocaleController.getString
+import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
+import org.telegram.messenger.SharedConfig
 import org.telegram.messenger.browser.Browser
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.AlertDialog
@@ -49,6 +54,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         CROWDIN,
         SOURCE_CODE,
         DEVELOPER,
+        UPDATE_CHANNEL,
         CHECK_UPDATES,
         CREDITS;
 
@@ -82,6 +88,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(PreferenceItem.CROWDIN, getString(R.string.Crowdin), R.drawable.msg_translate, "Crowdin", linkAlias = "crowdin"))
         items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_delete, "GitHub", linkAlias = "sourceCode"))
         items.add(uButton(PreferenceItem.DEVELOPER, getString(R.string.DeveloperTitle), R.drawable.msg_mention, "@$DEVELOPER_USERNAME", linkAlias = "developer"))
+        items.add(uCheck(PreferenceItem.UPDATE_CHANNEL, getString(R.string.ReExtUnstableUpdates), unstableUpdates, getString(R.string.ReExtUnstableUpdatesInfo), linkAlias = "unstableUpdates"))
         items.add(uButton(PreferenceItem.CHECK_UPDATES, getString(R.string.DebugMenuCheckAppUpdate), R.drawable.msg_info, "GitHub", linkAlias = "updates"))
         items.add(uButton(PreferenceItem.CREDITS, getString(R.string.ReExtCredits), R.drawable.msg_info, "exteraGram \u00b7 forkgram", showDivider = false, linkAlias = "credits"))
         items.add(UItem.asShadow())
@@ -100,6 +107,13 @@ class MainPreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.CROWDIN -> Browser.openUrl(parentActivity, "https://crowdin.com/project/exteralocales")
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, SOURCE_CODE_URL)
             PreferenceItem.DEVELOPER -> Browser.openUrl(parentActivity, DEVELOPER_URL)
+            PreferenceItem.UPDATE_CHANNEL -> {
+                toggleBooleanSettingAndRefresh(item) { unstableUpdates = it }
+                SharedConfig.lastUpdateCheckTime = 0L
+                updateScheduleTimestamp = 0L
+                GithubUpdater.clearPendingRelease(view.context)
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable)
+            }
             PreferenceItem.CHECK_UPDATES -> (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
             PreferenceItem.CREDITS -> showCredits()
         }

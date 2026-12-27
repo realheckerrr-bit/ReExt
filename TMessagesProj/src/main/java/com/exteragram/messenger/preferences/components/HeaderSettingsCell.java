@@ -108,6 +108,9 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
             throw new RuntimeException(e);
         }
         var sb = new StringBuilder(BuildVars.BUILD_VERSION_STRING);
+        if (BuildVars.REEXT_BETA) {
+            sb.append(" Beta");
+        }
         if (info != null) {
             sb.append(" (").append(PackageInfoCompat.getLongVersionCode(info)).append(")");
         }
