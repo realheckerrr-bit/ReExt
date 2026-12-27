@@ -44,6 +44,7 @@ public final class ReExtRemoteConfig {
 
     public static final String CONFIG_URL = "https://raw.githubusercontent.com/realheckerrr-bit/ReExt/reext-config/reext.json";
     public static final String CONFIG_URL_FALLBACK = "https://github.com/realheckerrr-bit/ReExt/raw/reext-config/reext.json";
+    public static final String CONFIG_URL_CDN = "https://cdn.jsdelivr.net/gh/realheckerrr-bit/ReExt@reext-config/reext.json";
 
     public static final String KEY_SCHEMA_VERSION = "schemaVersion";
     public static final String KEY_OFFICIAL_CHANNELS = "officialChannels";
@@ -101,7 +102,13 @@ public final class ReExtRemoteConfig {
     }
 
     public interface RefreshCallback {
-        void onFinished(boolean updated);
+        /**
+         * Called on the UI thread when a refresh attempt finishes.
+         *
+         * @param success true when a valid config was downloaded and validated
+         * @param updated true when the downloaded config differs from the cached one
+         */
+        void onFinished(boolean success, boolean updated);
     }
 
     private static SharedPreferences getPrefs() {
@@ -211,12 +218,14 @@ public final class ReExtRemoteConfig {
     }
 
     private static void fetchConfig(SharedPreferences sharedPreferences) {
+        boolean success = false;
         boolean updated = false;
         try {
             String raw = downloadConfig();
             if (raw != null) {
                 JSONObject parsed = parseConfig(raw);
                 if (parsed != null) {
+                    success = true;
                     long now = System.currentTimeMillis();
                     synchronized (PREF_LOCK) {
                         String oldRaw = null;
@@ -255,9 +264,17 @@ public final class ReExtRemoteConfig {
             if (updated) {
                 notifyListeners();
             }
+            final boolean fetchSuccess = success;
+            final boolean fetchUpdated = updated;
             for (RefreshCallback pending : callbacks) {
                 try {
-                    pending.onFinished(updated);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        try {
+                            pending.onFinished(fetchSuccess, fetchUpdated);
+                        } catch (Throwable t) {
+                            FileLog.e(t);
+                        }
+                    });
                 } catch (Throwable t) {
                     FileLog.e(t);
                 }
@@ -294,7 +311,7 @@ public final class ReExtRemoteConfig {
     }
 
     private static String downloadConfig() {
-        String[] urls = {CONFIG_URL, CONFIG_URL_FALLBACK};
+        String[] urls = {CONFIG_URL, CONFIG_URL_FALLBACK, CONFIG_URL_CDN};
         for (String urlString : urls) {
             HttpURLConnection connection = null;
             try {
