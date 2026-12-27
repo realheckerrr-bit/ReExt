@@ -5,9 +5,10 @@ This branch hosts `reext.json`, the live remote config read by Re:Ext builds.
 It lives on a separate branch on purpose:
 
 - edits here do not trigger the APK build workflow (which watches `reext-13.2.2-ui`);
-- the file is fetched raw by the app:
+- the file is fetched raw by the app, in order:
   - `https://raw.githubusercontent.com/realheckerrr-bit/ReExt/reext-config/reext.json`
-  - fallback: `https://github.com/realheckerrr-bit/ReExt/raw/reext-config/reext.json`
+  - `https://github.com/realheckerrr-bit/ReExt/raw/reext-config/reext.json`
+  - `https://cdn.jsdelivr.net/gh/realheckerrr-bit/ReExt@reext-config/reext.json`
 - clients cache the last good copy, so an invalid edit or going offline never removes the fallback built into the APK.
 
 ## Schema
