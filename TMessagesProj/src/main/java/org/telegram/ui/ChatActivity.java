@@ -553,6 +553,7 @@ public class ChatActivity extends BaseFragment implements
     private LinkSpanDrawable.LinksTextView bottomOverlayLinksText;
     private TextView bottomOverlayText;
     private TextView bottomOverlayStartButton;
+    private boolean bottomOverlayStartButtonVisible;
     private RadialProgressView bottomOverlayProgress;
     // ReExt9 classic: drop the gift button from the channel bottom bar (classic #104).
     private static final boolean GIFT_BUTTON_ENABLED = false;
@@ -8851,15 +8852,14 @@ public class ChatActivity extends BaseFragment implements
                 AndroidUtilities.runOnUIThread(() -> {
                     if (getContext() == null) return;
                     final float offset = windowInsetsStateHolder.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / AndroidUtilities.density;
-                    final float translate = (contentView.getWidth() - (v.getX() + v.getWidth()) + v.getWidth() / 2f) / AndroidUtilities.density;
 
                     bottomGiftHintView = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
                     bottomGiftHintView.setPadding(dp(7.33f), 0, dp(7.33f), 0);
                     bottomGiftHintView.setGlass(glassBackgroundDrawableFactory);
                     bottomGiftHintView.setMultilineText(false);
                     bottomGiftHintView.setText(getString(R.string.Gift2ChannelSendHint));
-                    bottomGiftHintView.setJoint(1, -translate + 7.33f);
-                    contentView.addView(bottomGiftHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, offset + 50));
+                    bottomGiftHintView.setJoint(1, -24 + 7.33f);
+                    contentView.addView(bottomGiftHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, offset + 51 - 8.66f));
                     bottomGiftHintView.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(bottomGiftHintView));
                     bottomGiftHintView.show();
                     HintsController.Hint.ChannelGiftHint.increment();
@@ -8871,15 +8871,14 @@ public class ChatActivity extends BaseFragment implements
                 AndroidUtilities.runOnUIThread(() -> {
                     if (getContext() == null) return;
                     final float offset = windowInsetsStateHolder.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / AndroidUtilities.density;
-                    final float translate = (contentView.getWidth() - (v.getX() + v.getWidth()) + v.getWidth() / 2f) / AndroidUtilities.density;
 
                     bottomSuggestHintView = new HintView2(getContext(), HintView2.DIRECTION_BOTTOM);
                     bottomSuggestHintView.setPadding(dp(7.33f), 0, dp(7.33f), 0);
                     bottomSuggestHintView.setGlass(glassBackgroundDrawableFactory);
                     bottomSuggestHintView.setMultilineText(false);
                     bottomSuggestHintView.setText(getString(R.string.Suggest2ChannelSendHint), true);
-                    bottomSuggestHintView.setJoint(1, -translate + 7.33f);
-                    contentView.addView(bottomSuggestHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, offset + 50));
+                    bottomSuggestHintView.setJoint(1, -24 + 7.33f);
+                    contentView.addView(bottomSuggestHintView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, offset + 51 - 8.66f));
                     bottomSuggestHintView.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(bottomSuggestHintView));
                     bottomSuggestHintView.show();
                     HintsController.Hint.ChannelSuggestHint.increment();
@@ -8890,7 +8889,7 @@ public class ChatActivity extends BaseFragment implements
             chatInputViewsContainer.setInputBubbleOffsets(l, r);
         });
 
-        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.BOTTOM, 0, 0, 0, (44 - 56) / 2));
+        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 51, Gravity.BOTTOM));
 
         bottomOverlayStartButton = new TextView(context) {
             CellFlickerDrawable cellFlickerDrawable;
@@ -8908,6 +8907,21 @@ public class ChatActivity extends BaseFragment implements
                 cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, AndroidUtilities.dp(4), null);
                 invalidate();
             }
+
+            @Override
+            public void setVisibility(int visibility) {
+                super.setVisibility(visibility);
+                final boolean visible = visibility == VISIBLE;
+                if (bottomOverlayStartButtonVisible != visible) {
+                    bottomOverlayStartButtonVisible = visible;
+                    if (bottomChannelButtonsLayout != null) {
+                        bottomChannelButtonsLayout.setStartButtonVisible(visible);
+                    }
+                    if (chatUiInitialized) {
+                        checkUi_inputIslandHeight();
+                    }
+                }
+            }
         };
         // ReExt9 classic: full-width 8dp-radius start button with 8dp horizontal margins.
         bottomOverlayStartButton.setBackground(Theme.AdaptiveRipple.filledRect(bottomOverlayStartButtonColor = getThemedColor(Theme.key_featuredStickers_addButton), 8));
@@ -8920,7 +8934,7 @@ public class ChatActivity extends BaseFragment implements
         bottomOverlayStartButton.setOnClickListener(v -> bottomOverlayChatText.callOnClick());
         bottomOverlayStartButton.setPadding(0, 0, 0, 0);
         ScaleStateListAnimator.apply(bottomOverlayStartButton, 0.02f, 1.2f);
-        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayStartButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 38, Gravity.CENTER, 8, 0, 8, 0));
+        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayStartButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER, 8, 8, 8, 8));
         bottomChannelButtonsLayout.makeViewWrapContent(bottomOverlayStartButton);
         bottomOverlayStartButton.setOnLongClickListener(v -> {
             if (!TextUtils.isEmpty(botUser)) {
@@ -8967,9 +8981,13 @@ public class ChatActivity extends BaseFragment implements
             protected Theme.ResourcesProvider getResourceProvider() {
                 return themeDelegate;
             }
+
+            @Override
+            protected float getTopOffset() {
+                return -dp(2);
+            }
         };
-        bottomOverlayChatText.setHorizontalPadding(dp(16));
-        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayChatText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0));
+        bottomChannelButtonsLayout.getContainer().addView(bottomOverlayChatText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0, 0, 1.5f, 0, 0));
         bottomOverlayChatText.setOnClickListener(view -> {
             if (getParentActivity() == null || pullingDownOffset != 0) {
                 return;
@@ -9134,6 +9152,8 @@ public class ChatActivity extends BaseFragment implements
 
         checkBotKeyboard();
         updateBottomOverlay();
+        chatUiInitialized = true;
+        checkUi_inputIslandHeight();
         updateSecretStatus();
         updateTopPanel(false);
         updatePinnedMessageView(false);
@@ -50288,8 +50308,35 @@ public class ChatActivity extends BaseFragment implements
 
     /* */
 
+    // ReExt9 classic: the 51dp compose bar includes the compose-shadow intrinsic height at its top.
+    private float getClassicInputBarSolidHeight() {
+        final Drawable shadow = Theme.chat_composeShadowDrawable;
+        final float shadowHeight = shadow != null ? shadow.getIntrinsicHeight() : 0;
+        return Math.max(0, dp(51) - shadowHeight);
+    }
+
+    private float getInputIslandMinHeight(boolean target) {
+        if (shouldCollapseInputIsland(target)) {
+            return 0;
+        }
+        final float baseHeight = getClassicInputBarSolidHeight();
+        if (bottomOverlayStartButtonVisible) {
+            final float channelVisibility;
+            if (target) {
+                channelVisibility = bottomViewsVisibilityController.getCurrentPriorityContainerId() == BOTTOM_OVERLAY_CHAT_CONTAINER ? 1f : 0f;
+            } else {
+                channelVisibility = bottomViewsVisibilityController.getVisibility(BOTTOM_OVERLAY_CHAT_CONTAINER);
+            }
+            if (channelVisibility > 0) {
+                return baseHeight + dp(16) * channelVisibility;
+            }
+        }
+        return baseHeight;
+    }
+
     private float calculateInputIslandHeight(boolean target) {
-        final float minHeight = shouldCollapseInputIsland(target) ? 0 : dp(48);
+        final float baseHeight = getClassicInputBarSolidHeight();
+        final float minHeight = getInputIslandMinHeight(target);
 
         final float enterViewIslandHeight = Math.max(
             chatActivityEnterView != null ? chatActivityEnterView.getIslandTotalHeight(target): 0, minHeight);
@@ -50309,12 +50356,13 @@ public class ChatActivity extends BaseFragment implements
         }
 
         if (!isBottomButtonHidden() && !isInsideContainer && !isInPreviewMode()) {
-            return lerp(Math.max(lerp(minHeight, enterViewIslandHeight, enterViewFactor) * visibility, dp(48)), -dp(7), pollAddVisibility);
+            return lerp(Math.max(lerp(minHeight, enterViewIslandHeight, enterViewFactor) * visibility, baseHeight), -dp(7), pollAddVisibility);
         } else {
             return lerp(minHeight, enterViewIslandHeight, enterViewFactor) * visibility;
         }
     }
 
+    private boolean chatUiInitialized;
     private float inputIslandHeightCurrent;
     private float inputIslandHeightTarget;
 

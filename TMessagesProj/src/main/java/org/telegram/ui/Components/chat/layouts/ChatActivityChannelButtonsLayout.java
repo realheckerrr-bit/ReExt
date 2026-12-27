@@ -18,7 +18,6 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
-import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
@@ -67,9 +66,13 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
         BUTTON_RECENT_ACTIONS_INFO
     };
 
+    private static final int CLASSIC_BAR_HEIGHT_DP = 51;
+    private static final int CLASSIC_BAR_START_EXTRA_HEIGHT_DP = 16;
+
     private final Theme.ResourcesProvider resourcesProvider;
     private final BlurredBackgroundDrawableViewFactory blurredBackgroundDrawableViewFactory;
     private final BlurredBackgroundColorProvider colorProvider;
+    private boolean startButtonVisible;
 
     public ChatActivityChannelButtonsLayout(@NonNull Context context,
                                             Theme.ResourcesProvider resourcesProvider,
@@ -80,11 +83,39 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
         this.colorProvider = colorProvider;
         this.resourcesProvider = resourcesProvider;
 
+        // ReExt9 classic: full-width solid bar with classic 1.5dp top padding; the root spans the
+        // full 51dp (or 67dp with the bot start button) channel-bar footprint.
+        setPadding(0, dp(1.5f), 0, 0);
         container = new FrameLayout(context);
-        // ReExt9 classic: full-width solid bar, no rounded capsule clipping.
         container.setClipToOutline(false);
-        container.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(22)));
-        addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.CENTER_VERTICAL));
+        addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+    }
+
+    /** ReExt9 classic: bottom channel bar grows from 51dp to 67dp while the start button is visible. */
+    public void setStartButtonVisible(boolean visible) {
+        if (startButtonVisible == visible) {
+            return;
+        }
+        startButtonVisible = visible;
+        updateBarHeight();
+    }
+
+    private void updateBarHeight() {
+        final int height = dp(CLASSIC_BAR_HEIGHT_DP + (startButtonVisible ? CLASSIC_BAR_START_EXTRA_HEIGHT_DP : 0));
+        if (getLayoutParams() != null && getLayoutParams().height != height) {
+            getLayoutParams().height = height;
+            requestLayout();
+        }
+    }
+
+    private static FrameLayout.LayoutParams createButtonLayoutParams(int buttonId) {
+        if (buttonId == BUTTON_GIGA_GROUP_INFO || buttonId == BUTTON_RECENT_ACTIONS_INFO) {
+            return LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.TOP, 3, 1.5f, 0, 0);
+        } else if (buttonId == BUTTON_SEARCH) {
+            return LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        } else {
+            return LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        }
     }
 
     /** also called on every theme update (Theme.Colorable) */
@@ -145,7 +176,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                     onClickListeners[buttonId].onClick(v);
                 }
             });
-            addView(button, LayoutHelper.createFrame(56, 56));
+            addView(button, createButtonLayoutParams(buttonId));
 
             buttonHolders[buttonId] = new ButtonHolder(button, visibilityAnimator);
             checkButtonsPositionsAndVisibility();
@@ -306,9 +337,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                 continue;
             }
 
-            final float width = holder.visibilityAnimator.getFloatValue() * dp(44 + 10);    // width + margin
-            holder.button.setTranslationX(dp(1) + totalWidthLeft);
-            totalWidthLeft += width;
+            totalWidthLeft += holder.visibilityAnimator.getFloatValue() * totalVisibilityFactor * dp(48);
         }
 
         for (final int buttonId : buttonsOrderRight) {
@@ -317,32 +346,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                 continue;
             }
 
-            final float width = holder.visibilityAnimator.getFloatValue() * dp(44 + 10);    // width + margin
-            holder.button.setTranslationX(getMeasuredWidth() - holder.button.getMeasuredWidth() - dp(1) - totalWidthRight);
-            totalWidthRight += width;
-        }
-
-        if (totalVisibilityFactor < 1) {
-            for (final int buttonId : buttonsOrderLeft) {
-                final ButtonHolder holder = buttonHolders[buttonId];
-                if (holder == null) {
-                    continue;
-                }
-
-                holder.button.setTranslationX(holder.button.getTranslationX() - totalWidthLeft * (1 - totalVisibilityFactor));
-            }
-
-            for (final int buttonId : buttonsOrderRight) {
-                final ButtonHolder holder = buttonHolders[buttonId];
-                if (holder == null) {
-                    continue;
-                }
-
-                holder.button.setTranslationX(holder.button.getTranslationX() + totalWidthRight * (1 - totalVisibilityFactor));
-            }
-
-            totalWidthLeft *= totalVisibilityFactor;
-            totalWidthRight *= totalVisibilityFactor;
+            totalWidthRight += holder.visibilityAnimator.getFloatValue() * totalVisibilityFactor * dp(48);
         }
 
         final float wrapping = animatorWrappingButton.getFloatValue();
