@@ -11972,8 +11972,9 @@ public class ChatActivity extends BaseFragment implements
             float baseTranslationY2 = -windowInsetsStateHolder.getAnimatedMaxBottomInset()
                 - chatInputViewsContainer.getInputBubbleHeight()
                 - getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
-                - dp(6);
+                - dp(5);
             sideControlsButtonsLayout.setTranslationY(baseTranslationY2);
+            sideControlsButtonsLayout.updateButtonPositions();
         }
 
         if (suggestEmojiPanel != null) {
