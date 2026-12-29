@@ -1,22 +1,34 @@
-# ReExt9 — Handover (as of 2026-12-26)
+# ReExt9 — Handover (as of 2026-12-29)
 
 > Full 9.6.6-UI exteraGram-style app is being built as **ReExt9 v13.2.2** = exteraGram **13.2.2 source + classic 9.6.6 UI**.
 
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: docs refresh on top of `72dc9d7f` (merge of PR #61, classic profile
-  saved-music row); the classic backlog PRs #22-#50, #55, #57, #59 and #61 are merged into it. The
-  docs merge commit is docs-only and skipped by the workflow path-ignore, so the last full code
-  build is `72dc9d7f`.
-- Last fully green main run: `51970644181` (Build #57) on `72dc9d7f`; latest
-  published release is **`v13.2.2-reext-57`** (Build #57, 2026-12-26),
-  `ReExt-13.2.2-full-arm64-v8a.apk`.
+- HEAD: merge of PR #70 (dynamic remote config, issue #69) as `5c0b8baa` on top of PR #68
+  (updater/channels/beta, issue #67, merged `3cf07e6c`), PR #64 (classic bottom channel bar, #63)
+  and PR #66 (official source badges, #65). Classic backlog PRs #22-#50, #55, #57, #59, #61 and
+  #62 are merged into it. See the 2026-12-27/29 section below for the full details.
+- Release channel on main: repo variable `REEXT_RELEASE_CHANNEL=beta` (fallback `beta`);
+  `workflow_dispatch` accepts `channel=auto|beta|stable`. Main-branch pushes publish releases;
+  feature-branch runs are artifact-only. Beta builds publish prereleases titled
+  `Re:Ext v13.2.2 Beta (Build #N)`. All releases up to Build #60 were retroactively marked
+  prerelease / renamed `Beta`. Main run `52154005709` published Build #63 (`v13.2.2-reext-63`,
+  release id `499905598`), kept non-prerelease as the one-time legacy bridge (#71) while its title
+  still contains `Beta`; Build #60 (release id `499871766`) was restored to `prerelease=true`.
+  Pre-#67 `/releases/latest` clients now get Build #63 with HTTP 200 instead of 404; new updater
+  code classifies any `Beta` name/tag as beta anyway.
+- Last main CI verification and release are recorded in the 2026-12-27/29 section below.
 - Final build check #19 and audit issue #53 are closed; open follow-ups are #45 (deeper classic
-  `ChatActivity` chrome architecture parity) and #18 (device visual QA + over-the-top update check).
+  `ChatActivity` chrome architecture parity; slice 1 #63 merged) and #18 (device visual QA +
+  over-the-top update check). Issues #65, #67, #69 and #71 are fixed, verified on main, and closed.
+  Last green main run `52489638522` on `5c0b8baa` published `v13.2.2-reext-65` (Build #65,
+  prerelease Beta).
 - Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
-  `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch and
-  follow-up cuts were removed/deleted after merge.
+  `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch,
+  follow-up cuts, #65, #67 and #69 were removed/deleted after merge. The orphan `reext-config`
+  branch intentionally has no issue branch/worktree; its local worktree is removed after config
+  updates.
 - Base commit (vendored source): `fd545b87` `ReExt9: vendor exteraGram 13.2.2 source as the new base (classic 9.6.6 UI to be applied on top)`
 - Fallback branch: `reext-9.6.6-port` (9.6.6 base + badges/inline-math work, older signed APKs)
 
@@ -415,7 +427,7 @@ soft gradient. **Deliberate deviation**: restoring the gradient means either res
 animated panel or replacing the per-entry divider draw, neither verifiable without a device.
 Revisit only with device QA in hand.
 
-### GitHub in-app updater (added 2026-12-23)
+### GitHub in-app updater (added 2026-12-23, superseded by the 2026-12-27 section below)
 
 `com.exteragram.messenger.updater.GithubUpdater` (new file) implements the in-app updater backed by
 the developer's GitHub repo `realheckerrr-bit/ReExt`:
@@ -551,3 +563,124 @@ through a PR after a green branch CI run, then worktree/branch deleted and main 
   provider usage limit; manual diff/marker audits covered the classic ProfileActivity marked diff
   and frozen/non-frozen files). No remaining pure visual classic cut beyond the deferred #45
   architecture work was found. Device QA (#18) remains the open visual verification step.
+
+## 2026-12-27/29 - classic slice 1, official badges, updater/channels, remote config
+
+Four scoped PRs merged on top of `72dc9d7f`; all source work went through issue worktrees, branch
+CI, PRs and main-branch CI, with worktrees/branches removed after merge.
+
+### Classic slice 1 (#63, PR #64, merged `825d20ca`; merge commit `6637f673`)
+
+- Bottom channel bar restored to classic 51dp / 67dp geometry inside the existing 13.2.2
+  `ChatActivity` + `ChatActivityChannelButtonsLayout`: 51dp `bottomChannelButtonsLayout` in
+  `chatInputBubbleContainer`, `bottomOverlayStartButton` fills height with 8dp margins (classic 8dp
+  full-width button), start-button visibility drives `setStartButtonVisible` + input-island height,
+  classic channel hints positioned at `offset + 51 - 8.66dp` with joint `-24 + 7.33f`, channel text
+  top offset `-dp(2)`.
+- `getClassicInputBarSolidHeight()` subtracts the compose-shadow intrinsic height from 51dp;
+  `getInputIslandMinHeight()` adds `dp(16)` while the channel start button is visible; the compose
+  bar no longer uses the 48dp minimum inside the classic solid bar. No ChatActivity public APIs or
+  Extera features removed.
+- Main CI run `52149562185` green on `825d20ca` (old workflow published Build #59, now retroactively
+  marked Beta prerelease); #63 closed and #45 updated with the remaining slices.
+
+### Official Re:Ext source badges (#65, PR #66, merged `7624ac07`; branch commit `a1a841c7`)
+
+- `BadgesController.kt`: Telegram channels `5704846399` and `5956064263` receive the client-side
+  official Re:Ext badge, using `BadgeDTO(5253643754979494754L, null)` so the localized
+  `R.string.OfficialChannel` bulletin with the channel title is shown with no supporter/upgrade
+  button. Channels count as extera-like via `isExtera`; `getDefaultBadge` returns the badge for
+  chats as well.
+- Cosmetic only: does not interact with Telegram server-side verification.
+- Branch CI run `52150321203` green (old workflow published Build #60 from the feature branch, now
+  retroactively marked Beta prerelease). PR #66 merged and #65 closed; channel list is now dynamic
+  via #69/#70 below.
+
+### In-app updater, stable/unstable channels, beta marking (#67, PR #68, merged `3cf07e6c`; branch commit `37601826`)
+
+- Workflow `.github/workflows/build-reext9-1322.yml`:
+  - `workflow_dispatch` input `channel` = `auto|beta|stable`; `auto` reads repo variable
+    `REEXT_RELEASE_CHANNEL` (fallback `beta`, currently set to `beta`).
+  - Only pushes to `refs/heads/reext-13.2.2-ui` publish a release; feature-branch runs are
+    artifact-only. Beta builds publish `prerelease: true` and title
+    `Re:Ext v13.2.2 Beta (Build #N)`; stable builds publish non-prerelease
+    `Re:Ext v13.2.2 (Build #N)`.
+  - Gradle props `-PreextBuildNumber=<run_number>` / `-PreextBeta=<true|false>` become
+    `BuildConfig.REEXT_BUILD_NUMBER` / `REEXT_BETA` and `BuildVars.REEXT_BUILD_NUMBER` /
+    `BuildVars.REEXT_BETA` (initialized before `LOGS_ENABLED` so prefs defaults can read them).
+- Beta marking: `ExteraConfig.unstableUpdates by BooleanPref(BuildVars.REEXT_BETA)`; Settings header
+  (`HeaderSettingsCell`) and `AppUtils.getVersionText()` append " Beta"; update dialog/banner titles
+  use the Beta wording/strings (`ReExtAppUpdateBeta`).
+- `GithubUpdater`: reads `releases?per_page=50`, filters prereleases for stable channel and picks
+  the newest eligible release for unstable; `ERROR_NO_STABLE_RELEASE` handled in `LaunchActivity`
+  with `ReExtNoStableRelease`. Pending release persisted under prefs `reext_updater`
+  `pending_release` (`setPendingRelease`/`getPendingRelease`/`clearPendingRelease`), validated as
+  newer than installed and hidden when prerelease + unstable off. Newer check compares
+  `BuildVars.REEXT_BUILD_NUMBER` against the release build number. Downloads validate expected size,
+  SHA-256 digest and APK package name (`isApkReady` for UI, `isUsableApk` on background thread)
+  before renaming the `.part` file.
+- `UpdaterUtils`: `canRequestPackageInstalls()` prompt on API 26+, `install_in_progress` pref so
+  `UpdateReceiver` relaunches after self-update, failure alerts/notifications, UI-thread error
+  alerts. `UpdateLayout` renders the GitHub pending release banner (download/cancel/update/open
+  dialog) and `UpdateAppAlertDialog` handles download -> verify -> install and dismiss cleanup.
+- `MainPreferencesActivity`: Links rows "Unstable updates" toggle (clears pending release, resets
+  throttle, posts `appUpdateAvailable`) and "Check app update".
+- All historic releases (Build #4-#60, including those published by feature-branch runs of the old
+  workflow) were PATCHed to `prerelease=true` and renamed `Re:Ext v13.2.2 Beta (Build #N)`.
+  Side effect found on device: pre-#67 updaters call `/releases/latest`, which ignores
+  prereleases and started returning `404` (`UNKNOWN GITHUB API ERROR 404`). Tracked as #71 and
+  fixed by keeping the first fixed-updater main build as a non-prerelease release titled
+  `Re:Ext v13.2.2 Beta (Build #N)` (bootstrap for `/releases/latest`). `parseRelease` marks any
+  release whose name/tag contains `Beta` as prerelease-like, so the new stable channel still
+  hides it; future beta builds stay `prerelease=true`.
+- Branch CI run `52151951247` green on `37601826`; PR #68 merged as `3cf07e6c`. Main CI run
+  `52154005709` on `3cf07e6c` finished green and published `v13.2.2-reext-63`
+  (`Re:Ext v13.2.2 Beta (Build #63)`, release id `499905598`, APK
+  `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
+  `37da8ef0624283a2c45c7dd0a37d3d8c6ff20677599df41bb95382f8b6d76f4a`) as a prerelease.
+- Bootstrap swap (#71): release `499905598` was PATCHed to `prerelease=false`, release
+  `499871766` (Build #60) restored to `prerelease=true`; `GET /releases/latest` returns
+  `v13.2.2-reext-63` with HTTP 200 while `parseRelease` still marks #63 beta from the `Beta`
+  title/tag. #71 and #67 closed.
+
+### Dynamic remote config (#69, PR #70; branch commits `6a487c74` + `2ce2cea` + `7d6e4f07`)
+
+- Orphan branch `reext-config` (commits `e5eefbd8`, `34d016ef`) hosts `reext.json` + `README.md`
+  with schema and rules. It is separate from `reext-13.2.2-ui` so config edits never trigger the
+  APK workflow or get overwritten by app history. Raw config URL and jsDelivr mirror verified HTTP
+  200.
+- `com.exteragram.messenger.config.ReExtRemoteConfig`:
+  - Fetches `reext.json` from raw.githubusercontent, github raw, then jsDelivr; 10s connect/read
+    timeouts, 256 KB limit, accepts only HTTP 200; validates JSON object, `schemaVersion` 1..1
+    (`SUPPORTED_SCHEMA_VERSION = 1`), and that `officialChannels` (when present) is an array.
+  - Caches raw JSON, `last_success`, `last_attempt` in prefs `reext_remote_config`; single-flight
+    background fetch; refresh on start (`ExteraServices` -> `ReExtRemoteConfig.init()`) and when
+    returning to foreground (`ApplicationLoader.onActivityStarted` -> `refreshIfStale()`) if older
+    than 6h; retry failures after 10 min; keep cached/built-in data on failure.
+  - Typed getters (`getString`, `getBoolean`, `getInt`, `getLong`, `getStringList`) with dotted-path
+    support for future content/flags; `getConfig()`; listeners notified on UI thread when the config
+    changes; `RefreshCallback.onFinished(success, updated)` also on UI thread.
+  - Official channels: defaults `5704846399`, `5956064263` when key omitted; `[]` disables; entry
+    fields `id`, optional `documentId` (default `5253643754979494754`), optional `text` (`null` ->
+    localized OfficialChannel bulletin; `{name}` placeholder supported).
+- `BadgesController` resolves official channel badges from `ReExtRemoteConfig`, adds a config
+  listener that calls `notifyBadgesChanged()`, and keeps `REEXT_OFFICIAL_BADGE` /
+  `DEFAULT_DOCUMENT_ID` for compatibility.
+- `MainPreferencesActivity`: Links row "Refresh remote config" (`R.drawable.msg_retry`, value
+  `reext-config`) calls `ReExtRemoteConfig.forceRefresh` and shows a bulletin for updated /
+  up-to-date / failed; strings `ReExtRemoteConfigRefresh/Updated/UpToDate/Failed` in `extera.xml`.
+- Branch CI run `52154284032` on `7d6e4f07` finished green (artifact-only; publish step skipped).
+  PR #70 merged as `5c0b8baa`; main CI run `52489638522` on `5c0b8baa` finished green in 22m51s
+  and published `v13.2.2-reext-65` (`Re:Ext v13.2.2 Beta (Build #65)`, release id `502162140`,
+  prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
+  `32b88825491baf7500a981036d4f4a60db7d9eae4a7038406d0b3ab17f64150c`). #69 closed. Data only: no
+  code, downloads, installs or plugin config in remote config; client-side badges are cosmetic
+  and independent of Telegram server verification.
+
+### Verification status
+
+- Device QA remains unavailable (#18 open). CI verifies compile/sign/release and artifact upload
+  only; update banner/install permission flow and remote-config refresh were not run on a device.
+- Main run after PR #70 merge: `52489638522` on `5c0b8baa` finished green and published Build #65
+  as a normal prerelease Beta release; `/releases/latest` still resolves to the Build #63 legacy
+  bootstrap. Docs-only pushes are skipped by `paths-ignore` and do not trigger a build.

@@ -31,46 +31,122 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: docs refresh on top of `72dc9d7f` (merge of PR #61, classic profile saved-music row);
-  the classic backlog PRs #22-#50, #55, #57, #59 and #61 are all merged into it. The docs merge is
-  docs-only and skipped by the workflow path-ignore, so the last full code build is `72dc9d7f`.
-- CI: `.github/workflows/build-reext9-1322.yml` builds on every push to the branch (docs-only pushes are skipped) and publishes a GitHub release. The build step passes `GH_TOKEN` (from `github.token`) so the plugin-analyzer download can authenticate.
+- HEAD: merge of PR #70 (dynamic remote config, #69) on top of PR #68 (in-app updater fixes,
+  stable/unstable channels, beta marking, #67), PR #64 (#63 classic bottom channel bar) and PR #66
+  (#65 official source badges). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are merged
+  into it.
+- CI: `.github/workflows/build-reext9-1322.yml`. Pushes to `reext-13.2.2-ui` build and publish
+  GitHub releases (docs-only pushes are skipped). Feature-branch `workflow_dispatch` runs are
+  artifact-only and never publish a release. The build step passes `GH_TOKEN` (from `github.token`)
+  so the plugin-analyzer download can authenticate.
+- Release channel on main: repo variable `REEXT_RELEASE_CHANNEL` (currently `beta`) or the
+  `workflow_dispatch` input `channel=auto|beta|stable`. Beta builds publish prereleases titled
+  `Re:Ext v13.2.2 Beta (Build #N)`; stable builds publish non-prerelease releases titled
+  `Re:Ext v13.2.2 (Build #N)`. All pre-channel releases (Build #4-#60) were retroactively marked
+  prerelease and renamed `Beta`. Because pre-#67 updaters still call `/releases/latest` (which
+  ignores prereleases and was returning 404), the first fixed-updater main build (Build #63, run
+  `52154005709`, release id `499905598`) is kept as a non-prerelease release titled
+  `Re:Ext v13.2.2 Beta (Build #63)` as a one-time legacy bootstrap (#71); Build #60 was restored to
+  `prerelease=true` once #63 existed. The new updater still classifies #63 as beta from the `Beta`
+  title/tag, so the stable channel hides it. `/releases/latest` returns Build #63 with HTTP 200.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green main run: run `51970644181` (Build #57) on `72dc9d7f`; latest published release is
-  **`v13.2.2-reext-57`** (Build #57, 2026-12-26).
+- Last fully green main run: `52489638522` on `5c0b8baa` (merge of PR #70 for issue #69),
+  which published **`v13.2.2-reext-65`** (`Re:Ext v13.2.2 Beta (Build #65)`, release id
+  `502162140`, prerelease). Previous main run `52154005709` on `3cf07e6c` (PR #68 merge)
+  published Build #63, kept non-prerelease as the legacy bootstrap (#71); `/releases/latest`
+  therefore still returns Build #63 while the newest release is Build #65.
 - Known remaining tasks are tracked as GitHub issues #18 (device visual QA + over-the-top update
   check) and #45 (deeper classic `ChatActivity` chrome parity) and in [REEXT9.md](REEXT9.md).
-  Closed classic-cut issues: #4-#17, #33, #36-#40, #47, #49, #54, #56, #58, #60; closed tracking audit
-  #53 and final build check #19 (closed once the main builds went green).
+  #45 slice 1 (#63) shipped; #65, #67, #69 and #71 are implemented. Closed classic-cut issues:
+  #4-#17, #33, #36-#40, #47, #49, #54, #56, #58, #60, #63; closed tracking audit #53 and final
+  build check #19 (closed once the main builds went green).
 
-## In-app updater
+## In-app updater and release channels
 
 The app updates itself from the developer's GitHub releases (repo `realheckerrr-bit/ReExt`):
 
-- Release lookup: `https://api.github.com/repos/realheckerrr-bit/ReExt/releases/latest`
+- Releases list: `https://api.github.com/repos/realheckerrr-bit/ReExt/releases?per_page=50`
+  (`GithubUpdater.API_RELEASES`). `API_LATEST_RELEASE` is kept for compatibility but is not used at
+  runtime because `/releases/latest` excludes prereleases.
 - Releases page: `https://github.com/realheckerrr-bit/ReExt/releases`
-- The CI workflow (`.github/workflows/build-reext9-1322.yml`) publishes, on every build, a release with
-  tag `v13.2.2-reext-<run_number>` and name `Re:Ext v13.2.2 (Build #<n>)`, attaching the built APKs
-  (files `TMessagesProj/build/outputs/apk/**/*.apk`).
-- All builds share `versionName` 13.2.2, so newer builds are detected via the tag build number and the
-  GitHub `published_at` time.
-- App side: `com.exteragram.messenger.updater.GithubUpdater` fetches the latest release on a background
-  thread, parses the version/build from the tag (`v<version>-reext-<build>`), and picks the APK asset
-  matching one of the device's supported ABIs (`Build.SUPPORTED_ABIS`), falling back to the largest
-  `.apk`.
-- Newer detection: versionName semver-style first; if equal, a build installed through the updater
-  (prefs `reext_updater`: `downloaded_build`, `downloaded_at`) wins via build number; otherwise the
-  GitHub `published_at` is compared with the installed package's `lastUpdateTime`.
-- Download: HTTP via `HttpURLConnection` with progress and cancel support; the APK is saved under
-  `getExternalFilesDir("updates")` with the tag prefix to avoid stale asset collisions.
-- `UpdateAppAlertDialog` gained a constructor taking `GithubUpdater.ReleaseInfo`. The done button shows
-  "Download Now"/"Update Now" and switches to "Downloading N%..." while downloading. On completion the
-  build is marked downloaded (`GithubUpdater.markBuildDownloaded`) and the APK is installed via the
-  new `UpdaterUtils.installUpdate(Activity, File)` overload (standard install dialog/PackageInstaller
-  flow). Dismissing the sheet cancels the download.
-- `LaunchActivity.checkAppUpdate` now uses the GitHub flow; the 30-minute / 1-hour throttling is
-  preserved. The legacy Telegram-channel check is kept as `checkAppUpdateOld`.
-- Preferences screen: the Links section gained a "Check app update" row that forces an update check.
+- CI (`.github/workflows/build-reext9-1322.yml`) publishes releases only for the main branch
+  (`reext-13.2.2-ui`), with tag `v13.2.2-reext-<run_number>`, attaching the built APKs
+  (`TMessagesProj/build/outputs/apk/**/*.apk`). Feature-branch dispatches only upload the workflow
+  artifact.
+- Channels:
+  - **Stable** (`unstableUpdates` off): only non-prerelease releases are eligible.
+  - **Unstable / Beta** (`unstableUpdates` on): prereleases are included and the newest eligible
+    release by version/build number is offered. Defaults to ON when the APK was built with
+    `REEXT_BETA=true` (`ExteraConfig.unstableUpdates by BooleanPref(BuildVars.REEXT_BETA)`), otherwise
+    OFF.
+  - Toggle in Settings -> Links -> "Unstable updates". Toggling clears the pending release, resets
+    the update-check throttle and posts `appUpdateAvailable`.
+- Beta marking: `-PreextBuildNumber=<run_number>` / `-PreextBeta=true|false` become
+  `BuildConfig.REEXT_BUILD_NUMBER` / `REEXT_BETA` (`BuildVars`). Settings header, app version text
+  and update UI append "Beta" for beta builds; release titles use `Re:Ext v13.2.2 Beta (Build #N)`
+  and `prerelease: true`. No stable release is offered while none exists
+  (`ERROR_NO_STABLE_RELEASE` -> "No stable release is available yet...").
+- Version/build parsing: release tag/name gives `versionName` + run-number build; newer detection
+  compares versionName semver-style first, then the baked `REEXT_BUILD_NUMBER` against the release
+  build (older installed builds with build 0 fall back to the updater's `downloaded_build` prefs or
+  `published_at` vs package `lastUpdateTime`).
+- Asset selection prefers an APK matching a device ABI (`Build.SUPPORTED_ABIS`), falling back to
+  the largest `.apk`.
+- Pending release: stored as JSON under prefs `reext_updater` key `pending_release`
+  (`setPendingRelease` / `getPendingRelease` / `clearPendingRelease`). `getPendingRelease` hides
+  entries that are not newer than the installed APK or are prereleases while unstable updates are
+  off. The GitHub update banner (`UpdateLayout` bottom bar) shows the pending release and can start
+  or cancel a download and opens `UpdateAppAlertDialog` once ready.
+- Download validation: `GithubUpdater.downloadApk` writes a `.part` file and verifies expected size,
+  GitHub SHA-256 `digest` (when present) and APK package name (`isUsableApk`) before renaming.
+  `isApkReady` is the lightweight size/digest check used by UI paths.
+- Install flow: `UpdaterUtils` checks `canRequestPackageInstalls()` on API 26+ and prompts via
+  bulletin/AlertDialog before opening system install permission settings. A prefs flag
+  (`reext_updater_install`: `install_in_progress`) lets `UpdateReceiver` relaunch the app after the
+  installer completes; failures surface an alert/notification. The old
+  `installUpdate(Activity, File)` overload remains for the Telegram update path.
+- `LaunchActivity.checkAppUpdate` uses the GitHub flow with the existing 30-minute / 1-hour
+  throttling; the legacy Telegram-channel check is kept as `checkAppUpdateOld`.
+- Settings -> Links rows: "Unstable updates" (channel toggle) and "Check app update" (force check).
+- All historic builds share `versionName` 13.2.2; Build #4-#60 releases were retroactively marked
+  prerelease / renamed `Beta`.
+- Legacy updater bridge (#71): `/releases/latest` must return a non-prerelease release because
+  Build #60 and older only call that endpoint. Build #63 (main run `52154005709`, release id
+  `499905598`, APK sha256 `37da8ef0624283a2c45c7dd0a37d3d8c6ff20677599df41bb95382f8b6d76f4a`) is
+  patched to `prerelease=false` while keeping the `Beta` title, so old clients stop getting 404
+  and are offered the fixed build; Build #60 (release id `499871766`) was restored to
+  `prerelease=true`. New updater code treats `Beta` in name/tag as beta (`looksLikeBetaRelease`
+  in `parseRelease`), so stable channel filtering stays correct.
+
+## Official badges and dynamic remote config
+
+- Official Re:Ext source badges: Telegram channels `5704846399` and `5956064263` get a client-side
+  Official badge (`BadgesController`, PR #66 / issue #65). The badge uses document
+  `5253643754979494754` with `null` text so the localized `OfficialChannel` bulletin with the
+  channel title is shown, without a supporter/upgrade button. Channels are treated as extera-like
+  via `isExtera`. This is cosmetic only and does not grant Telegram server-side verification.
+- Dynamic config: the orphan branch `reext-config` hosts `reext.json` plus a schema/refresh README.
+  It is deliberately separate from `reext-13.2.2-ui` so config edits never trigger the APK workflow.
+  - Fetch order: `https://raw.githubusercontent.com/realheckerrr-bit/ReExt/reext-config/reext.json`,
+    `https://github.com/realheckerrr-bit/ReExt/raw/reext-config/reext.json`,
+    `https://cdn.jsdelivr.net/gh/realheckerrr-bit/ReExt@reext-config/reext.json`.
+  - Client: `com.exteragram.messenger.config.ReExtRemoteConfig` validates JSON and
+    `schemaVersion == 1`, caches raw JSON + `last_success`/`last_attempt` in prefs
+    `reext_remote_config`, limits the body to 256 KB, single-flights fetches, and exposes typed
+    dotted-path getters (`getString`, `getBoolean`, `getInt`, `getLong`, `getStringList`) plus
+    `officialChannels` helpers and change listeners.
+  - Refresh: on app start (`ExteraServices` -> `ReExtRemoteConfig.init()`) and on returning to the
+    foreground (`ApplicationLoader`) when the cached copy is older than 6 hours; failed fetches
+    retry after 10 minutes; offline/invalid edits keep the last good or baked-in defaults.
+  - `officialChannels`: omitted key = baked-in default channels above; explicit `[]` disables
+    official channel badges; each entry takes `id`, optional `documentId` (default
+    `5253643754979494754`) and optional `text` (`null` = localized OfficialChannel bulletin,
+    `{name}` = channel title placeholder). `BadgesController` consumes this dynamically and
+    refreshes badges on config change.
+  - Settings -> Links -> "Refresh remote config" forces a fetch and reports updated / up to date /
+    failed.
+  - Scope: data only (cosmetic badges and future content/flags). Never code, downloads, installs,
+    or plugin configuration.
 
 ## Classic 9.6.6 UI restoration
 
@@ -168,17 +244,22 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
     `updateColors`, and removed the hidden modern header `musicView`/`balanceView` overlay wiring.
     Extera `NowPlayingCard`/now-playing rows stay independent; `ProfileBalanceView` and
     `ProfileWalletCardDialog` classes remain in the tree.
+  - #64 (`6637f673`, issue #63, slice 1 of #45): restored classic bottom channel bar geometry in the
+    existing 13.2.2 layout (51dp / 67dp dynamic bar height with classic controls/spacing).
+  - PR #66 (issue #65): client-side official Re:Ext badges for Telegram channels `5704846399` and
+    `5956064263` (later driven dynamically by the `reext-config` remote config in PR #70 / #69).
 
 ### Remaining classic cuts
 
 All original classic-cut issues #7-#17 and #33-#40, #47 and #49 are closed, as are the follow-up
-cuts #54, #56, #58 and #60 (PRs #55, #57, #59, #61), and the final build check #19. Tracking audit
-issue #53 is closed; the remaining open items are:
+cuts #54, #56, #58, #60 and #63 (PRs #55, #57, #59, #61, #64), and the final build check #19.
+Tracking audit issue #53 is closed; the remaining open items are:
 
-- **#45**: deeper `ChatActivity` chrome architecture parity (dedicated classic `bottomOverlayChat`
-  bar with 51/67dp dynamic height and classic button prefs, standalone classic 42dp page-down/
-  mention/search control views, classic `bottomMessagesActionContainer` action mode). #38 restored
-  the flat visual controls inside the existing 13.2.2 chat layouts.
+- **#45**: deeper `ChatActivity` chrome architecture parity. Slice 1 (bottom channel bar 51/67dp
+  geometry, #63) is merged; remaining are standalone classic 42dp page-down/mention/search control
+  views (instead of the modern side-controls controller) and classic `bottomMessagesActionContainer`
+  action-mode architecture if any app-bar cut still differs. #38 restored the flat visual controls
+  inside the existing 13.2.2 chat layouts.
 - **#18**: device visual QA and over-the-top update check (CI verifies compilation only).
 
 The full per-file cut list and architecture constraints are in REEXT9.md.
