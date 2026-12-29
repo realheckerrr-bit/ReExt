@@ -5,7 +5,8 @@
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #70 (dynamic remote config, issue #69) as `5c0b8baa` on top of PR #68
+- HEAD: merge of PR #75 (remote official-user badges, issue #74,
+  `2a013f29`) on top of PR #70 (dynamic remote config, issue #69), PR #72 (docs refresh), PR #68
   (updater/channels/beta, issue #67, merged `3cf07e6c`), PR #64 (classic bottom channel bar, #63)
   and PR #66 (official source badges, #65). Classic backlog PRs #22-#50, #55, #57, #59, #61 and
   #62 are merged into it. See the 2026-12-27/29 section below for the full details.
@@ -21,12 +22,12 @@
 - Last main CI verification and release are recorded in the 2026-12-27/29 section below.
 - Final build check #19 and audit issue #53 are closed; open follow-ups are #45 (deeper classic
   `ChatActivity` chrome architecture parity; slice 1 #63 merged) and #18 (device visual QA +
-  over-the-top update check). Issues #65, #67, #69 and #71 are fixed, verified on main, and closed.
-  Last green main run `52489638522` on `5c0b8baa` published `v13.2.2-reext-65` (Build #65,
-  prerelease Beta).
+  over-the-top update check). Issues #65, #67, #69, #71 and #74 are fixed, verified on main, and
+  closed. Last green main run `52497781056` on `2a013f29` published `v13.2.2-reext-67`
+  (Build #67, prerelease Beta).
 - Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
   `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch,
-  follow-up cuts, #65, #67 and #69 were removed/deleted after merge. The orphan `reext-config`
+  follow-up cuts, #65, #67, #69 and #74 were removed/deleted after merge. The orphan `reext-config`
   branch intentionally has no issue branch/worktree; its local worktree is removed after config
   updates.
 - Base commit (vendored source): `fd545b87` `ReExt9: vendor exteraGram 13.2.2 source as the new base (classic 9.6.6 UI to be applied on top)`
@@ -677,10 +678,39 @@ CI, PRs and main-branch CI, with worktrees/branches removed after merge.
   code, downloads, installs or plugin config in remote config; client-side badges are cosmetic
   and independent of Telegram server verification.
 
+### Remote official-user badges (#74, PR #75; branch commit `3f3e3de5`)
+
+- `ReExtRemoteConfig`: new key `officialUsers` (`KEY_OFFICIAL_USERS`), `OfficialUser` model
+  (`id`, `documentId`, `text`), validation that `officialUsers` is an array when present,
+  `parseOfficialUsers` (positive numeric IDs only, defaults `documentId` to `5253643754979494754`,
+  blank text becomes `null`), cached list updated on cache load and refresh, `getOfficialUsers()`,
+  `getOfficialUser(long)`, `isOfficialUser(long)`. `schemaVersion` stays `1`; omitted/empty list
+  means no remote user badges; older builds ignore the unknown key.
+- `BadgesController`: `officialUserBadge`, `getReExtOfficialUser`, `isReExtOfficialUser`; for
+  `TLRPC.User`, `getBadge` and `getDefaultBadge` return the remote official user badge before the
+  developer/API badge while `isExtera(id)` remains channel/developer-only (no user/chat ID
+  collision). `hasCustomBadge` returns false for official users; `openProfileBadge` shows the
+  badge bulletin using the localized `R.string.ReExtOfficialUser` fallback and no
+  supporter/donate button, and official user badges do not grant supporter/developer status.
+- `TMessagesProj/src/main/res/values/extera.xml`: new string `ReExtOfficialUser` =
+  `**%1$s** is an official **Re:Ext** account.`
+- `reext-config` branch updated: `reext.json` now includes `"officialUsers": []`; `README.md`
+  documents `officialUsers`, ID rules and the no-secrets rule. Raw content verified with members
+  `schemaVersion,officialChannels,officialUsers`.
+- Branch CI run `52494265664` on `af1b46e5` (same tree as `3f3e3de5`; message-only amend)
+  finished green (artifact-only; publish step skipped). PR #75 merged as `2a013f29`;
+  main CI run `52497781056` finished green in
+  18m10s and published `v13.2.2-reext-67` (`Re:Ext v13.2.2 Beta (Build #67)`,
+  release id `502216291`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
+  `99a20073ef790785926e31f01e6b2e305a526057a9ddb3aa374fe0f027982054`). #74 closed after main verification. Docs-only PR for the README/REEXT9 update is
+  skipped by `paths-ignore`.
+
 ### Verification status
 
 - Device QA remains unavailable (#18 open). CI verifies compile/sign/release and artifact upload
   only; update banner/install permission flow and remote-config refresh were not run on a device.
 - Main run after PR #70 merge: `52489638522` on `5c0b8baa` finished green and published Build #65
-  as a normal prerelease Beta release; `/releases/latest` still resolves to the Build #63 legacy
-  bootstrap. Docs-only pushes are skipped by `paths-ignore` and do not trigger a build.
+  as a normal prerelease Beta release; main run after PR #75 merge: `52497781056` on
+  `2a013f29` finished green and published Build #67 as a normal prerelease Beta release.
+  `/releases/latest` still resolves to the Build #63 legacy bootstrap. Docs-only pushes are skipped
+  by `paths-ignore` and do not trigger a build.
