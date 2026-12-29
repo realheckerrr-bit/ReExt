@@ -164,7 +164,10 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
                 loadingIndicatorDrawable.setStyle(CircularProgressDrawable.STYLE_MATERIAL3_PROGRESS_WAVY, getContext());
                 loadingIndicatorDrawable.setWavyValues(amplitude, wavelength, wavespeed);
             } else {
-                loadingIndicatorDrawable = new CircularProgressDrawable(AndroidUtilities.dp(18), AndroidUtilities.dp(1.7f), 0xFF757575);
+                final int loadingColor = classicCircleSize > 0
+                    ? Theme.getColor(iconColorKey, resourcesProvider)
+                    : 0xFF757575;
+                loadingIndicatorDrawable = new CircularProgressDrawable(AndroidUtilities.dp(18), AndroidUtilities.dp(1.7f), loadingColor);
             }
             loadingIndicatorDrawable.setAngleOffset(90);
             loadingIndicatorView = new ImageView(getContext());
@@ -320,6 +323,9 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         final int color = Theme.getColor(iconColorKey, resourcesProvider);
         if (imageView != null && color != appliedIconColor) {
             setIconColor(color);
+        }
+        if (classicCircleSize > 0 && loadingIndicatorDrawable != null) {
+            loadingIndicatorDrawable.setColor(color);
         }
         if (backgroundDrawable != null) {
             int rad = dp(BUTTON_SIZE / 2f);
