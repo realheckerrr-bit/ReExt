@@ -79,6 +79,16 @@ object BadgesController {
 
     private fun isReExtOfficialChannel(id: Long): Boolean = getReExtOfficialChannel(id) != null
 
+    // Official Re:Ext users (developers/helpers) can also get a remote-config badge without an
+    // APK update. The same entry format as officialChannels is used (id, documentId, text).
+    private fun officialUserBadge(user: ReExtRemoteConfig.OfficialUser): BadgeDTO =
+        BadgeDTO(user.documentId, user.text)
+
+    private fun getReExtOfficialUser(id: Long): ReExtRemoteConfig.OfficialUser? =
+        ReExtRemoteConfig.getOfficialUser(id)
+
+    private fun isReExtOfficialUser(id: Long): Boolean = getReExtOfficialUser(id) != null
+
     init {
         ReExtRemoteConfig.addListener {
             notifyBadgesChanged()
@@ -132,8 +142,11 @@ object BadgesController {
             if (!isUser && isTrusted(id)) {
                 return TRUSTED_BADGE
             }
-            if (isUser && isReExtDeveloper(id)) {
-                return REEXT_DEV_BADGE
+            if (isUser) {
+                getReExtOfficialUser(id)?.let { return officialUserBadge(it) }
+                if (isReExtDeveloper(id)) {
+                    return REEXT_DEV_BADGE
+                }
             }
             val apiBadge = apiBadgeSource.getBadge(id, isUser)
             if (apiBadge != null) {
@@ -187,6 +200,9 @@ object BadgesController {
         val id = peerId(peer) ?: return null
         if (peer is TLRPC.Chat) {
             getReExtOfficialChannel(id)?.let { return officialChannelBadge(it) }
+        }
+        if (peer is TLRPC.User) {
+            getReExtOfficialUser(id)?.let { return officialUserBadge(it) }
         }
         if (isReExtDeveloper(id)) return REEXT_DEV_BADGE
         return if (apiBadgeSource.isDeveloper(id)) DEV_BADGE else SUPPORTER_BADGE
@@ -250,6 +266,7 @@ object BadgesController {
 
     fun hasCustomBadge(peer: TLObject?): Boolean {
         val id = peerId(peer) ?: return false
+        if (peer is TLRPC.User && isReExtOfficialUser(id)) return false
         return !isExtera(id) && (!isSupporter(id) || getCustomBadgeId(peer) != 0L)
     }
 
@@ -268,12 +285,17 @@ object BadgesController {
     ) {
         user ?: return
         val isDev = isDeveloper(user)
-        if (!isDev && user.id == UserConfig.getInstance(fragment.currentAccount).clientUserId && isSupporter(user.id)) {
+        val isOfficial = isReExtOfficialUser(user.id)
+        if (!isDev && !isOfficial && user.id == UserConfig.getInstance(fragment.currentAccount).clientUserId && isSupporter(user.id)) {
             SupporterBottomSheet.showAlert(fragment, null, resourcesProvider, enterFrom)
-        } else if (isDev || hasCustomBadge(user)) {
+        } else if (isDev || isOfficial || hasCustomBadge(user)) {
             val badge = getBadge(user) ?: return
-            val fallbackText = LocaleController.formatString(if (isDev) R.string.Developer else R.string.Supporter, user.first_name)
-            showBadgeBulletin(fragment, badge, formatBadgeText(badge, UserObject.getUserName(user), fallbackText), resourcesProvider, fragment.currentAccount, null, if (isDev) {
+            val fallbackText = when {
+                isOfficial -> LocaleController.formatString(R.string.ReExtOfficialUser, UserObject.getUserName(user))
+                isDev -> LocaleController.formatString(R.string.Developer, user.first_name)
+                else -> LocaleController.formatString(R.string.Supporter, user.first_name)
+            }
+            showBadgeBulletin(fragment, badge, formatBadgeText(badge, UserObject.getUserName(user), fallbackText), resourcesProvider, fragment.currentAccount, null, if (isDev || isOfficial) {
                 null
             } else {
                 Runnable { SupporterBottomSheet.showAlert(fragment, user, resourcesProvider) }

@@ -28,6 +28,7 @@
     <string name="DeveloperCompact">Member of the **Re:Ext** development team.</string>
     <string name="Supporter">**%1$s** supported the development of **Re:Ext** and received an unique badge.</string>
     <string name="OfficialChannel">**%1$s** is the official resource of **Re:Ext**.</string>
+    <string name="ReExtOfficialUser">**%1$s** is an official **Re:Ext** account.</string>
     <string name="NoSuchSetting">It seems that such a setting does not exist.</string>
     <string name="SettingLinkToSavedMessages">Setting link sent to **Saved Messages**.</string>
     <string name="SettingLinkToUser">Setting link sent to **%1$s**.</string>

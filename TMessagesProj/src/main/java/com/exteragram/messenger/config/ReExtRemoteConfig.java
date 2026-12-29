@@ -48,6 +48,7 @@ public final class ReExtRemoteConfig {
 
     public static final String KEY_SCHEMA_VERSION = "schemaVersion";
     public static final String KEY_OFFICIAL_CHANNELS = "officialChannels";
+    public static final String KEY_OFFICIAL_USERS = "officialUsers";
 
     public static final int SUPPORTED_SCHEMA_VERSION = 1;
 
@@ -80,6 +81,7 @@ public final class ReExtRemoteConfig {
     private static volatile boolean loaded;
     private static volatile JSONObject cachedConfig;
     private static volatile List<OfficialChannel> cachedOfficialChannels = defaultOfficialChannels();
+    private static volatile List<OfficialUser> cachedOfficialUsers = Collections.emptyList();
     private static boolean fetchInProgress;
 
     private ReExtRemoteConfig() {
@@ -91,6 +93,18 @@ public final class ReExtRemoteConfig {
         public final String text;
 
         public OfficialChannel(long id, long documentId, String text) {
+            this.id = id;
+            this.documentId = documentId;
+            this.text = text;
+        }
+    }
+
+    public static final class OfficialUser {
+        public final long id;
+        public final long documentId;
+        public final String text;
+
+        public OfficialUser(long id, long documentId, String text) {
             this.id = id;
             this.documentId = documentId;
             this.text = text;
@@ -153,6 +167,7 @@ public final class ReExtRemoteConfig {
             }
             cachedConfig = config;
             cachedOfficialChannels = parseOfficialChannels(config);
+            cachedOfficialUsers = parseOfficialUsers(config);
             loaded = true;
         }
     }
@@ -240,6 +255,7 @@ public final class ReExtRemoteConfig {
                         if (updated) {
                             cachedConfig = parsed;
                             cachedOfficialChannels = parseOfficialChannels(parsed);
+                            cachedOfficialUsers = parseOfficialUsers(parsed);
                         }
                         if (sharedPreferences != null) {
                             SharedPreferences.Editor editor = sharedPreferences.edit();
@@ -370,6 +386,12 @@ public final class ReExtRemoteConfig {
                     return null;
                 }
             }
+            if (object.has(KEY_OFFICIAL_USERS) && !object.isNull(KEY_OFFICIAL_USERS)) {
+                Object users = object.opt(KEY_OFFICIAL_USERS);
+                if (!(users instanceof JSONArray)) {
+                    return null;
+                }
+            }
             return object;
         } catch (JSONException e) {
             return null;
@@ -413,6 +435,39 @@ public final class ReExtRemoteConfig {
                 text = null;
             }
             result.put(id, new OfficialChannel(id, documentId, text));
+        }
+        return Collections.unmodifiableList(new ArrayList<>(result.values()));
+    }
+
+    private static List<OfficialUser> parseOfficialUsers(JSONObject config) {
+        if (config == null || !config.has(KEY_OFFICIAL_USERS) || config.isNull(KEY_OFFICIAL_USERS)) {
+            return Collections.emptyList();
+        }
+        Object value = config.opt(KEY_OFFICIAL_USERS);
+        if (!(value instanceof JSONArray)) {
+            return Collections.emptyList();
+        }
+        JSONArray array = (JSONArray) value;
+        Map<Long, OfficialUser> result = new LinkedHashMap<>();
+        for (int i = 0; i < array.length(); i++) {
+            Object item = array.opt(i);
+            if (!(item instanceof JSONObject)) {
+                continue;
+            }
+            JSONObject entry = (JSONObject) item;
+            long id = entry.optLong("id", 0L);
+            if (id <= 0L) {
+                continue;
+            }
+            long documentId = entry.optLong("documentId", DEFAULT_DOCUMENT_ID);
+            if (documentId <= 0L) {
+                documentId = DEFAULT_DOCUMENT_ID;
+            }
+            String text = entry.isNull("text") ? null : entry.optString("text", null);
+            if (text != null && text.trim().isEmpty()) {
+                text = null;
+            }
+            result.put(id, new OfficialUser(id, documentId, text));
         }
         return Collections.unmodifiableList(new ArrayList<>(result.values()));
     }
@@ -558,5 +613,24 @@ public final class ReExtRemoteConfig {
 
     public static boolean isOfficialChannel(long id) {
         return getOfficialChannel(id) != null;
+    }
+
+    public static List<OfficialUser> getOfficialUsers() {
+        ensureLoaded();
+        return cachedOfficialUsers;
+    }
+
+    public static OfficialUser getOfficialUser(long id) {
+        ensureLoaded();
+        for (OfficialUser user : cachedOfficialUsers) {
+            if (user.id == id) {
+                return user;
+            }
+        }
+        return null;
+    }
+
+    public static boolean isOfficialUser(long id) {
+        return getOfficialUser(id) != null;
     }
 }
