@@ -162,7 +162,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             if (buttonId == BUTTON_GIFT) {
                 button.setContentDescription(getString(R.string.ProfileActionsGift));
             } else if (buttonId == BUTTON_DIRECT) {
-                button.setContentDescription(getString(R.string.ChannelOpenDirect));
+                button.setContentDescription(getString(R.string.PostSuggestions));
             } else if (buttonId == BUTTON_SEARCH) {
                 button.setContentDescription(getString(R.string.Search));
             } else if (buttonId == BUTTON_GIGA_GROUP_INFO) {

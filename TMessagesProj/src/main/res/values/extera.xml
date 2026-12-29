@@ -595,6 +595,10 @@
     <string name="SwipeActionsPreviewReply">what if i slip and delete it?</string>
     <string name="SwipeActionsPreviewMessage">fear is the mind-killer. drag slower</string>
     <string name="BottomButton">Bottom Button</string>
+    <string name="HideBottomButton">Hide bottom chat actions</string>
+    <string name="HideBottomButtonInfo">Hide the entire action bar shown instead of the message composer, including Join and Unmute. The message composer is unchanged.</string>
+    <string name="HideChannelMuteButton">Hide channel mute button</string>
+    <string name="HideChannelMuteButtonInfo">Hide the Mute and Unmute button at the bottom of subscribed channels. You can still change notifications from the channel menu.</string>
     <string name="WidePosts">Wide Posts</string>
     <string name="AIFeatures">AI Features</string>
     <string name="AIFeaturesEditor">Editor</string>
