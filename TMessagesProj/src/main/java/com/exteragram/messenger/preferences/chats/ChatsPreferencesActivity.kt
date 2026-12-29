@@ -138,7 +138,9 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
         PAUSE_ON_MINIMIZE_VIDEO,
         PAUSE_ON_MINIMIZE_VOICE,
         PAUSE_ON_MINIMIZE_ROUND,
-        SHOW_FORWARDS_COUNT;
+        SHOW_FORWARDS_COUNT,
+        HIDE_BOTTOM_BUTTON,
+        HIDE_CHANNEL_MUTE_BUTTON;
 
         val id: Int = ordinal + 1
     }
@@ -369,6 +371,8 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
 
         items.add(UItem.asHeader(getString(R.string.MainTabsChats)))
         items.add(uButton(ChatsItem.BOTTOM_BUTTON, getString(R.string.BottomButton), value = bottomButtonOptions[bottomButton], linkAlias = "bottomButton"))
+        items.add(uCheck(ChatsItem.HIDE_BOTTOM_BUTTON, getString(R.string.HideBottomButton), hideBottomButton, getString(R.string.HideBottomButtonInfo), linkAlias = "hideBottomButton"))
+        items.add(uCheck(ChatsItem.HIDE_CHANNEL_MUTE_BUTTON, getString(R.string.HideChannelMuteButton), hideChannelMuteButton, getString(R.string.HideChannelMuteButtonInfo), linkAlias = "hideChannelMuteButton"))
         widePosts.fill(items)
         aiFeatures.fill(items)
         items.add(uCheck(ChatsItem.ADMIN_SHORTCUTS, getString(R.string.AdminShortcuts), quickAdminShortcuts, linkAlias = "adminShortcuts"))
@@ -460,6 +464,8 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
                     bottomButton = i
                     parentLayout.rebuildFragments(0)
                 }
+            ChatsItem.HIDE_BOTTOM_BUTTON -> toggleBooleanSettingAndRefresh(item) { hideBottomButton = it }
+            ChatsItem.HIDE_CHANNEL_MUTE_BUTTON -> toggleBooleanSettingAndRefresh(item) { hideChannelMuteButton = it }
             ChatsItem.WIDE_POSTS, ChatsItem.WIDE_POSTS_FEED, ChatsItem.WIDE_POSTS_CHANNELS -> widePosts.onClick(item)
             ChatsItem.AI_FEATURES, ChatsItem.AI_FEATURES_EDITOR, ChatsItem.AI_FEATURES_SUMMARIES, ChatsItem.AI_FEATURES_INSTANT_VIEW_SUMMARIES -> aiFeatures.onClick(item)
             ChatsItem.ADMIN_SHORTCUTS -> toggleBooleanSettingAndRefresh(item) { quickAdminShortcuts = it }
