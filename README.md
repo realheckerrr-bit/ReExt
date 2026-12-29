@@ -31,7 +31,8 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #70 (dynamic remote config, #69) on top of PR #68 (in-app updater fixes,
+- HEAD: merge of PR #75 (remote official-user badges, #74) on top
+  of PR #70 (dynamic remote config, #69), PR #72 (docs refresh), PR #68 (in-app updater fixes,
   stable/unstable channels, beta marking, #67), PR #64 (#63 classic bottom channel bar) and PR #66
   (#65 official source badges). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are merged
   into it.
@@ -50,14 +51,15 @@ This README is a handover for the next agent. The full handover is [REEXT9.md](R
   `prerelease=true` once #63 existed. The new updater still classifies #63 as beta from the `Beta`
   title/tag, so the stable channel hides it. `/releases/latest` returns Build #63 with HTTP 200.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green main run: `52489638522` on `5c0b8baa` (merge of PR #70 for issue #69),
-  which published **`v13.2.2-reext-65`** (`Re:Ext v13.2.2 Beta (Build #65)`, release id
-  `502162140`, prerelease). Previous main run `52154005709` on `3cf07e6c` (PR #68 merge)
-  published Build #63, kept non-prerelease as the legacy bootstrap (#71); `/releases/latest`
-  therefore still returns Build #63 while the newest release is Build #65.
+- Last fully green main run: `52497781056` on `2a013f29` (merge of PR #75 for issue #74),
+  which published **`v13.2.2-reext-67`** (`Re:Ext v13.2.2 Beta (Build #67)`, release id
+  `502216291`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256 `99a20073ef790785926e31f01e6b2e305a526057a9ddb3aa374fe0f027982054`). Previous
+  main run `52489638522` on `5c0b8baa` (PR #70 merge) published `v13.2.2-reext-65`
+  (`Re:Ext v13.2.2 Beta (Build #65)`, release id `502162140`, prerelease). `/releases/latest` still
+  returns Build #63 (legacy bootstrap, #71) while the newest release is Build #67.
 - Known remaining tasks are tracked as GitHub issues #18 (device visual QA + over-the-top update
   check) and #45 (deeper classic `ChatActivity` chrome parity) and in [REEXT9.md](REEXT9.md).
-  #45 slice 1 (#63) shipped; #65, #67, #69 and #71 are implemented. Closed classic-cut issues:
+  #45 slice 1 (#63) shipped; #65, #67, #69, #71 and #74 are implemented. Closed classic-cut issues:
   #4-#17, #33, #36-#40, #47, #49, #54, #56, #58, #60, #63; closed tracking audit #53 and final
   build check #19 (closed once the main builds went green).
 
@@ -143,6 +145,16 @@ The app updates itself from the developer's GitHub releases (repo `realheckerrr-
     `5253643754979494754`) and optional `text` (`null` = localized OfficialChannel bulletin,
     `{name}` = channel title placeholder). `BadgesController` consumes this dynamically and
     refreshes badges on config change.
+  - `officialUsers` (#74): Telegram users that get a client-side official Re:Ext user badge. Each
+    entry takes `id` (positive numeric user ID), optional `documentId` (default
+    `5253643754979494754`) and optional `text` (`null` = localized `ReExtOfficialUser` bulletin,
+    `{name}` = user name placeholder). Omitted or empty = no remote user badges. For `TLRPC.User`
+    the remote badge takes precedence in `BadgesController.getBadge` / `getDefaultBadge`; its tap
+    bulletin has no supporter/donate button; user IDs are not added to the generic `isExtera(id)`
+    helper (channel/developer only) and do not grant supporter/developer status. Older builds
+    ignore the unknown key.
+  - Config edits go directly into `reext.json` on `reext-config`; commits there do not trigger the
+    APK workflow.
   - Settings -> Links -> "Refresh remote config" forces a fetch and reports updated / up to date /
     failed.
   - Scope: data only (cosmetic badges and future content/flags). Never code, downloads, installs,
