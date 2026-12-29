@@ -5,8 +5,9 @@
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #75 (remote official-user badges, issue #74,
-  `2a013f29`) on top of PR #70 (dynamic remote config, issue #69), PR #72 (docs refresh), PR #68
+- HEAD: merge of PR #77 (classic bottom action bar collapse + hide prefs + suggestions-in-menu,
+  issue #45 slice 2, `d583a9ad`) on top of PR #75 (remote official-user badges, issue #74,
+  `2a013f29`), PR #70 (dynamic remote config, issue #69), PR #72 (docs refresh), PR #68
   (updater/channels/beta, issue #67, merged `3cf07e6c`), PR #64 (classic bottom channel bar, #63)
   and PR #66 (official source badges, #65). Classic backlog PRs #22-#50, #55, #57, #59, #61 and
   #62 are merged into it. See the 2026-12-27/29 section below for the full details.
@@ -21,10 +22,10 @@
   code classifies any `Beta` name/tag as beta anyway.
 - Last main CI verification and release are recorded in the 2026-12-27/29 section below.
 - Final build check #19 and audit issue #53 are closed; open follow-ups are #45 (deeper classic
-  `ChatActivity` chrome architecture parity; slice 1 #63 merged) and #18 (device visual QA +
-  over-the-top update check). Issues #65, #67, #69, #71 and #74 are fixed, verified on main, and
-  closed. Last green main run `52497781056` on `2a013f29` published `v13.2.2-reext-67`
-  (Build #67, prerelease Beta).
+  `ChatActivity` chrome architecture parity; slices 1 #63 and 2 PR #77 merged) and #18 (device
+  visual QA + over-the-top update check). Issues #65, #67, #69, #71 and #74 are fixed, verified on
+  main, and closed. Last green main run `52512141592` on `d583a9ad` published
+  `v13.2.2-reext-69` (Build #69, prerelease Beta).
 - Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
   `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch,
   follow-up cuts, #65, #67, #69 and #74 were removed/deleted after merge. The orphan `reext-config`
@@ -705,12 +706,38 @@ CI, PRs and main-branch CI, with worktrees/branches removed after merge.
   `99a20073ef790785926e31f01e6b2e305a526057a9ddb3aa374fe0f027982054`). #74 closed after main verification. Docs-only PR for the README/REEXT9 update is
   skipped by `paths-ignore`.
 
+### Classic bottom action area parity (#45 slice 2, PR #77; branch commit `df09979b`)
+
+- `ChatActivity`: wrapped `bottomChannelButtonsLayout` in an outer `bottomOverlayChatHost` so the
+  inner bar keeps its logical visibility contract (composer/action gates and
+  `BOTTOM_OVERLAY_CHAT_CONTAINER` side effects unchanged) while the host hides all visuals; mapped
+  classic collapsed state via `isBottomActionAreaCollapsed()` (`host GONE && inner VISIBLE &&
+  enterView != VISIBLE && bottomOverlay != VISIBLE`) and `isBottomAreaHidden()` used in layout/draw
+  sites, `shouldCollapseInputIsland`, `shouldHideInputIslandBackground` and
+  `calculateInputIslandHeight`.
+- Added classic `hideBottomButton` (hides the whole action bar including Join/Unmute while keeping
+  the composer) and `hideChannelMuteButton` (hides Mute/Unmute text in subscribed broadcast
+  channels while keeping the channel-menu toggle) prefs in `ExteraConfig` /
+  `ChatsPreferencesActivity` after `BOTTOM_BUTTON`, with strings `HideBottomButton`,
+  `HideBottomButtonInfo`, `HideChannelMuteButton`, `HideChannelMuteButtonInfo`.
+- Suggested posts row moved into the channel header submenu (`open_subscriber_suggestions = 78`,
+  `R.drawable.input_message`, `R.string.PostSuggestions`); click routes through
+  `openSubscriberSuggestions()` and closes/moves the bottom bar like classic. Direct button content
+  description uses `R.string.PostSuggestions`; `GIFT_BUTTON_ENABLED=false` gate preserved.
+- Collapse-state changes request layout and notify bottom-item visibility; inner-bar GONE gate still
+  uses `isBottomButtonHidden()`.
+- Branch CI run `52507861434` on `df09979b` finished green (artifact-only; 25m12s). PR #77 merged
+  as `d583a9ad`; main CI run `52512141592` finished green and published
+  `v13.2.2-reext-69` (`Re:Ext v13.2.2 Beta (Build #69)`, release id `502315623`, prerelease; APK
+  `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
+  `f04fb6ffe157680a114b87a68f6d23a39ece68d11254a9e9ac34da7feef31100`).
+
 ### Verification status
 
 - Device QA remains unavailable (#18 open). CI verifies compile/sign/release and artifact upload
   only; update banner/install permission flow and remote-config refresh were not run on a device.
-- Main run after PR #70 merge: `52489638522` on `5c0b8baa` finished green and published Build #65
-  as a normal prerelease Beta release; main run after PR #75 merge: `52497781056` on
-  `2a013f29` finished green and published Build #67 as a normal prerelease Beta release.
+- Main runs: after PR #70 merge `52489638522` on `5c0b8baa` published Build #65; after PR #75 merge
+  `52497781056` on `2a013f29` published Build #67; after PR #77 merge `52512141592` on `d583a9ad`
+  finished green and published Build #69 as a normal prerelease Beta release.
   `/releases/latest` still resolves to the Build #63 legacy bootstrap. Docs-only pushes are skipped
   by `paths-ignore` and do not trigger a build.
