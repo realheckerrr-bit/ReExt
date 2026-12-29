@@ -110,8 +110,12 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         textView.setText(text);
         textView.setGravity(Gravity.CENTER_VERTICAL);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        textView.setPadding(AndroidUtilities.dp(21), 0, AndroidUtilities.dp(21), 0);
-        textView.setCompoundDrawablePadding(AndroidUtilities.dp(6));
+        // ReExt9 classic: Reply hugs the left edge (14dp/21dp, 7dp icon gap) and Forward hugs
+        // the right edge (21dp/21dp, 6dp icon gap) like the classic action-mode bar.
+        final boolean rightAligned = button == forwardButton;
+        final int paddingLeft = AndroidUtilities.dp(rightAligned || button != replyButton ? 21 : 14);
+        textView.setPadding(paddingLeft, 0, AndroidUtilities.dp(21), 0);
+        textView.setCompoundDrawablePadding(AndroidUtilities.dp(button == replyButton ? 7 : 6));
         ThemeBind.textColor(textView, Theme.key_actionBarActionModeDefaultIcon, resourcesProvider);
         textView.setTypeface(AndroidUtilities.bold());
         ThemeBind.selectorBackground(
@@ -126,7 +130,8 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         textView.setCompoundDrawablesWithIntrinsicBounds(iconLeft ? image : null, null, iconLeft ? null : image, null);
 
         button.textView = textView;
-        button.button.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+        button.button.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT,
+                (rightAligned ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL));
     }
 
 

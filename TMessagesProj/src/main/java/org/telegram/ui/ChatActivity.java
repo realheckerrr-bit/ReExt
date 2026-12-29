@@ -50730,10 +50730,17 @@ public class ChatActivity extends BaseFragment implements
             bottomOverlay.setTranslationY(dp(54) * hideFactor);
         }
         if (chatInputViewsContainer != null) {
-            float baseAlpha = shouldHideInputIslandBackground() ? 0f : 1f;
+            // ReExt9 classic: the solid compose bar (51dp with shadow) stays in place as the
+            // action-mode bar; only poll-add-answer and hidden-bottom states hide/slide it.
+            float baseAlpha;
+            if (shouldHideInputIslandBackground()) {
+                baseAlpha = actionFactor;
+            } else {
+                baseAlpha = 1f;
+            }
 
-            chatInputViewsContainer.setInputBubbleAlpha((int) (255 * baseAlpha * (1f - hideFactor)));
-            chatInputViewsContainer.setInputBubbleTranslationY(dp(54) * hideFactor);
+            chatInputViewsContainer.setInputBubbleAlpha((int) (255 * baseAlpha * (1f - pollAddOptionVisibility)));
+            chatInputViewsContainer.setInputBubbleTranslationY(dp(54) * pollAddOptionVisibility);
         }
 
 
