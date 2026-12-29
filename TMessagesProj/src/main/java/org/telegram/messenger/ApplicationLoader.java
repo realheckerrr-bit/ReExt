@@ -39,6 +39,7 @@ import androidx.work.Configuration.Provider;
 import com.exteragram.messenger.appicons.AppIconController;
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.ProxyDisableCondition;
+import com.exteragram.messenger.config.ReExtRemoteConfig;
 import com.exteragram.messenger.debug.FreezeMonitor;
 import com.exteragram.messenger.debug.HeapMonitor;
 import com.exteragram.messenger.debug.LoadMonitor;
@@ -365,6 +366,7 @@ public class ApplicationLoader extends Application implements Provider {
                 super.onActivityStarted(activity);
                 if (wasInBackground) {
                     ensureCurrentNetworkGet(true);
+                    ReExtRemoteConfig.refreshIfStale();
                 }
             }
         };

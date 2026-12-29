@@ -23,6 +23,7 @@ import com.exteragram.messenger.api.model.ProfileStatus
 import com.exteragram.messenger.badges.source.ApiBadgeSource
 import com.exteragram.messenger.components.SupporterBottomSheet
 import com.exteragram.messenger.components.supporter.SupporterEnterFrom
+import com.exteragram.messenger.config.ReExtRemoteConfig
 import com.exteragram.messenger.utils.backgroundScope
 import com.exteragram.messenger.utils.chats.ChatUtils
 import com.exteragram.messenger.utils.network.RemoteUtils
@@ -65,14 +66,23 @@ object BadgesController {
 
     private fun isReExtDeveloper(id: Long): Boolean = id == REEXT_DEVELOPER_ID
 
-    // Official Re:Ext Telegram channels: extera's API does not know about this fork either, so pin them here.
+    // Official Re:Ext Telegram channels come from ReExtRemoteConfig (hosted on the
+    // reext-config branch), with baked-in defaults so they work offline on first launch.
     // Null text makes the badge bulletin use the localized OfficialChannel string with the channel title.
-    private val REEXT_OFFICIAL_CHANNEL_IDS = setOf(5704846399L, 5956064263L)
-    val REEXT_OFFICIAL_BADGE = BadgeDTO(5253643754979494754L, null)
+    val REEXT_OFFICIAL_BADGE = BadgeDTO(ReExtRemoteConfig.DEFAULT_DOCUMENT_ID, null)
 
-    private fun isReExtOfficialChannel(id: Long): Boolean = REEXT_OFFICIAL_CHANNEL_IDS.contains(id)
+    private fun officialChannelBadge(channel: ReExtRemoteConfig.OfficialChannel): BadgeDTO =
+        BadgeDTO(channel.documentId, channel.text)
+
+    private fun getReExtOfficialChannel(id: Long): ReExtRemoteConfig.OfficialChannel? =
+        ReExtRemoteConfig.getOfficialChannel(id)
+
+    private fun isReExtOfficialChannel(id: Long): Boolean = getReExtOfficialChannel(id) != null
 
     init {
+        ReExtRemoteConfig.addListener {
+            notifyBadgesChanged()
+        }
         val profileDao = ExteraDatabase.getInstance().profileDao()
         apiBadgeSource = ApiBadgeSource(profileDao)
 
@@ -116,8 +126,8 @@ object BadgesController {
                 is TLRPC.Chat -> obj.id to false
                 else -> return null
             }
-            if (!isUser && isReExtOfficialChannel(id)) {
-                return REEXT_OFFICIAL_BADGE
+            if (!isUser) {
+                getReExtOfficialChannel(id)?.let { return officialChannelBadge(it) }
             }
             if (!isUser && isTrusted(id)) {
                 return TRUSTED_BADGE
@@ -175,7 +185,9 @@ object BadgesController {
 
     fun getDefaultBadge(peer: TLObject?): BadgeDTO? {
         val id = peerId(peer) ?: return null
-        if (peer is TLRPC.Chat && isReExtOfficialChannel(id)) return REEXT_OFFICIAL_BADGE
+        if (peer is TLRPC.Chat) {
+            getReExtOfficialChannel(id)?.let { return officialChannelBadge(it) }
+        }
         if (isReExtDeveloper(id)) return REEXT_DEV_BADGE
         return if (apiBadgeSource.isDeveloper(id)) DEV_BADGE else SUPPORTER_BADGE
     }
