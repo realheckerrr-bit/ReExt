@@ -35,6 +35,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewGroup.MarginLayoutParams;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -75,7 +76,6 @@ import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.OutlineTextContainerView;
 import org.telegram.ui.Components.QRCodeBottomSheet;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SectionsScrollView;
@@ -99,10 +99,9 @@ public class ProxySettingsActivity extends BaseFragment {
     private final static int FIELD_SECRET = 5;
 
     private EditTextBoldCursor[] inputFields;
-    private OutlineTextContainerView[] inputFieldContainers;
-    private SectionsScrollView scrollView;
+    private FrameLayout[] inputFieldContainers;
+    private ScrollView scrollView;
     private LinearLayout linearLayout2;
-    private FrameLayout inputFieldsSection;
     private LinearLayout inputFieldsContainer;
     private HeaderCell headerCell;
     private ShadowSectionCell[] sectionCell = new ShadowSectionCell[4];
@@ -268,17 +267,28 @@ public class ProxySettingsActivity extends BaseFragment {
 
         doneItem = simpleActionBar.createDoneButton(done_button, LocaleController.getString(R.string.Save));
 
-        fragmentView = new FrameLayout(context);
+        fragmentView = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (simpleActionBar != null) {
+                    measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
+                    if (scrollView.getLayoutParams() instanceof MarginLayoutParams) {
+                        ((MarginLayoutParams) scrollView.getLayoutParams()).topMargin = simpleActionBar.getMeasuredHeight();
+                    }
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
         FrameLayout frameLayout = (FrameLayout) fragmentView;
+        ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray, getResourceProvider());
 
-        linearLayout2 = new SectionsScrollView.SectionsLinearLayout(context);
-        scrollView = new SectionsScrollView(context, linearLayout2, resourceProvider);
-        scrollView.setDrawBackground(true);
+        scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
         scrollView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
-        AndroidUtilities.setScrollViewEdgeEffectColor(scrollView, Theme.getColor(Theme.key_actionBarDefault));
+        AndroidUtilities.setScrollViewEdgeEffectColor(scrollView, Theme.getColor(Theme.key_actionBarDefault, getResourceProvider()));
         frameLayout.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
+        linearLayout2 = new LinearLayout(context);
         linearLayout2.setOrientation(LinearLayout.VERTICAL);
         scrollView.addView(linearLayout2, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -288,7 +298,7 @@ public class ProxySettingsActivity extends BaseFragment {
 
         for (int a = 0; a < typeCell.length; a++) {
             typeCell[a] = new RadioCell(context);
-            ThemeBind.selectorBackground(typeCell[a], Theme.getSelectorDrawable(true), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector));
+            ThemeBind.selectorBackground(typeCell[a], Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
             typeCell[a].setTag(a);
             final int title = a == TYPE_SOCKS5 ? R.string.UseProxySocks5
                     : a == TYPE_MTPROTO ? R.string.UseProxyTelegram
@@ -299,35 +309,38 @@ public class ProxySettingsActivity extends BaseFragment {
         }
 
         sectionCell[0] = new ShadowSectionCell(context);
-        linearLayout2.addView(sectionCell[0], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 14));
-
-        inputFieldsSection = new FrameLayout(context);
-        inputFieldsSection.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), 0);
-        linearLayout2.addView(inputFieldsSection, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        ThemeBind.themedBackground(sectionCell[0], context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
+        linearLayout2.addView(sectionCell[0], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         inputFieldsContainer = new LinearLayout(context);
         inputFieldsContainer.setOrientation(LinearLayout.VERTICAL);
         inputFieldsContainer.setTag(RecyclerListView.TAG_NOT_SECTION);
-        inputFieldsSection.addView(inputFieldsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        ThemeBind.backgroundColor(inputFieldsContainer, Theme.key_windowBackgroundWhite, getResourceProvider());
+        inputFieldsContainer.setElevation(AndroidUtilities.dp(1));
+        inputFieldsContainer.setOutlineProvider(null);
+        linearLayout2.addView(inputFieldsContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        sectionCell[3] = new ShadowSectionCell(context);
-        linearLayout2.addView(sectionCell[3], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 14));
-
-        inputFieldContainers = new OutlineTextContainerView[6];
+        inputFieldContainers = new FrameLayout[6];
         for (int a = 0; a < 6; a++) {
-            OutlineTextContainerView fieldContainer = new OutlineTextContainerView(context);
+            FrameLayout fieldContainer = new FrameLayout(context);
             inputFieldContainers[a] = fieldContainer;
+            fieldContainer.setTag(RecyclerListView.TAG_NOT_SECTION);
+            inputFieldsContainer.addView(fieldContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 64));
+
             inputFields[a] = new EditTextBoldCursor(context);
             inputFields[a].setTag(a);
             inputFields[a].setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-            ThemeBind.editHintColor(inputFields[a], Theme.key_windowBackgroundWhiteHintText);
-            ThemeBind.textColor(inputFields[a], Theme.key_windowBackgroundWhiteBlackText);
+            ThemeBind.editHintColor(inputFields[a], Theme.key_windowBackgroundWhiteHintText, getResourceProvider());
+            ThemeBind.textColor(inputFields[a], Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
             inputFields[a].setBackground(null);
-            ThemeBind.cursorColor(inputFields[a], Theme.key_windowBackgroundWhiteBlackText);
+            ThemeBind.cursorColor(inputFields[a], Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
             inputFields[a].setCursorSize(AndroidUtilities.dp(20));
             inputFields[a].setCursorWidth(1.5f);
             inputFields[a].setSingleLine(true);
-            inputFields[a].setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
+            inputFields[a].setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+            ThemeBind.editHeaderHintColor(inputFields[a], Theme.key_windowBackgroundWhiteBlueHeader, getResourceProvider());
+            inputFields[a].setTransformHintToHeader(true);
+            ThemeBind.lineColors(inputFields[a], Theme.key_windowBackgroundWhiteInputField, Theme.key_windowBackgroundWhiteInputFieldActivated, Theme.key_text_RedRegular, getResourceProvider());
 
             if (a == FIELD_NAME) {
                 inputFields[a].setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -432,35 +445,34 @@ public class ProxySettingsActivity extends BaseFragment {
             inputFields[a].setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             switch (a) {
                 case FIELD_NAME:
-                    fieldContainer.setText(LocaleController.getString(R.string.ProxyRename));
+                    inputFields[a].setHintText(LocaleController.getString(R.string.ProxyRename));
                     inputFields[a].setText(ProxyController.getInstance().getName(currentProxyInfo));
                     break;
                 case FIELD_IP:
-                    fieldContainer.setText(LocaleController.getString(R.string.UseProxyAddress));
+                    inputFields[a].setHintText(LocaleController.getString(R.string.UseProxyAddress));
                     inputFields[a].setText(currentProxyInfo.settings.getAddress());
                     break;
                 case FIELD_PASSWORD:
-                    fieldContainer.setText(LocaleController.getString(R.string.UseProxyPassword));
+                    inputFields[a].setHintText(LocaleController.getString(R.string.UseProxyPassword));
                     inputFields[a].setText(currentProxyInfo.settings.getPassword());
                     break;
                 case FIELD_PORT:
-                    fieldContainer.setText(LocaleController.getString(R.string.UseProxyPort));
+                    inputFields[a].setHintText(LocaleController.getString(R.string.UseProxyPort));
                     inputFields[a].setText("" + currentProxyInfo.settings.getPort());
                     break;
                 case FIELD_USER:
-                    fieldContainer.setText(LocaleController.getString(R.string.UseProxyUsername));
+                    inputFields[a].setHintText(LocaleController.getString(R.string.UseProxyUsername));
                     inputFields[a].setText(currentProxyInfo.settings.getUser());
                     break;
                 case FIELD_SECRET:
-                    fieldContainer.setText(LocaleController.getString(R.string.UseProxySecret));
+                    inputFields[a].setHintText(LocaleController.getString(R.string.UseProxySecret));
                     inputFields[a].setText(currentProxyInfo.settings.getSecret());
                     break;
             }
             inputFields[a].setSelection(inputFields[a].length());
 
-            inputFields[a].setPadding(0, AndroidUtilities.dp(16), 0, AndroidUtilities.dp(16));
-            fieldContainer.addView(inputFields[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 16, 0, 16, 0));
-            fieldContainer.attachEditText(inputFields[a]);
+            inputFields[a].setPadding(0, 0, 0, 0);
+            fieldContainer.addView(inputFields[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP, 17, a == FIELD_NAME ? 12 : 0, 17, 0));
             inputFields[a].setOnFocusChangeListener((v, hasFocus) -> {
                 int field = (Integer) v.getTag();
                 updateFieldContainerState(field, hasFocus, true);
@@ -485,26 +497,12 @@ public class ProxySettingsActivity extends BaseFragment {
                 return false;
             });
         }
-        inputFieldsContainer.addView(inputFieldContainers[FIELD_NAME], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-
-        LinearLayout addressRow = new LinearLayout(context);
-        addressRow.setOrientation(LinearLayout.HORIZONTAL);
-        inputFieldsContainer.addView(addressRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-        addressRow.addView(inputFieldContainers[FIELD_IP], LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 8, 0));
-        addressRow.addView(inputFieldContainers[FIELD_PORT], LayoutHelper.createLinear(112, LayoutHelper.WRAP_CONTENT, 8, 0, 0, 0));
-
-        inputFieldsContainer.addView(inputFieldContainers[FIELD_USER], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-        inputFieldsContainer.addView(inputFieldContainers[FIELD_PASSWORD], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-        inputFieldsContainer.addView(inputFieldContainers[FIELD_SECRET], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-        for (int a = 0; a < inputFieldsContainer.getChildCount(); a++) {
-            inputFieldsContainer.getChildAt(a).setTag(RecyclerListView.TAG_NOT_SECTION);
-        }
         updateActionBarTitle();
 
         pasteCell = new TextSettingsCell(fragmentView.getContext());
-        ThemeBind.selectorBackground(pasteCell, Theme.getSelectorDrawable(true), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector));
+        ThemeBind.selectorBackground(pasteCell, Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         pasteCell.setText(LocaleController.getString(R.string.PasteFromClipboard), false);
-        ThemeBind.textColor(pasteCell.getTextView(), Theme.key_windowBackgroundWhiteBlueText4);
+        ThemeBind.textColor(pasteCell.getTextView(), Theme.key_windowBackgroundWhiteBlueText4, getResourceProvider());
         pasteCell.setOnClickListener(v -> {
             if (pasteType != -1) {
                 for (int i = FIELD_NAME; i < pasteFields.length; i++) {
@@ -541,13 +539,14 @@ public class ProxySettingsActivity extends BaseFragment {
         pasteCell.setVisibility(View.GONE);
 
         sectionCell[2] = new ShadowSectionCell(context);
+        ThemeBind.themedBackground(sectionCell[2], context, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         sectionCell[2].setVisibility(View.GONE);
         linearLayout2.addView(sectionCell[2], 1, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         shareCell = new TextSettingsCell(context);
-        ThemeBind.selectorBackground(shareCell, Theme.getSelectorDrawable(true), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector));
+        ThemeBind.selectorBackground(shareCell, Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         shareCell.setText(LocaleController.getString(R.string.ShareFile), false);
-        ThemeBind.textColor(shareCell.getTextView(), Theme.key_windowBackgroundWhiteBlueText4);
+        ThemeBind.textColor(shareCell.getTextView(), Theme.key_windowBackgroundWhiteBlueText4, getResourceProvider());
         linearLayout2.addView(shareCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         shareCell.setOnClickListener(v -> {
             String link = ProxyController.getInstance().buildShareLink(currentProxyInfo, inputFields[FIELD_NAME].getText().toString().trim());
@@ -561,13 +560,13 @@ public class ProxySettingsActivity extends BaseFragment {
         });
 
         sponsorInfoCell = new TextInfoPrivacyCell(context);
-        sponsorInfoCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        ThemeBind.backgroundColor(sponsorInfoCell, Theme.key_windowBackgroundGray, getResourceProvider());
         sponsorInfoCell.setText(LocaleController.getString(R.string.UseProxyTelegramInfo2));
         sponsorInfoCell.setVisibility(View.GONE);
         linearLayout2.addView(sponsorInfoCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         sectionCell[1] = new ShadowSectionCell(context);
-        sectionCell[1].setBackgroundDrawable(Theme.getThemedDrawableByKey(context, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow));
+        ThemeBind.themedBackground(sectionCell[1], context, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         linearLayout2.addView(sectionCell[1], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         clipboardManager = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -582,6 +581,9 @@ public class ProxySettingsActivity extends BaseFragment {
         pasteType = -1;
         pasteString = null;
         updatePasteCell();
+
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider());
+        frameLayout.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
         return fragmentView;
     }
@@ -600,8 +602,7 @@ public class ProxySettingsActivity extends BaseFragment {
         if (inputFieldContainers == null || inputFields == null || field < 0 || field >= inputFieldContainers.length || inputFieldContainers[field] == null || inputFields[field] == null) {
             return;
         }
-        boolean hasText = inputFields[field].getText() != null && inputFields[field].length() > 0;
-        inputFieldContainers[field].animateSelection(focused ? 1f : 0f, (focused || hasText) ? 1f : 0f, animated);
+        // classic flat fields: EditTextBoldCursor animates its own focus line and header hint
     }
 
     private class SimpleFieldTextWatcher implements TextWatcher {
@@ -725,7 +726,7 @@ public class ProxySettingsActivity extends BaseFragment {
                 shareDoneAnimator.start();
             } else {
                 shareDoneProgress = enabled ? 1f : 0f;
-                ThemeBind.textColor(shareCell.getTextView(), enabled ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText2);
+                ThemeBind.textColor(shareCell.getTextView(), enabled ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText2, getResourceProvider());
             }
             shareCell.setEnabled(enabled);
             doneItem.setActive(enabled, animated);
@@ -825,17 +826,6 @@ public class ProxySettingsActivity extends BaseFragment {
                 typeCell[a].setChecked(currentType == a, animated);
             }
 
-            if (inputFieldContainers[FIELD_IP] != null) {
-                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) inputFieldContainers[FIELD_IP].getLayoutParams();
-                if (lp != null) {
-                    int rightMargin = web ? 0 : AndroidUtilities.dp(8);
-                    if (lp.rightMargin != rightMargin) {
-                        lp.rightMargin = rightMargin;
-                        inputFieldContainers[FIELD_IP].setLayoutParams(lp);
-                    }
-                }
-            }
-
             checkShareDone(animated);
         }
     }
@@ -856,7 +846,7 @@ public class ProxySettingsActivity extends BaseFragment {
     @Nullable
     @Override
     protected SectionsScrollView getScrollViewForSimpleGlass() {
-        return scrollView;
+        return null;
     }
 
     @Override
@@ -879,7 +869,7 @@ public class ProxySettingsActivity extends BaseFragment {
             arrayList.add(new ThemeDescription(null, 0, null, null, null, delegate, Theme.key_windowBackgroundWhiteHintText));
             arrayList.add(new ThemeDescription(null, 0, null, null, null, delegate, Theme.key_windowBackgroundWhiteInputField));
             arrayList.add(new ThemeDescription(null, 0, null, null, null, delegate, Theme.key_windowBackgroundWhiteInputFieldActivated));
-            arrayList.add(new ThemeDescription(null, 0, null, null, null, delegate, Theme.key_text_RedBold));
+            arrayList.add(new ThemeDescription(null, 0, null, null, null, delegate, Theme.key_text_RedRegular));
         } else {
             arrayList.add(new ThemeDescription(null, ThemeDescription.FLAG_TEXTCOLOR, null, null, null, null, Theme.key_windowBackgroundWhiteBlackText));
             arrayList.add(new ThemeDescription(null, ThemeDescription.FLAG_HINTTEXTCOLOR, null, null, null, null, Theme.key_windowBackgroundWhiteHintText));
@@ -900,7 +890,7 @@ public class ProxySettingsActivity extends BaseFragment {
             super.onThemeColorsChanged();
             // line colors follow through their ThemeBind bindings (setLineColors would reset padding / load a drawable every frame)
             if (shareCell != null && (shareDoneAnimator == null || !shareDoneAnimator.isRunning())) {
-                ThemeBind.textColor(shareCell.getTextView(), shareDoneEnabled ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText2);
+                ThemeBind.textColor(shareCell.getTextView(), shareDoneEnabled ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText2, getResourceProvider());
             }
             updateThemedColors();
         } catch (Exception e) {
@@ -913,21 +903,10 @@ public class ProxySettingsActivity extends BaseFragment {
     private void updateThemedColors() {
         try {
             if (scrollView != null) {
-                final int glowColor = Theme.getColor(Theme.key_actionBarDefault);
+                final int glowColor = Theme.getColor(Theme.key_actionBarDefault, getResourceProvider());
                 if (glowColor != themedGlowColor) {
                     themedGlowColor = glowColor;
                     AndroidUtilities.setScrollViewEdgeEffectColor(scrollView, glowColor);
-                }
-            }
-            if (inputFields != null) {
-                final int hintColor = Theme.getColor(Theme.key_windowBackgroundWhiteHintText);
-                final int cursorColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
-                final int headerHintColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader);
-                for (int i = 0; i < inputFields.length; i++) {
-                    if (inputFields[i] == null) continue;
-                    ThemeBind.editHintColor(inputFields[i], Theme.key_windowBackgroundWhiteHintText);
-                    ThemeBind.cursorColor(inputFields[i], Theme.key_windowBackgroundWhiteBlackText);
-                    ThemeBind.editHeaderHintColor(inputFields[i], Theme.key_windowBackgroundWhiteBlueHeader);
                 }
             }
         } catch (Exception e) {
@@ -937,15 +916,9 @@ public class ProxySettingsActivity extends BaseFragment {
 
     private void delegateThemeColors() {
         if (shareCell != null && (shareDoneAnimator == null || !shareDoneAnimator.isRunning())) {
-            ThemeBind.textColor(shareCell.getTextView(), shareDoneEnabled ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText2);
+            ThemeBind.textColor(shareCell.getTextView(), shareDoneEnabled ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText2, getResourceProvider());
         }
-        if (inputFieldContainers != null) {
-            for (OutlineTextContainerView inputFieldContainer : inputFieldContainers) {
-                if (inputFieldContainer != null) {
-                    inputFieldContainer.updateColor();
-                }
-            }
-        }
+        updateThemedColors();
     }
 
     /** theme editor: colors this page shows (former ThemeDescription keys) */
@@ -954,6 +927,15 @@ public class ProxySettingsActivity extends BaseFragment {
         super.addThemeColorKeys(keys);
         keys.add(Theme.key_windowBackgroundWhiteLinkText);
         keys.add(Theme.key_windowBackgroundWhiteGrayText4);
+        keys.add(Theme.key_windowBackgroundWhiteGrayText2);
+        keys.add(Theme.key_windowBackgroundWhiteBlackText);
+        keys.add(Theme.key_windowBackgroundWhiteHintText);
+        keys.add(Theme.key_windowBackgroundWhiteBlueHeader);
+        keys.add(Theme.key_windowBackgroundWhiteBlueText4);
+        keys.add(Theme.key_windowBackgroundWhiteInputField);
+        keys.add(Theme.key_windowBackgroundWhiteInputFieldActivated);
+        keys.add(Theme.key_text_RedRegular);
+        keys.add(Theme.key_windowBackgroundGray);
         keys.add(Theme.key_windowBackgroundGrayShadow);
         keys.add(Theme.key_radioBackgroundChecked);
         keys.add(Theme.key_radioBackground);

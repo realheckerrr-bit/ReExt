@@ -31,10 +31,12 @@ import android.text.TextWatcher;
 import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewGroup.MarginLayoutParams;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
@@ -98,7 +100,7 @@ import java.util.concurrent.CountDownLatch;
 
 public class ChatEditTypeActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
-    private SectionsScrollView scrollView;
+    private ScrollView scrollView;
     private EditTextBoldCursor usernameTextView;
     private EditTextBoldCursor editText;
 
@@ -306,8 +308,8 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
 
         doneButton = simpleActionBar.createDoneButton(done_button, LocaleController.getString(R.string.Save));
 
-        linearLayout = new SectionsScrollView.SectionsLinearLayout(context);
-        scrollView = new SectionsScrollView(context, linearLayout, resourceProvider, false) {
+        linearLayout = new LinearLayout(context);
+        scrollView = new ScrollView(context) {
             @Override
             public boolean requestChildRectangleOnScreen(View child, Rect rectangle, boolean immediate) {
                 rectangle.bottom += AndroidUtilities.dp(60);
@@ -330,12 +332,23 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
             }
         };
 
-        FrameLayout frameLayout = new FrameLayout(context);
+        FrameLayout frameLayout = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (simpleActionBar != null) {
+                    measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
+                    if (scrollView.getLayoutParams() instanceof MarginLayoutParams) {
+                        ((MarginLayoutParams) scrollView.getLayoutParams()).topMargin = simpleActionBar.getMeasuredHeight();
+                    }
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
+        ThemeBind.backgroundColor(frameLayout, Theme.key_windowBackgroundGray, getResourceProvider());
         frameLayout.addView(scrollView, LayoutHelper.createFrameMatchParent());
         fragmentView = frameLayout;
 
         scrollView.setFillViewport(true);
-        scrollView.setDrawBackground(true);
         scrollView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
         scrollView.addView(linearLayout, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -351,6 +364,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
 
         linearLayoutTypeContainer = new LinearLayout(context);
         linearLayoutTypeContainer.setOrientation(LinearLayout.VERTICAL);
+        ThemeBind.backgroundColor(linearLayoutTypeContainer, Theme.key_windowBackgroundWhite, getResourceProvider());
         linearLayout.addView(linearLayoutTypeContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         headerCell2 = new HeaderCell(context, 23);
@@ -363,6 +377,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         linearLayoutTypeContainer.addView(headerCell2);
 
         radioButtonCell2 = new RadioButtonCell(context);
+        ThemeBind.selectorBackground(radioButtonCell2, Theme.getSelectorDrawable(false, getResourceProvider()), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         if (isChannel) {
             radioButtonCell2.setTextAndValue(LocaleController.getString(R.string.ChannelPrivate), LocaleController.getString(R.string.ChannelPrivateInfo), false, isPrivate);
         } else {
@@ -378,6 +393,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         });
 
         radioButtonCell1 = new RadioButtonCell(context);
+        ThemeBind.selectorBackground(radioButtonCell1, Theme.getSelectorDrawable(false, getResourceProvider()), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         if (isChannel) {
             radioButtonCell1.setTextAndValue(LocaleController.getString(R.string.ChannelPublic), LocaleController.getString(R.string.ChannelPublicInfo), false, !isPrivate);
         } else {
@@ -397,6 +413,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         });
 
         sectionCell2 = new ShadowSectionCell(context);
+        ThemeBind.themedBackground(sectionCell2, context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         linearLayout.addView(sectionCell2, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         if (isForcePublic) {
@@ -408,6 +425,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
 
         linkContainer = new LinearLayout(context);
         linkContainer.setOrientation(LinearLayout.VERTICAL);
+        ThemeBind.backgroundColor(linkContainer, Theme.key_windowBackgroundWhite, getResourceProvider());
         linearLayout.addView(linkContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         headerCell = new HeaderCell(context, 23);
@@ -420,8 +438,8 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         editText = new EditTextBoldCursor(context);
         editText.setText(getMessagesController().linkPrefix + "/");
         editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-        ThemeBind.hintTextColor(editText, Theme.key_windowBackgroundWhiteHintText);
-        ThemeBind.textColor(editText, Theme.key_windowBackgroundWhiteBlackText);
+        ThemeBind.hintTextColor(editText, Theme.key_windowBackgroundWhiteHintText, getResourceProvider());
+        ThemeBind.textColor(editText, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
         editText.setMaxLines(1);
         editText.setLines(1);
         editText.setEnabled(false);
@@ -446,8 +464,8 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
             }
         };
         usernameTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
-        ThemeBind.hintTextColor(usernameTextView, Theme.key_windowBackgroundWhiteHintText);
-        ThemeBind.textColor(usernameTextView, Theme.key_windowBackgroundWhiteBlackText);
+        ThemeBind.hintTextColor(usernameTextView, Theme.key_windowBackgroundWhiteHintText, getResourceProvider());
+        ThemeBind.textColor(usernameTextView, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
         usernameTextView.setMaxLines(1);
         usernameTextView.setLines(1);
         usernameTextView.setBackground(null);
@@ -456,7 +474,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         usernameTextView.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
         usernameTextView.setImeOptions(EditorInfo.IME_ACTION_DONE);
         usernameTextView.setHint(LocaleController.getString(R.string.ChannelUsernamePlaceholder));
-        ThemeBind.cursorColor(usernameTextView, Theme.key_windowBackgroundWhiteBlackText);
+        ThemeBind.cursorColor(usernameTextView, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
         usernameTextView.setCursorSize(AndroidUtilities.dp(20));
         usernameTextView.setCursorWidth(1.5f);
         publicContainer.addView(usernameTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
@@ -580,6 +598,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
                 prevHeight = getHeight();
             }
         };
+        ThemeBind.themedBackground(checkTextView, context, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         checkTextView.setBottomPadding(6);
         linearLayout.addView(checkTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
@@ -592,6 +611,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
 
         adminnedChannelsLayout = new LinearLayout(context);
         adminnedChannelsLayout.setOrientation(LinearLayout.VERTICAL);
+        ThemeBind.backgroundColor(adminnedChannelsLayout, Theme.key_windowBackgroundWhite, getResourceProvider());
         linearLayout.addView(adminnedChannelsLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         adminedInfoCell = new ShadowSectionCell(context);
@@ -601,6 +621,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         usernamesListView.setVisibility(isPrivate || usernames.isEmpty() ? View.GONE : View.VISIBLE);
 
         manageLinksTextView = new TextCell(context);
+        ThemeBind.selectorBackground(manageLinksTextView, Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         manageLinksTextView.setTextAndIcon(LocaleController.getString(R.string.ManageInviteLinks), R.drawable.msg_link2, false);
         manageLinksTextView.setOnClickListener(v -> {
             ManageLinksActivity fragment = new ManageLinksActivity(chatId, 0, 0);
@@ -650,6 +671,8 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         joinContainer.showJoinToSend(info != null && info.linked_chat_id != 0 && !isChannel);
         joinContainer.setFullInfo(this, info);
         linearLayout.addView(joinContainer);
+        ThemeBind.selectorBackground(joinContainer.joinToSendCell, Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
+        ThemeBind.selectorBackground(joinContainer.joinRequestCell, Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
 
         saveContainer = new LinearLayout(context);
         saveContainer.setOrientation(LinearLayout.VERTICAL);
@@ -658,8 +681,10 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         saveHeaderCell = new HeaderCell(context, 23);
         saveHeaderCell.setHeight(46);
         saveHeaderCell.setText(LocaleController.getString(R.string.SavingContentTitle));
+        ThemeBind.selectorBackground(saveHeaderCell, Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         saveContainer.addView(saveHeaderCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         saveRestrictCell = new TextCheckCell(context);
+        ThemeBind.selectorBackground(saveRestrictCell, Theme.getSelectorDrawable(true, getResourceProvider()), ThemeBind.of(Theme.key_windowBackgroundWhite), ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         saveRestrictCell.setTextAndCheck(LocaleController.getString(R.string.RestrictSavingContent), isSaveRestricted, false);
         saveRestrictCell.setOnClickListener(v -> {
             isSaveRestricted = !isSaveRestricted;
@@ -683,6 +708,9 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
             ignoreTextChanges = false;
         }
         updatePrivatePublic();
+
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider());
+        frameLayout.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
         return fragmentView;
     }
@@ -804,7 +832,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
                             return;
                         }
                         if (username.editable) {
-                            if (fragmentView instanceof ScrollView) {
+                            if (scrollView != null) {
                                 scrollView.smoothScrollTo(0, linkContainer.getTop() - AndroidUtilities.dp(128));
                             }
                             usernameTextView.requestFocus();
@@ -1121,6 +1149,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
                         break;
                     case VIEW_TYPE_HELP:
                         ((TextInfoPrivacyCell) holder.itemView).setText(LocaleController.getString(R.string.UsernamesChannelHelp));
+                        ThemeBind.themedBackground(holder.itemView, holder.itemView.getContext(), R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
                         break;
                 }
             }
@@ -1368,6 +1397,17 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         }));
     }
 
+    private void setInfoCellDivider(View view, int resId) {
+        if (view == null) {
+            return;
+        }
+        if (resId == 0) {
+            view.setBackground(null);
+        } else {
+            ThemeBind.themedBackground(view, view.getContext(), resId, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
+        }
+    }
+
     private void updatePrivatePublic() {
         if (sectionCell2 == null) {
             return;
@@ -1375,7 +1415,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         if (!isPrivate && !canCreatePublic && getUserConfig().isPremium()) {
             typeInfoCell.setText(LocaleController.getString(R.string.ChangePublicLimitReached));
             typeInfoCell.setTag(Theme.key_text_RedRegular);
-            ThemeBind.textColor(typeInfoCell.getTextView(), Theme.key_text_RedRegular);
+            ThemeBind.textColor(typeInfoCell.getTextView(), Theme.key_text_RedRegular, getResourceProvider());
             linkContainer.setVisibility(View.GONE);
             checkTextView.setVisibility(View.GONE);
             sectionCell2.setVisibility(View.GONE);
@@ -1383,19 +1423,24 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
             if (loadingAdminedChannels) {
                 loadingAdminedCell.setVisibility(View.VISIBLE);
                 adminnedChannelsLayout.setVisibility(View.GONE);
+                setInfoCellDivider(typeInfoCell, checkTextView.getVisibility() == View.VISIBLE ? 0 : R.drawable.greydivider_bottom);
+                setInfoCellDivider(adminedInfoCell, 0);
             } else {
+                setInfoCellDivider(adminedInfoCell, R.drawable.greydivider_bottom);
+                setInfoCellDivider(typeInfoCell, R.drawable.greydivider_top);
                 loadingAdminedCell.setVisibility(View.GONE);
                 adminnedChannelsLayout.setVisibility(View.VISIBLE);
             }
         } else {
             typeInfoCell.setTag(Theme.key_windowBackgroundWhiteGrayText4);
-            ThemeBind.textColor(typeInfoCell.getTextView(), Theme.key_windowBackgroundWhiteGrayText4);
+            ThemeBind.textColor(typeInfoCell.getTextView(), Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider());
             if (isForcePublic) {
                 sectionCell2.setVisibility(View.GONE);
             } else {
                 sectionCell2.setVisibility(View.VISIBLE);
             }
             adminedInfoCell.setVisibility(View.GONE);
+            setInfoCellDivider(typeInfoCell, R.drawable.greydivider_bottom);
             adminnedChannelsLayout.setVisibility(View.GONE);
             linkContainer.setVisibility(View.VISIBLE);
             loadingAdminedCell.setVisibility(View.GONE);
@@ -1418,6 +1463,12 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
             final TLRPC.ChatFull chatFull = getMessagesController().getChatFull(chatId);
             final TLRPC.Chat chat = getMessagesController().getChat(chatId);
             manageLinksInfoCell.setText(LocaleController.getString(chatFull != null && chatFull.paid_media_allowed && ChatObject.isChannelAndNotMegaGroup(chat) ? R.string.ManageLinksInfoHelpPaid : R.string.ManageLinksInfoHelp));
+            if (isPrivate) {
+                setInfoCellDivider(typeInfoCell, R.drawable.greydivider);
+                setInfoCellDivider(manageLinksInfoCell, R.drawable.greydivider_bottom);
+            } else {
+                setInfoCellDivider(typeInfoCell, checkTextView.getVisibility() == View.VISIBLE ? 0 : R.drawable.greydivider_bottom);
+            }
         }
         radioButtonCell1.setChecked(!isPrivate, true);
         radioButtonCell2.setChecked(isPrivate, true);
@@ -1455,6 +1506,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
         } else {
             checkTextView.setVisibility(View.GONE);
         }
+        setInfoCellDivider(typeInfoCell, checkTextView.getVisibility() == View.VISIBLE ? 0 : R.drawable.greydivider_bottom);
         if (checkRunnable != null) {
             AndroidUtilities.cancelRunOnUIThread(checkRunnable);
             checkRunnable = null;
@@ -1520,14 +1572,14 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
                     } else {
                         if (error != null && "USERNAME_INVALID".equals(error.text) && req.username.length() == 4) {
                             checkTextView.setText(LocaleController.getString(R.string.UsernameInvalidShort));
-                            ThemeBind.textColor(checkTextView.getTextView(), Theme.key_text_RedRegular);
+                            ThemeBind.textColor(checkTextView.getTextView(), Theme.key_text_RedRegular, getResourceProvider());
                         } else if (error != null && "USERNAME_PURCHASE_AVAILABLE".equals(error.text)) {
                             if (req.username.length() == 4) {
                                 checkTextView.setText(LocaleController.getString(R.string.UsernameInvalidShortPurchase));
                             } else {
                                 checkTextView.setText(LocaleController.getString(R.string.UsernameInUsePurchase));
                             }
-                            ThemeBind.textColor(checkTextView.getTextView(), Theme.key_windowBackgroundWhiteGrayText8);
+                            ThemeBind.textColor(checkTextView.getTextView(), Theme.key_windowBackgroundWhiteGrayText8, getResourceProvider());
                         } else if (error != null && "CHANNELS_ADMIN_PUBLIC_TOO_MUCH".equals(error.text)) {
                             canCreatePublic = false;
                             showPremiumIncreaseLimitDialog();
@@ -1621,7 +1673,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
     @Nullable
     @Override
     protected SectionsScrollView getScrollViewForSimpleGlass() {
-        return scrollView;
+        return null;
     }
 
     @Override
