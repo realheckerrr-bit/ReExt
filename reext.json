@@ -17,5 +17,11 @@
       "text": "Test"
     }
   ],
-  "officialUsers": []
+  "officialUsers": [
+    {
+      "id": 8535935876,
+      "documentId": 5274085205148217650,
+      "text": "Re:Ext Contributor"
+    }
+  ]
 }
