@@ -2262,6 +2262,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     } else {
                         updatePullState();
                     }
+                } else {
+                    // [classic] #124: the archive row can disappear while the menu is open.
+                    // Without a row to scroll, no idle callback updates the pull state.
+                    updatePullState();
                 }
                 undoView.showWithAction(0, UndoView.ACTION_ARCHIVE_HIDDEN, null, null);
             } else {
