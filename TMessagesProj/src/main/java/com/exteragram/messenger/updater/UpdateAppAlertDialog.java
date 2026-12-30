@@ -332,15 +332,17 @@ public class UpdateAppAlertDialog extends BottomSheet {
     }
 
     protected void onDone() {
+        Activity activity = AndroidUtilities.findActivity(getContext());
         if (githubRelease != null) {
             if (downloading) {
                 return;
             }
             File path = GithubUpdater.getDownloadedApk(getContext(), githubRelease);
             if (GithubUpdater.isApkReady(path, githubRelease)) {
-                Activity activity = (Activity) getContext();
                 dismiss();
-                UpdaterUtils.installUpdate(activity, path);
+                if (activity != null) {
+                    UpdaterUtils.installUpdate(activity, path);
+                }
                 return;
             }
             startGithubDownload();
@@ -348,7 +350,9 @@ public class UpdateAppAlertDialog extends BottomSheet {
         }
         File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
         if (path.exists()) {
-            ApplicationLoader.applicationLoaderInstance.openApkInstall((Activity) getContext(), SharedConfig.pendingAppUpdate.document);
+            if (activity != null) {
+                ApplicationLoader.applicationLoaderInstance.openApkInstall(activity, SharedConfig.pendingAppUpdate.document);
+            }
         } else {
             FileLoader.getInstance(accountNum).loadFile(appUpdate.document, "update", FileLoader.PRIORITY_NORMAL, 1);
         }
@@ -379,11 +383,14 @@ public class UpdateAppAlertDialog extends BottomSheet {
                 }
                 downloading = false;
                 downloadTask = null;
-                if (getContext() instanceof Activity) {
-                    Activity activity = (Activity) getContext();
+                Activity activity = AndroidUtilities.findActivity(getContext());
+                if (activity != null) {
                     GithubUpdater.markBuildDownloaded(activity, githubRelease);
                     dismiss();
                     UpdaterUtils.installUpdate(activity, file);
+                } else if (doneButton != null) {
+                    doneButton.setEnabled(true);
+                    doneButton.setText(getDoneButtonText(), true);
                 }
             }
 
@@ -395,8 +402,9 @@ public class UpdateAppAlertDialog extends BottomSheet {
                     doneButton.setEnabled(true);
                     doneButton.setText(getDoneButtonText(), true);
                 }
-                if (getContext() instanceof Activity) {
-                    AlertsCreator.createSimpleAlert(getContext(), LocaleController.getString(R.string.ErrorOccurred), message).show();
+                Activity activity = AndroidUtilities.findActivity(getContext());
+                if (activity != null) {
+                    AlertsCreator.createSimpleAlert(activity, LocaleController.getString(R.string.ErrorOccurred), message).show();
                 }
             }
         });
