@@ -28,6 +28,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -98,7 +99,7 @@ public class LinkEditActivity extends BaseFragment {
     private FrameLayout buttonLayout;
     // private TextView buttonTextView;
     private TextSettingsCell revokeLink;
-    private SectionsScrollView scrollView;
+    private ScrollView scrollView;
     private EditText nameEditText;
     private TextInfoPrivacyCell dividerName;
     private static final int done_button = 1;
@@ -156,20 +157,26 @@ public class LinkEditActivity extends BaseFragment {
 
         createTextView = simpleActionBar.createDoneButton(done_button, getString(type == CREATE_TYPE ? R.string.Create : R.string.Save));
 
-        LinearLayout linearLayout = new SectionsScrollView.SectionsLinearLayout(context) {
+        LinearLayout linearLayout = new LinearLayout(context) {
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 super.dispatchDraw(canvas);
                 firstLayout = false;
             }
         };
-        scrollView = new SectionsScrollView(context, linearLayout, resourceProvider);
-        scrollView.setDrawBackground(true);
+        scrollView = new ScrollView(context);
+        scrollView.setFillViewport(true);
         scrollView.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
         SizeNotifierFrameLayout contentView = new SizeNotifierFrameLayout(context) {
 
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (simpleActionBar != null) {
+                    measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
+                    if (scrollView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                        ((FrameLayout.LayoutParams) scrollView.getLayoutParams()).topMargin = simpleActionBar.getMeasuredHeight();
+                    }
+                }
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 measureKeyboardHeight();
                 if (keyboardHeight != 0 && keyboardHeight < dp(20)) {
@@ -205,6 +212,7 @@ public class LinkEditActivity extends BaseFragment {
         };
 
         fragmentView = contentView;
+        ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundGray, getResourceProvider());
 
         LayoutTransition transition = new LayoutTransition();
         transition.setDuration(420);
@@ -215,7 +223,7 @@ public class LinkEditActivity extends BaseFragment {
         transition.setInterpolator(LayoutTransition.DISAPPEARING, CubicBezierInterpolator.EASE_OUT_QUINT);
         linearLayout.setLayoutTransition(transition);
         linearLayout.setOrientation(LinearLayout.VERTICAL);
-        linearLayout.setPadding(dp(12), dp(4), dp(12), dp(79 + 12));
+        linearLayout.setPadding(0, 0, 0, dp(79 + 12));
         scrollView.addView(linearLayout);
 /*
         buttonTextView = new TextView(context);
@@ -258,6 +266,7 @@ public class LinkEditActivity extends BaseFragment {
 
         divider = new TextInfoPrivacyCell(context, 12, resourceProvider);
         divider.setText(getString(R.string.TimeLimitHelp));
+        ThemeBind.themedBackground(divider, context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         linearLayout.addView(divider);
 
         usesHeaderCell = new HeaderCell(context);
@@ -330,6 +339,7 @@ public class LinkEditActivity extends BaseFragment {
 
         dividerUses = new TextInfoPrivacyCell(context, 12, resourceProvider);
         dividerUses.setText(getString(R.string.UsesLimitHelp));
+        ThemeBind.themedBackground(dividerUses, context, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         linearLayout.addView(dividerUses);
 
         TLRPC.Chat chatLocal = getMessagesController().getChat(chatId);
@@ -345,9 +355,12 @@ public class LinkEditActivity extends BaseFragment {
                 canvas.restore();
             }
         };
-        ThemeBind.backgroundColor(approveCell, Theme.key_windowBackgroundWhite);
-        approveCell.setTag(Theme.key_windowBackgroundWhite);
+        approveCell.setColors(Theme.key_windowBackgroundCheckText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
+        approveCell.setDrawCheckRipple(true);
+        approveCell.setHeight(56);
         approveCell.setTextAndCheck(getString(R.string.ApproveNewMembers2), false, false);
+        approveCell.setTypeface(AndroidUtilities.bold());
+        updateApproveCellBackground(false, false);
         approveCell.setOnClickListener(view -> {
             if (approveRestricted) {
                 return;
@@ -359,6 +372,7 @@ public class LinkEditActivity extends BaseFragment {
 
             TextCheckCell cell = (TextCheckCell) view;
             boolean newIsChecked = !cell.isChecked();
+            updateApproveCellBackground(true, newIsChecked);
             cell.setChecked(newIsChecked);
             setUsesVisible(!newIsChecked);
             firstLayout = true;
@@ -381,13 +395,14 @@ public class LinkEditActivity extends BaseFragment {
         } else {
             approveHintCell.setText(getString(R.string.ApproveNewMembersDescription2));
         }
+        ThemeBind.themedBackground(approveHintCell, context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         linearLayout.addView(approveHintCell);
 
         if (chatLocal == null || chatLocal.username == null) {
             TLRPC.ChatFull chatFull = MessagesController.getInstance(currentAccount).getChatFull(chatId);
             if (inviteToEdit == null && ChatObject.isChannelAndNotMegaGroup(MessagesController.getInstance(currentAccount).getChat(chatId)) && chatFull != null && chatFull.paid_media_allowed || inviteToEdit != null && inviteToEdit.subscription_pricing != null) {
                 subCell = new TextCheckCell(context);
-                ThemeBind.backgroundColor(subCell, Theme.key_windowBackgroundWhite);
+                ThemeBind.backgroundColor(subCell, Theme.key_windowBackgroundWhite, getResourceProvider());
                 subCell.setDrawCheckRipple(true);
                 subCell.setTextAndCheck(getString(R.string.RequireMonthlyFee), false, true);
                 if (inviteToEdit != null) {
@@ -429,7 +444,7 @@ public class LinkEditActivity extends BaseFragment {
 
                 subPriceView = new TextView(context);
                 subPriceView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-                ThemeBind.textColor(subPriceView, Theme.key_windowBackgroundWhiteGrayText3);
+                ThemeBind.textColor(subPriceView, Theme.key_windowBackgroundWhiteGrayText3, getResourceProvider());
                 subEditPriceCell = new EditTextCell(context, getString(getConnectionsManager().isTestBackend() ? R.string.RequireMonthlyFeePriceHintTest5Minutes : R.string.RequireMonthlyFeePriceHint), false, false, -1, resourceProvider) {
                     private boolean ignoreTextChanged;
                     @Override
@@ -479,6 +494,7 @@ public class LinkEditActivity extends BaseFragment {
                         Browser.openUrl(getContext(), getString(R.string.RequireMonthlyFeeInfoLink));
                     }));
                 }
+                ThemeBind.themedBackground(subInfoCell, context, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
                 linearLayout.addView(subInfoCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             }
         }
@@ -505,23 +521,24 @@ public class LinkEditActivity extends BaseFragment {
         nameEditText.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(32) });
         nameEditText.setGravity(Gravity.CENTER_VERTICAL);
         nameEditText.setHint(getString(R.string.LinkNameHint));
-        ThemeBind.hintTextColor(nameEditText, Theme.key_windowBackgroundWhiteGrayText);
+        ThemeBind.hintTextColor(nameEditText, Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
         nameEditText.setLines(1);
         nameEditText.setPadding(dp(22), 0, dp(22), 0);
         nameEditText.setSingleLine();
-        ThemeBind.textColor(nameEditText, Theme.key_windowBackgroundWhiteBlackText);
+        ThemeBind.textColor(nameEditText, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
         nameEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         linearLayout.addView(nameEditText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
 
         dividerName = new TextInfoPrivacyCell(context, 12, resourceProvider);
         dividerName.setText(getString(R.string.LinkNameHelp));
+        ThemeBind.themedBackground(dividerName, context, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
         linearLayout.addView(dividerName);
 
         if (type == EDIT_TYPE) {
             revokeLink = new TextSettingsCell(context);
-            ThemeBind.backgroundColor(revokeLink, Theme.key_windowBackgroundWhite);
+            ThemeBind.backgroundColor(revokeLink, Theme.key_windowBackgroundWhite, getResourceProvider());
             revokeLink.setText(getString(R.string.RevokeLink), false);
-            ThemeBind.textColor(revokeLink.getTextView(), Theme.key_text_RedRegular);
+            ThemeBind.textColor(revokeLink.getTextView(), Theme.key_text_RedRegular, getResourceProvider());
             revokeLink.setOnClickListener(view -> {
                 AlertDialog.Builder builder2 = new AlertDialog.Builder(getParentActivity());
                 builder2.setMessage(getString(R.string.RevokeAlert));
@@ -547,23 +564,23 @@ public class LinkEditActivity extends BaseFragment {
         //buttonLayout.addView(buttonTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 16, 15, 16, 16));
         contentView.addView(buttonLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
-        ThemeBind.backgroundColor(timeHeaderCell, Theme.key_windowBackgroundWhite);
-        ThemeBind.backgroundColor(timeChooseView, Theme.key_windowBackgroundWhite);
-        ThemeBind.backgroundColor(timeEditText, Theme.key_windowBackgroundWhite);
-        ThemeBind.backgroundColor(usesHeaderCell, Theme.key_windowBackgroundWhite);
-        ThemeBind.backgroundColor(usesChooseView, Theme.key_windowBackgroundWhite);
-        ThemeBind.backgroundColor(usesEditText, Theme.key_windowBackgroundWhite);
-        ThemeBind.backgroundColor(nameEditText, Theme.key_windowBackgroundWhite);
+        ThemeBind.backgroundColor(timeHeaderCell, Theme.key_windowBackgroundWhite, getResourceProvider());
+        ThemeBind.backgroundColor(timeChooseView, Theme.key_windowBackgroundWhite, getResourceProvider());
+        ThemeBind.backgroundColor(timeEditText, Theme.key_windowBackgroundWhite, getResourceProvider());
+        ThemeBind.backgroundColor(usesHeaderCell, Theme.key_windowBackgroundWhite, getResourceProvider());
+        ThemeBind.backgroundColor(usesChooseView, Theme.key_windowBackgroundWhite, getResourceProvider());
+        ThemeBind.backgroundColor(usesEditText, Theme.key_windowBackgroundWhite, getResourceProvider());
+        ThemeBind.backgroundColor(nameEditText, Theme.key_windowBackgroundWhite, getResourceProvider());
 
         //buttonTextView.setOnClickListener(this::onCreateClicked);
         //buttonTextView.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
         //buttonTextView.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(24), Theme.getColor(Theme.key_featuredStickers_addButton), Theme.getColor(Theme.key_featuredStickers_addButtonPressed)));
 
-        ThemeBind.textColor(usesEditText, Theme.key_windowBackgroundWhiteBlackText);
-        ThemeBind.hintTextColor(usesEditText, Theme.key_windowBackgroundWhiteGrayText);
+        ThemeBind.textColor(usesEditText, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+        ThemeBind.hintTextColor(usesEditText, Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
 
-        ThemeBind.textColor(timeEditText, Theme.key_windowBackgroundWhiteBlackText);
-        ThemeBind.hintTextColor(timeEditText, Theme.key_windowBackgroundWhiteGrayText);
+        ThemeBind.textColor(timeEditText, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+        ThemeBind.hintTextColor(timeEditText, Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
 
         usesEditText.setCursorVisible(false);
         setInviteToEdit(inviteToEdit);
@@ -571,6 +588,9 @@ public class LinkEditActivity extends BaseFragment {
         contentView.setClipChildren(false);
         scrollView.setClipChildren(false);
         linearLayout.setClipChildren(false);
+
+        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider());
+        contentView.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
         return contentView;
     }
@@ -854,7 +874,6 @@ public class LinkEditActivity extends BaseFragment {
                 usesEditText.setText(Integer.toString(invite.usage_limit));
             }
             if (approveCell != null) {
-                ThemeBind.backgroundColor(approveCell, Theme.key_windowBackgroundWhite);
                 approveCell.setChecked(invite.request_needed);
             }
             setUsesVisible(!invite.request_needed);
@@ -876,6 +895,9 @@ public class LinkEditActivity extends BaseFragment {
                     approveHintCell.setText(getString(R.string.ApproveNewMembersDescriptionFrozen));
                 }
             }
+            if (approveCell != null) {
+                updateApproveCellBackground(false, approveCell.isChecked());
+            }
             if (subEditPriceCell != null) {
                 subEditPriceCell.setVisibility(invite.subscription_pricing != null ? View.VISIBLE : View.GONE);
                 subEditPriceCell.setText(Long.toString(invite.subscription_pricing.amount));
@@ -887,11 +909,25 @@ public class LinkEditActivity extends BaseFragment {
         }
     }
 
+    private void updateApproveCellBackground(boolean animated, boolean checked) {
+        if (approveCell == null) {
+            return;
+        }
+        int key = checked ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked;
+        int color = Theme.getColor(key, getResourceProvider());
+        if (animated) {
+            approveCell.setBackgroundColorAnimated(checked, color);
+        }
+        approveCell.setTag(key);
+        ThemeBind.backgroundColor(approveCell, key, getResourceProvider());
+    }
+
     private void setUsesVisible(boolean isVisible) {
         usesHeaderCell.setVisibility(isVisible ? View.VISIBLE : View.GONE);
         usesChooseView.setVisibility(isVisible ? View.VISIBLE : View.GONE);
         usesEditText.setVisibility(isVisible ? View.VISIBLE : View.GONE);
         dividerUses.setVisibility(isVisible ? View.VISIBLE : View.GONE);
+        ThemeBind.themedBackground(divider, divider.getContext(), isVisible ? R.drawable.greydivider : R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow, getResourceProvider());
     }
 
     public interface Callback {
@@ -912,7 +948,7 @@ public class LinkEditActivity extends BaseFragment {
     @Nullable
     @Override
     protected SectionsScrollView getScrollViewForSimpleGlass() {
-        return scrollView;
+        return null;
     }
 
     @Override
@@ -942,18 +978,18 @@ public class LinkEditActivity extends BaseFragment {
             Context context = dividerUses.getContext();
             // buttonTextView.setBackgroundDrawable(Theme.createSimpleSelectorRoundRectDrawable(dp(6), Theme.getColor(Theme.key_featuredStickers_addButton), Theme.getColor(Theme.key_featuredStickers_addButtonPressed)));
 
-            ThemeBind.textColor(usesEditText, Theme.key_windowBackgroundWhiteBlackText);
-            ThemeBind.hintTextColor(usesEditText, Theme.key_windowBackgroundWhiteGrayText);
+            ThemeBind.textColor(usesEditText, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+            ThemeBind.hintTextColor(usesEditText, Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
 
-            ThemeBind.textColor(timeEditText, Theme.key_windowBackgroundWhiteBlackText);
-            ThemeBind.hintTextColor(timeEditText, Theme.key_windowBackgroundWhiteGrayText);
+            ThemeBind.textColor(timeEditText, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+            ThemeBind.hintTextColor(timeEditText, Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
             // buttonTextView.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
             if (revokeLink != null) {
-                ThemeBind.textColor(revokeLink.getTextView(), Theme.key_text_RedRegular);
+                ThemeBind.textColor(revokeLink.getTextView(), Theme.key_text_RedRegular, getResourceProvider());
             }
 
-            ThemeBind.textColor(nameEditText, Theme.key_windowBackgroundWhiteBlackText);
-            ThemeBind.hintTextColor(nameEditText, Theme.key_windowBackgroundWhiteGrayText);
+            ThemeBind.textColor(nameEditText, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+            ThemeBind.hintTextColor(nameEditText, Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
         }
     }
 
@@ -969,5 +1005,12 @@ public class LinkEditActivity extends BaseFragment {
         keys.add(Theme.key_actionBarDefault);
         keys.add(Theme.key_windowBackgroundWhiteGrayText4);
         keys.add(Theme.key_windowBackgroundWhiteBlueHeader);
+        keys.add(Theme.key_windowBackgroundUnchecked);
+        keys.add(Theme.key_windowBackgroundChecked);
+        keys.add(Theme.key_windowBackgroundCheckText);
+        keys.add(Theme.key_switchTrackBlue);
+        keys.add(Theme.key_switchTrackBlueChecked);
+        keys.add(Theme.key_switchTrackBlueThumb);
+        keys.add(Theme.key_switchTrackBlueThumbChecked);
     }
 }
