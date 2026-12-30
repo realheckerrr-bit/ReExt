@@ -31,12 +31,14 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #77 (classic bottom action bar collapse, hide-bottom-button/channel-mute
-  prefs and suggestions-in-menu, #45 slice 2) on top of PR #75 (remote official-user badges, #74),
+- HEAD: merge of PR #80 (classic 42dp side controls, final #45 slice, `7a2a4da8`) on top of
+  PR #79 (classic solid action-mode bar and button anchors, #45 slice 3, `5e30e5a8`), PR #77
+  (classic bottom action bar collapse, hide-bottom-button/channel-mute prefs and
+  suggestions-in-menu, #45 slice 2, `d583a9ad`), PR #75 (remote official-user badges, #74),
   PR #70 (dynamic remote config, #69), PR #72 (docs refresh), PR #68 (in-app updater fixes,
   stable/unstable channels, beta marking, #67), PR #64 (#63 classic bottom channel bar) and PR #66
   (#65 official source badges). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are merged
-  into it.
+  into it. Issue #45 is closed.
 - CI: `.github/workflows/build-reext9-1322.yml`. Pushes to `reext-13.2.2-ui` build and publish
   GitHub releases (docs-only pushes are skipped). Feature-branch `workflow_dispatch` runs are
   artifact-only and never publish a release. The build step passes `GH_TOKEN` (from `github.token`)
@@ -52,17 +54,22 @@ This README is a handover for the next agent. The full handover is [REEXT9.md](R
   `prerelease=true` once #63 existed. The new updater still classifies #63 as beta from the `Beta`
   title/tag, so the stable channel hides it. `/releases/latest` returns Build #63 with HTTP 200.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green main run: `52512141592` on `d583a9ad` (merge of PR #77 for issue #45),
-  which published **`v13.2.2-reext-69`** (`Re:Ext v13.2.2 Beta (Build #69)`, release id
-  `502315623`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256 `f04fb6ffe157680a114b87a68f6d23a39ece68d11254a9e9ac34da7feef31100`). Previous
-  main run `52497781056` on `2a013f29` (PR #75 merge) published `v13.2.2-reext-67`
-  (`Re:Ext v13.2.2 Beta (Build #67)`, release id `502216291`, prerelease). `/releases/latest` still
-  returns Build #63 (legacy bootstrap, #71) while the newest release is Build #69.
-- Known remaining tasks are tracked as GitHub issues #18 (device visual QA + over-the-top update
-  check) and #45 (deeper classic `ChatActivity` chrome parity) and in [REEXT9.md](REEXT9.md).
-  #45 slices 1 (#63) and 2 (PR #77) shipped; #65, #67, #69, #71 and #74 are implemented. Closed classic-cut issues:
-  #4-#17, #33, #36-#40, #47, #49, #54, #56, #58, #60, #63; closed tracking audit #53 and final
-  build check #19 (closed once the main builds went green).
+- Last fully green main run: `52520813615` on `7a2a4da8` (merge of PR #80 for issue #45),
+  which published **`v13.2.2-reext-73`** (`Re:Ext v13.2.2 Beta (Build #73)`, release id
+  `502377035`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
+  `1ff132af4107d65aa8360eb3e6371a805088fa0e701c8ec22f9cc0666c5eb1f9`).
+  Previous main run `52515646873` on `5e30e5a8` (merge of PR #79 for issue #45) published
+  `v13.2.2-reext-71` (`Re:Ext v13.2.2 Beta (Build #71)`, release id `502352934`, prerelease).
+  Earlier main run `52512141592` on `d583a9ad` (merge of PR #77 for issue #45) published
+  `v13.2.2-reext-69` (`Re:Ext v13.2.2 Beta (Build #69)`, release id `502315623`, prerelease; APK
+  sha256 `f04fb6ffe157680a114b87a68f6d23a39ece68d11254a9e9ac34da7feef31100`). `/releases/latest`
+  still returns Build #63 (legacy bootstrap, #71) while the newest release is Build #73.
+- Known remaining tasks: issue #18 (device visual QA + over-the-top update check) and the
+  handover notes in [REEXT9.md](REEXT9.md). Issue #45 (deeper classic `ChatActivity` chrome
+  parity) is closed after slices 1 (#63), 2 (PR #77), 3 (PR #79) and 4 (PR #80); #65, #67, #69,
+  #71 and #74 are fixed, verified on main, and closed. Closed classic-cut issues:
+  #4-#17, #33, #36-#40, #45, #47, #49, #54, #56, #58, #60, #63; closed tracking audit #53 and
+  final build check #19 (closed once the main builds went green).
 
 ## In-app updater and release channels
 
@@ -268,19 +275,21 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
     channel header submenu (`open_subscriber_suggestions`) and close the bottom bar; collapsed
     bottom area maps into the input island/layout and layout/draw collapse helpers.
   - PR #75 (issue #74): remote-driven official Re:Ext user badges (`officialUsers` in remote config).
+  - PR #79 (`5e30e5a8`, issue #45 slice 3): classic solid action-mode bar/button anchors in
+    `ChatActivity` (flat action overlay, blue/classic action text button placement, transition
+    guards for the collapsed action panel).
+  - PR #80 (`7a2a4da8`, issue #45 slice 4): classic 42dp page-down/mention/search side-control
+    views (`ChatActivitySideControlsButtonsLayout`, `ChatActivityClassicSideControlView`,
+    `ChatActivityBlurredRoundButton`) with classic 46x61 / 66x61 frames, 42dp solid circles,
+    200ms slide/stack formulas, page-down counter progress and mention text badge, replacing the
+    modern glass side-control controller in the classic path. #45 closed.
 
 ### Remaining classic cuts
 
-All original classic-cut issues #7-#17 and #33-#40, #47 and #49 are closed, as are the follow-up
-cuts #54, #56, #58, #60 and #63 (PRs #55, #57, #59, #61, #64), and the final build check #19.
-Tracking audit issue #53 is closed; the remaining open items are:
+All original classic-cut issues #7-#17, #33-#40, #45, #47 and #49 are closed, as are the
+follow-up cuts #54, #56, #58, #60 and #63 (PRs #55, #57, #59, #61, #64), and the final build check
+#19. Tracking audit issue #53 is closed; the only remaining open item is:
 
-- **#45**: deeper `ChatActivity` chrome architecture parity. Slices 1 (bottom channel bar 51/67dp
-  geometry, #63) and 2 (bottom action bar collapse, hide prefs, suggestions-in-menu, PR #77) are
-  merged; remaining are standalone classic 42dp page-down/mention/search control views (instead of
-  the modern side-controls controller) and classic `bottomMessagesActionContainer` action-mode
-  architecture if any app-bar cut still differs. #38 restored the flat visual controls inside the
-  existing 13.2.2 chat layouts.
 - **#18**: device visual QA and over-the-top update check (CI verifies compilation only).
 
 The full per-file cut list and architecture constraints are in REEXT9.md.
