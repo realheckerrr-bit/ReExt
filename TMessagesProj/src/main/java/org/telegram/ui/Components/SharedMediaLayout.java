@@ -6668,17 +6668,32 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
             }
         }
+        // [classic] #97: ProfileActivity.updateOnlineCount() lands here on every
+        // updateInterfaces(UPDATE_MASK_STATUS), and a full notifyDataSetChanged() on an adapter
+        // without stable ids recycles every row: the framework sends the pressed row
+        // ACTION_CANCEL, so a tap that spans the refresh dies. When it is the same member set at
+        // the same size, re-bind the rows in place instead and keep the full reset for a real
+        // change (join/leave, empty).
+        final int newCount = topicId == 0 && chatInfo != null && chatInfo.participants != null ? chatInfo.participants.participants.size() : -1;
+        final boolean sameSet = topicId == 0 && chatInfo != null && chatUsersAdapter.chatInfo == chatInfo && newCount > 0 && newCount == chatUsersCount;
         if (topicId == 0) {
             chatUsersAdapter.chatInfo = chatInfo;
             chatUsersAdapter.sortedUsers = sortedUsers;
+            chatUsersCount = newCount;
         }
         updateTabs(true);
         for (int a = 0; a < mediaPages.length; a++) {
             if (mediaPages[a].selectedType == TAB_GROUPUSERS && mediaPages[a].listView.getAdapter() != null) {
-                AndroidUtilities.notifyDataSetChanged(mediaPages[a].listView);
+                if (sameSet) {
+                    AndroidUtilities.updateVisibleRows(mediaPages[a].listView); // [classic] #97
+                } else {
+                    AndroidUtilities.notifyDataSetChanged(mediaPages[a].listView);
+                }
             }
         }
     }
+
+    private int chatUsersCount = -1; // [classic] #97: the member count the Members tab was last laid out with
 
     private boolean isComputingLayout() {
         for (int a = 0; a < mediaPages.length; a++) {
