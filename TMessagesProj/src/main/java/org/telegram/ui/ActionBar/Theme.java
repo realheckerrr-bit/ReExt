@@ -2558,6 +2558,7 @@ public class Theme {
     public static Drawable chat_msgCallDownRedDrawable;
     public static Drawable chat_msgCallDownGreenDrawable;
 
+    public static Drawable[] chat_attachButtonDrawables = new Drawable[7];
     public static Drawable chat_attachEmptyDrawable;
     public static Drawable[] chat_locationDrawable = new Drawable[2];
     public static Drawable[] chat_contactDrawable = new Drawable[2];
@@ -2866,6 +2867,15 @@ public class Theme {
     public static final int key_chat_attachContactText = colorsCount++; //
     public static final int key_chat_attachLocationBackground = colorsCount++;  //
     public static final int key_chat_attachPollBackground = colorsCount++;  //
+
+    public static final int key_chat_attachGalleryText = key_chat_attachGalleryBackground;
+    public static final int key_chat_attachAudioText = key_chat_attachAudioBackground;
+    public static final int key_chat_attachFileBackground = key_chat_attachContactBackground;
+    public static final int key_chat_attachFileText = key_chat_attachContactBackground;
+    public static final int key_chat_attachLocationText = key_chat_attachLocationBackground;
+    public static final int key_chat_attachPollText = key_chat_attachPollBackground;
+    public static final int key_chat_attachTodoBackground = key_chat_attachContactBackground;
+    public static final int key_chat_attachTodoText = key_chat_attachContactBackground;
 
     public static final int key_chat_status = colorsCount++;
     public static final int key_chat_inGreenCall = colorsCount++;
@@ -8542,6 +8552,14 @@ public class Theme {
             chat_gradientRightDrawable = resources.getDrawable(R.drawable.gradient_right);
 
             chat_contextResult_shadowUnderSwitchDrawable = resources.getDrawable(R.drawable.header_shadow).mutate();
+
+            chat_attachButtonDrawables[0] = new RLottieDrawable(R.raw.attach_gallery, dp(26), dp(26));
+            chat_attachButtonDrawables[1] = new RLottieDrawable(R.raw.attach_music, dp(26), dp(26));
+            chat_attachButtonDrawables[2] = new RLottieDrawable(R.raw.attach_file, dp(26), dp(26));
+            chat_attachButtonDrawables[3] = new RLottieDrawable(R.raw.attach_contact, dp(26), dp(26));
+            chat_attachButtonDrawables[4] = new RLottieDrawable(R.raw.attach_location, dp(26), dp(26));
+            chat_attachButtonDrawables[5] = new RLottieDrawable(R.raw.attach_poll, dp(26), dp(26));
+            chat_attachButtonDrawables[6] = new RLottieDrawable(R.raw.todo_attach, dp(26), dp(26));
             chat_attachEmptyDrawable = resources.getDrawable(R.drawable.nophotos3);
 
             chat_shareIconDrawable = resources.getDrawable(R.drawable.filled_button_share).mutate();
