@@ -5,14 +5,17 @@
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #80 (classic 42dp side controls, final #45 slice, `7a2a4da8`) on top of
-  PR #79 (classic solid action-mode bar and button anchors, #45 slice 3, `5e30e5a8`), PR #77
-  (classic bottom action bar collapse + hide prefs + suggestions-in-menu, issue #45 slice 2,
-  `d583a9ad`), PR #75 (remote official-user badges, issue #74, `2a013f29`), PR #70 (dynamic remote
-  config, issue #69), PR #72 (docs refresh), PR #68 (updater/channels/beta, issue #67, merged
-  `3cf07e6c`), PR #64 (classic bottom channel bar, #63) and PR #66 (official source badges, #65).
-  Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are merged into it. Issue #45 is closed;
-  see the 2026-12-27/30 sections below for the full details.
+- HEAD: merge of PR #88 (classic attach bottom strip, issue #82, `312e5cce`) on top of PR #86
+  (classic archive pull refresh, issue #85, `17f0075f`), PR #87 (updater installer crash fix,
+  `937d0cc8`), PR #84 (classic location attach strip inset, issue #83, `31676147`), PR #80 (classic
+  42dp side controls, final #45 slice, `7a2a4da8`), PR #79 (classic solid action-mode bar and button
+  anchors, #45 slice 3, `5e30e5a8`), PR #77 (classic bottom action bar collapse + hide prefs +
+  suggestions-in-menu, issue #45 slice 2, `d583a9ad`), PR #75 (remote official-user badges, issue
+  #74, `2a013f29`), PR #70 (dynamic remote config, issue #69), PR #72 (docs refresh), PR #68
+  (updater/channels/beta, issue #67, merged `3cf07e6c`), PR #64 (classic bottom channel bar, #63)
+  and PR #66 (official source badges, #65). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62
+  are merged into it. Issues #45, #82, #83 and #85 are closed; see the 2026-12-27/30 sections below
+  for the full details.
 - Release channel on main: repo variable `REEXT_RELEASE_CHANNEL=beta` (fallback `beta`);
   `workflow_dispatch` accepts `channel=auto|beta|stable`. Main-branch pushes publish releases;
   feature-branch runs are artifact-only. Beta builds publish prereleases titled
@@ -22,13 +25,15 @@
   still contains `Beta`; Build #60 (release id `499871766`) was restored to `prerelease=true`.
   Pre-#67 `/releases/latest` clients now get Build #63 with HTTP 200 instead of 404; new updater
   code classifies any `Beta` name/tag as beta anyway.
-- Last main CI verification and release are recorded in the 2026-12-27/30 sections below.
+- Last green main run `52774944339` on `312e5cce` (merge of PR #88 for issue #82) finished green
+  and published `v13.2.2-reext-81` (`Re:Ext v13.2.2 Beta (Build #81)`, prerelease Beta, release id
+  `504113231`, APK `ReExt-13.2.2-full-arm64-v8a.apk`, size `87723137`, sha256
+  `115ea365931a77da8d108b9708e27b266fafd311ed8c87b874dc3d8e93e39a9b`). Earlier main runs for this
+  batch are recorded in the 2026-12-27/30 sections below.
 - Final build check #19 and audit issue #53 are closed, and #45 (deeper classic `ChatActivity`
   chrome architecture parity) is closed after slices 1 (#63), 2 (PR #77), 3 (PR #79) and 4
-  (PR #80). The only open follow-up is #18 (device visual QA + over-the-top update check). Issues
-  #65, #67, #69, #71 and #74 are fixed, verified on main, and closed. Last green main run
-  `52520813615` on `7a2a4da8` published `v13.2.2-reext-73` (Build #73, prerelease Beta, release id
-  `502377035`).
+  (PR #80). Issues #65, #67, #69, #71, #74, #82, #83 and #85 are fixed, verified on main, and
+  closed. The only open follow-up is #18 (device visual QA + over-the-top update check).
 - Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
   `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch,
   follow-up cuts, #65, #67, #69 and #74 were removed/deleted after merge. The orphan `reext-config`
@@ -756,6 +761,38 @@ CI, PRs and main-branch CI, with worktrees/branches removed after merge.
   `502377035`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
   `1ff132af4107d65aa8360eb3e6371a805088fa0e701c8ec22f9cc0666c5eb1f9`, size `87710371`).
 
+### Classic attach strip, location inset, archive pull refresh, updater fix (#82, #83, #85; PRs #84/#86/#87/#88)
+
+- PR #84 (branch `reext-13.2.2-ui-issue83-locationstrip`, branch commit `69669bde`, merged
+  `31676147`, issue #83): `ChatAttachAlertLocationLayout.getDefaultBottomInset()` now returns
+  `Math.max(listPaddingBottom, parentAlert.getTypeButtonsHeight()) + dp(8)` when tabs are present
+  (forkgram classic `[classic] #156`), so location cards and buttons clear the classic 84dp
+  attach-type strip. No `ChatAttachAlert.java` changes were needed. Branch CI run `52737594936`
+  green (artifact-only, 21m07s); main CI run `52741595826` green and published
+  `v13.2.2-reext-75` (`Re:Ext v13.2.2 Beta (Build #75)`, prerelease, asset `87710367` bytes).
+- PR #86 (branch `reext-13.2.2-ui-issue85-archivepull`, branch commit `74e95a85`, merged
+  `17f0075f`, issue #85): `DialogsActivity.toggleArchiveHidden` now calls `updatePullState()` in
+  the `dialogCell == null` branch so the archive pull-to-reveal state refreshes when the archive
+  row disappears while the menu is open (forkgram classic `[classic] #124`). Branch CI run
+  `52745807466` green (artifact-only, 22m08s); main CI run `52750097432` green and published
+  `v13.2.2-reext-79` (`Re:Ext v13.2.2 Beta (Build #79)`, prerelease, asset `87710667` bytes).
+- PR #87 (merged `937d0cc8`): fixed the updater crash when opening the installer from the update
+  sheet.
+- PR #88 (branch `reext-13.2.2-ui-issue82-attachstrip`, branch commit `f5b71fb0`, merged
+  `312e5cce`, issue #82): replaced the modern `GlassTabView` attach strip/floating capsule in
+  `ChatAttachAlert` with the classic 9.6.6 flat 84dp bottom strip and classic `AttachButton` /
+  `AttachBotButton` rendering; added the seven canonical attach lottie resources
+  (`attach_gallery`, `attach_music`, `attach_file`, `attach_contact`, `attach_location`,
+  `attach_poll`, `todo_attach`) and classic `Theme` attach drawables/aliases without touching
+  `Theme.fallbackKeys`. Preserved Re:Ext/Extera tab ordering and all tabs, counters, premium
+  badges, attach bots, poll-attach mode, camera FAB 84dp offset behavior, preferences, and
+  public/protected API signatures (including `AttachButtonBase` / `glassTabView` compatibility).
+  Branch CI run `52763128996` green (artifact-only, 16m55s); main CI run `52774944339` green
+  (22m23s) and published `v13.2.2-reext-81` (`Re:Ext v13.2.2 Beta (Build #81)`, prerelease,
+  release id `504113231`, asset `87723137` bytes). No device QA was performed (compile-only, #18).
+- Remaining work is #18 (device visual QA and over-the-top update check). CI continues to verify
+  compilation, signing, and artifact/release upload only.
+
 ### Verification status
 
 - Device QA remains unavailable (#18 open). CI verifies compile/sign/release and artifact upload
@@ -763,6 +800,8 @@ CI, PRs and main-branch CI, with worktrees/branches removed after merge.
 - Main runs: after PR #70 merge `52489638522` on `5c0b8baa` published Build #65; after PR #75 merge
   `52497781056` on `2a013f29` published Build #67; after PR #77 merge `52512141592` on `d583a9ad`
   published Build #69; after PR #79 merge `52515646873` on `5e30e5a8` published Build #71; after
-  PR #80 merge `52520813615` on `7a2a4da8` published Build #73 as prerelease Beta releases.
-  `/releases/latest` still resolves to the Build #63 legacy bootstrap. Docs-only pushes are skipped
-  by `paths-ignore` and do not trigger a build.
+  PR #80 merge `52520813615` on `7a2a4da8` published Build #73; after PR #84 merge
+  `52741595826` on `31676147` published Build #75; after PR #86 merge `52750097432` on
+  `17f0075f` published Build #79; after PR #88 merge `52774944339` on `312e5cce` published
+  Build #81 as prerelease Beta releases. `/releases/latest` still resolves to the Build #63
+  legacy bootstrap. Docs-only pushes are skipped by `paths-ignore` and do not trigger a build.

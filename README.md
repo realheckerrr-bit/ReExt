@@ -31,14 +31,16 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #80 (classic 42dp side controls, final #45 slice, `7a2a4da8`) on top of
-  PR #79 (classic solid action-mode bar and button anchors, #45 slice 3, `5e30e5a8`), PR #77
-  (classic bottom action bar collapse, hide-bottom-button/channel-mute prefs and
-  suggestions-in-menu, #45 slice 2, `d583a9ad`), PR #75 (remote official-user badges, #74),
-  PR #70 (dynamic remote config, #69), PR #72 (docs refresh), PR #68 (in-app updater fixes,
-  stable/unstable channels, beta marking, #67), PR #64 (#63 classic bottom channel bar) and PR #66
-  (#65 official source badges). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are merged
-  into it. Issue #45 is closed.
+- HEAD: merge of PR #88 (classic attach bottom strip, issue #82, `312e5cce`) on top of PR #86
+  (classic archive pull refresh, issue #85, `17f0075f`), PR #87 (updater installer crash fix,
+  `937d0cc8`), PR #84 (classic location attach strip inset, issue #83, `31676147`), PR #80 (classic
+  42dp side controls, final #45 slice, `7a2a4da8`), PR #79 (classic solid action-mode bar and button
+  anchors, #45 slice 3, `5e30e5a8`), PR #77 (classic bottom action bar collapse, hide-bottom-button/
+  channel-mute prefs and suggestions-in-menu, #45 slice 2, `d583a9ad`), PR #75 (remote official-user
+  badges, #74), PR #70 (dynamic remote config, #69), PR #72 (docs refresh), PR #68 (in-app updater
+  fixes, stable/unstable channels, beta marking, #67), PR #64 (#63 classic bottom channel bar) and
+  PR #66 (#65 official source badges). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are
+  merged into it. Issues #45, #82, #83 and #85 are closed.
 - CI: `.github/workflows/build-reext9-1322.yml`. Pushes to `reext-13.2.2-ui` build and publish
   GitHub releases (docs-only pushes are skipped). Feature-branch `workflow_dispatch` runs are
   artifact-only and never publish a release. The build step passes `GH_TOKEN` (from `github.token`)
@@ -54,22 +56,21 @@ This README is a handover for the next agent. The full handover is [REEXT9.md](R
   `prerelease=true` once #63 existed. The new updater still classifies #63 as beta from the `Beta`
   title/tag, so the stable channel hides it. `/releases/latest` returns Build #63 with HTTP 200.
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green main run: `52520813615` on `7a2a4da8` (merge of PR #80 for issue #45),
-  which published **`v13.2.2-reext-73`** (`Re:Ext v13.2.2 Beta (Build #73)`, release id
-  `502377035`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
-  `1ff132af4107d65aa8360eb3e6371a805088fa0e701c8ec22f9cc0666c5eb1f9`).
-  Previous main run `52515646873` on `5e30e5a8` (merge of PR #79 for issue #45) published
-  `v13.2.2-reext-71` (`Re:Ext v13.2.2 Beta (Build #71)`, release id `502352934`, prerelease).
-  Earlier main run `52512141592` on `d583a9ad` (merge of PR #77 for issue #45) published
-  `v13.2.2-reext-69` (`Re:Ext v13.2.2 Beta (Build #69)`, release id `502315623`, prerelease; APK
-  sha256 `f04fb6ffe157680a114b87a68f6d23a39ece68d11254a9e9ac34da7feef31100`). `/releases/latest`
-  still returns Build #63 (legacy bootstrap, #71) while the newest release is Build #73.
+- Last fully green main run: `52774944339` on `312e5cce` (merge of PR #88 for issue #82),
+  which published **`v13.2.2-reext-81`** (`Re:Ext v13.2.2 Beta (Build #81)`, release id
+  `504113231`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, size `87723137`, sha256
+  `115ea365931a77da8d108b9708e27b266fafd311ed8c87b874dc3d8e93e39a9b`). Previous main runs:
+  `52750097432` on `17f0075f` (PR #86 / #85) published `v13.2.2-reext-79` (Build #79);
+  `52741595826` on `31676147` (PR #84 / #83) published `v13.2.2-reext-75` (Build #75);
+  `52520813615` on `7a2a4da8` (PR #80 / #45) published `v13.2.2-reext-73` (Build #73).
+  `/releases/latest` still returns Build #63 (legacy bootstrap, #71) while the newest release is
+  Build #81.
 - Known remaining tasks: issue #18 (device visual QA + over-the-top update check) and the
   handover notes in [REEXT9.md](REEXT9.md). Issue #45 (deeper classic `ChatActivity` chrome
   parity) is closed after slices 1 (#63), 2 (PR #77), 3 (PR #79) and 4 (PR #80); #65, #67, #69,
-  #71 and #74 are fixed, verified on main, and closed. Closed classic-cut issues:
-  #4-#17, #33, #36-#40, #45, #47, #49, #54, #56, #58, #60, #63; closed tracking audit #53 and
-  final build check #19 (closed once the main builds went green).
+  #71, #74, #82, #83 and #85 are fixed, verified on main, and closed. Closed classic-cut issues:
+  #4-#17, #33, #36-#40, #45, #47, #49, #54, #56, #58, #60, #63, #82, #83, #85; closed tracking
+  audit #53 and final build check #19 (closed once the main builds went green).
 
 ## In-app updater and release channels
 
@@ -283,12 +284,25 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
     `ChatActivityBlurredRoundButton`) with classic 46x61 / 66x61 frames, 42dp solid circles,
     200ms slide/stack formulas, page-down counter progress and mention text badge, replacing the
     modern glass side-control controller in the classic path. #45 closed.
+  - PR #84 (`31676147`, issue #83): `ChatAttachAlertLocationLayout.getDefaultBottomInset()` reserves
+    the actual attach-type strip height (`getTypeButtonsHeight()`, 84dp in classic mode) plus 8dp
+    so location cards clear the classic bottom strip.
+  - PR #86 (`17f0075f`, issue #85): `DialogsActivity.toggleArchiveHidden` refreshes archive pull
+    state when the archive row is absent, matching forkgram classic `[classic] #124`.
+  - PR #87 (`937d0cc8`): fixed the updater installer crash when opening the installer from the
+    update sheet.
+  - PR #88 (`312e5cce`, issue #82): replaced the modern glass attach strip/floating capsule in
+    `ChatAttachAlert` with the classic flat 84dp bottom strip, classic `AttachButton` and
+    `AttachBotButton` rendering, seven canonical attach lotties, and classic `Theme` attach
+    drawables/aliases. All Re:Ext/Extera tabs, counters, premium badges, attach bots, poll-attach
+    mode, camera FAB behavior, preferences and public/protected API signatures are preserved.
 
 ### Remaining classic cuts
 
 All original classic-cut issues #7-#17, #33-#40, #45, #47 and #49 are closed, as are the
-follow-up cuts #54, #56, #58, #60 and #63 (PRs #55, #57, #59, #61, #64), and the final build check
-#19. Tracking audit issue #53 is closed; the only remaining open item is:
+follow-up cuts #54, #56, #58, #60, #63, #82, #83 and #85 (PRs #55, #57, #59, #61, #64, #84, #86
+and #88), and the final build check #19. Tracking audit issue #53 is closed; the only remaining
+open item is:
 
 - **#18**: device visual QA and over-the-top update check (CI verifies compilation only).
 
