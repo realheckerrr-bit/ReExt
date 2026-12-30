@@ -1,16 +1,18 @@
-# ReExt9 — Handover (as of 2026-12-29)
+# ReExt9 — Handover (as of 2026-12-30)
 
 > Full 9.6.6-UI exteraGram-style app is being built as **ReExt9 v13.2.2** = exteraGram **13.2.2 source + classic 9.6.6 UI**.
 
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #77 (classic bottom action bar collapse + hide prefs + suggestions-in-menu,
-  issue #45 slice 2, `d583a9ad`) on top of PR #75 (remote official-user badges, issue #74,
-  `2a013f29`), PR #70 (dynamic remote config, issue #69), PR #72 (docs refresh), PR #68
-  (updater/channels/beta, issue #67, merged `3cf07e6c`), PR #64 (classic bottom channel bar, #63)
-  and PR #66 (official source badges, #65). Classic backlog PRs #22-#50, #55, #57, #59, #61 and
-  #62 are merged into it. See the 2026-12-27/29 section below for the full details.
+- HEAD: merge of PR #80 (classic 42dp side controls, final #45 slice, `7a2a4da8`) on top of
+  PR #79 (classic solid action-mode bar and button anchors, #45 slice 3, `5e30e5a8`), PR #77
+  (classic bottom action bar collapse + hide prefs + suggestions-in-menu, issue #45 slice 2,
+  `d583a9ad`), PR #75 (remote official-user badges, issue #74, `2a013f29`), PR #70 (dynamic remote
+  config, issue #69), PR #72 (docs refresh), PR #68 (updater/channels/beta, issue #67, merged
+  `3cf07e6c`), PR #64 (classic bottom channel bar, #63) and PR #66 (official source badges, #65).
+  Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are merged into it. Issue #45 is closed;
+  see the 2026-12-27/30 sections below for the full details.
 - Release channel on main: repo variable `REEXT_RELEASE_CHANNEL=beta` (fallback `beta`);
   `workflow_dispatch` accepts `channel=auto|beta|stable`. Main-branch pushes publish releases;
   feature-branch runs are artifact-only. Beta builds publish prereleases titled
@@ -20,12 +22,13 @@
   still contains `Beta`; Build #60 (release id `499871766`) was restored to `prerelease=true`.
   Pre-#67 `/releases/latest` clients now get Build #63 with HTTP 200 instead of 404; new updater
   code classifies any `Beta` name/tag as beta anyway.
-- Last main CI verification and release are recorded in the 2026-12-27/29 section below.
-- Final build check #19 and audit issue #53 are closed; open follow-ups are #45 (deeper classic
-  `ChatActivity` chrome architecture parity; slices 1 #63 and 2 PR #77 merged) and #18 (device
-  visual QA + over-the-top update check). Issues #65, #67, #69, #71 and #74 are fixed, verified on
-  main, and closed. Last green main run `52512141592` on `d583a9ad` published
-  `v13.2.2-reext-69` (Build #69, prerelease Beta).
+- Last main CI verification and release are recorded in the 2026-12-27/30 sections below.
+- Final build check #19 and audit issue #53 are closed, and #45 (deeper classic `ChatActivity`
+  chrome architecture parity) is closed after slices 1 (#63), 2 (PR #77), 3 (PR #79) and 4
+  (PR #80). The only open follow-up is #18 (device visual QA + over-the-top update check). Issues
+  #65, #67, #69, #71 and #74 are fixed, verified on main, and closed. Last green main run
+  `52520813615` on `7a2a4da8` published `v13.2.2-reext-73` (Build #73, prerelease Beta, release id
+  `502377035`).
 - Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
   `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch,
   follow-up cuts, #65, #67, #69 and #74 were removed/deleted after merge. The orphan `reext-config`
@@ -191,8 +194,8 @@ without any app-side logging.
    docs-only pushes, and `workflow_dispatch` runs on feature branches; every successful run
    publishes `v13.2.2-reext-<run_number>`). Verify a branch with dispatch, merge, then confirm the
    main push run is green and its release is `releases/latest`.
-2. Remaining UI work is tracked in #45 (deeper classic `ChatActivity` chrome architecture) and #18
-   (device visual QA + over-the-top update check); #53's follow-up audit is closed.
+2. Remaining UI verification is tracked in #18 (device visual QA + over-the-top update check);
+   #53's follow-up audit and #45 (classic `ChatActivity` chrome) are closed.
 3. Visual QA on device: drawer mode vs bottom tabs, solar icon coverage, flat sections, no glass outlines.
 4. If a change turns out to be too divergent, the previous signed APK is always available:
    `v13.2.2-reext-4` (stage-1 build) and the `reext-9.6.6-port` artifacts.
@@ -732,12 +735,34 @@ CI, PRs and main-branch CI, with worktrees/branches removed after merge.
   `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
   `f04fb6ffe157680a114b87a68f6d23a39ece68d11254a9e9ac34da7feef31100`).
 
+### Classic `ChatActivity` chrome slices 3 and 4 (#45, PRs #79 and #80)
+
+- PR #79 (branch `reext-13.2.2-ui-issue45-actions`, branch commit `054be8e7`, merged `5e30e5a8`,
+  issue #45 slice 3): restored the classic solid action-mode bar and button anchors in
+  `ChatActivity` while preserving the 13.2.2 action-mode architecture (transition guards, panel
+  collapse helpers and `bottomMessagesActionContainer` behaviour adapted in place). Branch CI run
+  `52512378603` green (artifact-only). Main CI run `52515646873` on `5e30e5a8` green and
+  published `v13.2.2-reext-71` (`Re:Ext v13.2.2 Beta (Build #71)`, release id `502352934`,
+  prerelease).
+- PR #80 (branch `reext-13.2.2-ui-issue45-sidecontrols`, branch commit `ac8c17a7`, merged
+  `7a2a4da8`, issue #45 slice 4, final slice): replaced the modern side-control controller in the
+  classic path with standalone 42dp page-down / mention / search control views
+  (`ChatActivitySideControlsButtonsLayout`, `ChatActivityClassicSideControlView`,
+  `ChatActivityBlurredRoundButton`): classic 46x61 / 66x61 side-control frames with 42dp solid
+  circles, 200ms slide/stack formulas, page-down counter progress, mention text badge, classic
+  loading colour and `dp(5)` bottom offset. Public APIs preserved. Branch CI run `52517929775`
+  green (artifact-only). PR #80 merged and #45 auto-closed. Main CI run `52520813615` on
+  `7a2a4da8` green and published `v13.2.2-reext-73` (`Re:Ext v13.2.2 Beta (Build #73)`, release id
+  `502377035`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, sha256
+  `1ff132af4107d65aa8360eb3e6371a805088fa0e701c8ec22f9cc0666c5eb1f9`, size `87710371`).
+
 ### Verification status
 
 - Device QA remains unavailable (#18 open). CI verifies compile/sign/release and artifact upload
   only; update banner/install permission flow and remote-config refresh were not run on a device.
 - Main runs: after PR #70 merge `52489638522` on `5c0b8baa` published Build #65; after PR #75 merge
   `52497781056` on `2a013f29` published Build #67; after PR #77 merge `52512141592` on `d583a9ad`
-  finished green and published Build #69 as a normal prerelease Beta release.
+  published Build #69; after PR #79 merge `52515646873` on `5e30e5a8` published Build #71; after
+  PR #80 merge `52520813615` on `7a2a4da8` published Build #73 as prerelease Beta releases.
   `/releases/latest` still resolves to the Build #63 legacy bootstrap. Docs-only pushes are skipped
   by `paths-ignore` and do not trigger a build.
