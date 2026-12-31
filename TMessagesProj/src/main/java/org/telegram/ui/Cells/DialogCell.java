@@ -474,6 +474,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean markUnread;
     private int mentionCount;
     private int reactionMentionCount;
+    private boolean reactionMentionVisible;
     private int pollVotesMentionCount;
     private boolean lastUnreadState;
     private int lastSendState;
@@ -1319,6 +1320,17 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private static final float BADGE_DRAWABLE_SIZE = 16;
     private static final float BADGE_DRAWABLE_OFFSET = (BADGE_SIZE - BADGE_DRAWABLE_SIZE) / 2f;
 
+    // [classic] #127: reaction mentions are displayed only when reaction bubbles are not hidden.
+    // Unknown pseudo rows with no resolved peer keep the previous visible fallback.
+    private boolean isReactionMentionVisible(int count, TLRPC.User user, TLRPC.Chat chat) {
+        if (count <= 0) {
+            return false;
+        }
+        return !(ExteraConfig.getHideReactionsInChannels() && ChatObject.isChannelAndNotMegaGroup(chat) ||
+                ExteraConfig.getHideReactionsInGroups() && !ChatObject.isChannelAndNotMegaGroup(chat) && chat != null ||
+                ExteraConfig.getHideReactionsInPrivateChats() && user != null);
+    }
+
     public void buildLayout() {
         if (isTransitionSupport) {
             return;
@@ -1830,7 +1842,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         }
                         drawCount2 = true;
                         boolean lastMessageIsReaction = false;
-                        if (dialogsType == 0 && currentDialogId > 0 && message.isOutOwner() && message.messageOwner.reactions != null && message.messageOwner.reactions.recent_reactions != null && !message.messageOwner.reactions.recent_reactions.isEmpty() && reactionMentionCount > 0) {
+                        if (dialogsType == 0 && currentDialogId > 0 && message.isOutOwner() && message.messageOwner.reactions != null && message.messageOwner.reactions.recent_reactions != null && !message.messageOwner.reactions.recent_reactions.isEmpty() && isReactionMentionVisible(reactionMentionCount, user, chat)) {
                             TLRPC.MessagePeerReaction lastReaction = message.messageOwner.reactions.recent_reactions.get(0);
                             if (lastReaction.unread && lastReaction.peer_id.user_id != 0 &&lastReaction.peer_id.user_id != UserConfig.getInstance(currentAccount).clientUserId) {
                                 lastMessageIsReaction = true;
@@ -2292,13 +2304,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     } else {
                         drawMention = false;
                     }
-                    if (reactionMentionCount > 0) {
-                        drawReactionMention = !(ExteraConfig.getHideReactionsInChannels() && ChatObject.isChannelAndNotMegaGroup(chat) ||
-                                ExteraConfig.getHideReactionsInGroups() && !ChatObject.isChannelAndNotMegaGroup(chat) && chat != null ||
-                                ExteraConfig.getHideReactionsInPrivateChats() && user != null);
-                    } else {
-                        drawReactionMention = false;
-                    }
+                    drawReactionMention = isReactionMentionVisible(reactionMentionCount, user, chat);
                     drawPollVotesMention = pollVotesMentionCount > 0;
                 }
 
@@ -3517,7 +3523,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             drawUnmute = false;
         } else {
             int oldUnreadCount = unreadCount;
-            boolean oldHasReactionsMentions = reactionMentionCount != 0;
+            boolean oldHasReactionsMentions = reactionMentionVisible;
             boolean oldMarkUnread = markUnread;
             hasUnmutedTopics = false;
             hasUnmutedCommunityDialogs = false;
@@ -3950,7 +3956,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
 
             animatorPollVotesMentionVisible.setValue(pollVotesMentionCount != 0, animated);
-            boolean newHasReactionsMentions = reactionMentionCount != 0;
+            reactionMentionVisible = isReactionMentionVisible(reactionMentionCount, user, chat);
+            boolean newHasReactionsMentions = reactionMentionVisible;
             if (animated && (newHasReactionsMentions != oldHasReactionsMentions)) {
                 if (reactionsMentionsAnimator != null) {
                     reactionsMentionsAnimator.cancel();
@@ -5905,7 +5912,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             sb.append(LocaleController.formatPluralString("AccDescrMentionCount", mentionCount));
             sb.append(". ");
         }
-        if (reactionMentionCount > 0) {
+        if (isReactionMentionVisible(reactionMentionCount, user, chat)) {
             sb.append(getString(R.string.AccDescrMentionReaction));
             sb.append(". ");
         }
@@ -6606,13 +6613,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             int messageHash = message == null ? 0 : message.getId() + message.hashCode();
             Integer printingType = null;
             long readHash = dialog.read_inbox_max_id + ((long) dialog.read_outbox_max_id << 8) + ((long) (dialog.unread_count + (dialog.unread_mark ? -1 : 0)) << 16) +
-                    (dialog.unread_reactions_count > 0 ? (1 << 18) : 0) +
+                    (isReactionMentionVisible(reactionMentionCount, user, chat) ? (1 << 18) : 0) + // [classic] #127: invalidate on badge visibility changes
                     (dialog.unread_mentions_count > 0 ? (1 << 19) : 0) +
                     (dialog.unread_poll_votes_count > 0 ? (1 << 21) : 0);
 
             if (isForumCell()) {
                 int[] f = MessagesController.getInstance(currentAccount).getTopicsController().getForumUnreadCount(-currentDialogId);
-                if (f[2] > 0) {
+                if (isReactionMentionVisible(f[2], user, chat)) {
                     readHash |= (1 << 20);
                 }
                 if (f[4] > 0) {

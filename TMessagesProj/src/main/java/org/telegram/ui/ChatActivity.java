@@ -11987,7 +11987,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void updateReactionsMentionButton(boolean animated) {
-        if (getParentActivity() == null) {
+        if (getParentActivity() == null || sideControlsButtonsLayout == null) {
             return;
         }
         boolean visible = reactionsMentionCount > 0 && (chatMode == 0 || chatMode == MODE_SUGGESTIONS) && !disabledReactions();
@@ -32549,6 +32549,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        updateReactionsMentionButton(false); // [classic] #127: refresh after changing the display preference.
         ChatScreenshotExportBridge.onChatResumed(this);
         if (quickAttachOnResume != null) {
             Runnable action = quickAttachOnResume;
