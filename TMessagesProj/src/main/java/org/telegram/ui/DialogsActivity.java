@@ -956,12 +956,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     canvas.clipRect(0, -getY() + getActionBarTop() + getActionBarFullHeight(), getMeasuredWidth(), getMeasuredHeight());
                 }
                 if (slideFragmentProgress != 1f) {
+                    // [classic] #4: drawer-open slides/scales to the right with a right-edge pivot.
                     if (slideFragmentLite) {
-                        canvas.translate((-1) * getSlideAmplitude() * (1f - slideFragmentProgress), 0);
+                        canvas.translate((isDrawerTransition ? 1 : -1) * dp(slideAmplitudeDp) * (1f - slideFragmentProgress), 0);
                     } else {
                         final float s = 1f - 0.05f * (1f - slideFragmentProgress);
-                        canvas.translate((-dp(4)) * (1f - slideFragmentProgress), 0);
-                        canvas.scale(s, s, 0, -getY() + scrollYOffset + getActionBarFullHeight());
+                        canvas.translate((isDrawerTransition ? dp(4) : -dp(4)) * (1f - slideFragmentProgress), 0);
+                        canvas.scale(s, s, isDrawerTransition ? getMeasuredWidth() : 0, -getY() + scrollYOffset + getActionBarFullHeight());
                     }
                 }
                 result = super.drawChild(canvas, child, drawingTime);
@@ -980,12 +981,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 canvas.restore();
             } else if (child == actionBar && slideFragmentProgress != 1f) {
                 canvas.save();
+                // [classic] #4: drawer-open slides/scales to the right with a right-edge pivot.
                 if (slideFragmentLite) {
-                    canvas.translate((-1) * getSlideAmplitude() * (1f - slideFragmentProgress), 0);
+                    canvas.translate((isDrawerTransition ? 1 : -1) * dp(slideAmplitudeDp) * (1f - slideFragmentProgress), 0);
                 } else {
                     float s = 1f - 0.05f * (1f - slideFragmentProgress);
-                    canvas.translate((-dp(4)) * (1f - slideFragmentProgress), 0);
-                    canvas.scale(s, s, 0, (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight() / 2f);
+                    canvas.translate((isDrawerTransition ? dp(4) : -dp(4)) * (1f - slideFragmentProgress), 0);
+                    canvas.scale(s, s, isDrawerTransition ? getMeasuredWidth() : 0, (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight() / 2f);
                 }
                 result = super.drawChild(canvas, child, drawingTime);
                 canvas.restore();
@@ -1237,9 +1239,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (actionBarColorAnimator == null && !(child == viewPages[0] && rightSlidingDialogContainer.hasFragment())) {
                         child.setTranslationY(0);
                     }
-                    int transitionPadding = ((isSlideBackTransition) ? (int) (h * 0.05f) : 0);
+                    int transitionPadding = ((isSlideBackTransition || isDrawerTransition) ? (int) (h * 0.05f) : 0); // [classic] #4: drawer-open also needs room for the scale
                     h += transitionPadding;
-                    child.setPadding(child.getPaddingLeft(), child.getPaddingTop(), child.getPaddingRight(), transitionPadding);
+                    int transitionBottomPadding = isDrawerTransition ? 0 : transitionPadding; // [classic] #4: fill the height while the drawer-open scale is active
+                    child.setPadding(child.getPaddingLeft(), child.getPaddingTop(), child.getPaddingRight(), transitionBottomPadding);
                     child.measure(contentWidthSpec, View.MeasureSpec.makeMeasureSpec(Math.max(dp(10), h), View.MeasureSpec.EXACTLY));
                     child.setPivotX(child.getMeasuredWidth() / 2f);
                 } else if (child == searchViewPager) {
@@ -1264,7 +1267,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                 } else if (child == rightSlidingDialogContainer) {
                     int h = View.MeasureSpec.getSize(heightMeasureSpec);
-                    int transitionPadding = ((isSlideBackTransition) ? (int) (h * 0.05f) : 0);
+                    int transitionPadding = ((isSlideBackTransition || isDrawerTransition) ? (int) (h * 0.05f) : 0); // [classic] #4: drawer-open also needs room for the scale
                     h += transitionPadding;
                     rightSlidingDialogContainer.setTransitionPaddingBottom(transitionPadding);
                     child.measure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(Math.max(dp(10), h), View.MeasureSpec.EXACTLY));
@@ -12948,6 +12951,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     final int slideAmplitudeDp = 40;
     boolean slideFragmentLite;
     boolean isSlideBackTransition;
+    boolean isDrawerTransition; // [classic] #4: true while the navigation drawer is sliding open
     ValueAnimator slideBackTransitionAnimator;
 
     @Override
@@ -13038,18 +13042,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void setSlideTransitionProgress(float progress) {
-        if (SharedConfig.getDevicePerformanceClass() <= SharedConfig.PERFORMANCE_CLASS_LOW && !BuildVars.DEBUG_PRIVATE_VERSION || slideFragmentProgress == progress) {
+        // [classic] #4: run drawer-open parallax on all devices; always allow the identity reset.
+        if (SharedConfig.getDevicePerformanceClass() <= SharedConfig.PERFORMANCE_CLASS_LOW && !BuildVars.DEBUG_PRIVATE_VERSION
+                && !isDrawerTransition && progress != 1f
+                || slideFragmentProgress == progress) {
             return;
         }
 
-        slideFragmentLite = !ExteraConfig.getSpringSwipeback() && (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_SCALE));
+        // [classic] #4: drawer-open always uses the full translate+scale path.
+        slideFragmentLite = !isDrawerTransition && !ExteraConfig.getSpringSwipeback() && (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_LOW || !LiteMode.isEnabled(LiteMode.FLAG_CHAT_SCALE));
         slideFragmentProgress = progress;
         if (fragmentView != null) {
             fragmentView.invalidate();
         }
 
         if (slideFragmentLite) {
-            final float translationX = -dp(slideAmplitudeDp) * (1f - slideFragmentProgress);
+            final float translationX = (isDrawerTransition ? 1 : -1) * dp(slideAmplitudeDp) * (1f - slideFragmentProgress);
             if (dialogStoriesCell != null) {
                 dialogStoriesCell.setTranslationX(translationX);
             }
@@ -13062,13 +13070,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         } else {
-            final float translationX = -dp(4) * (1f - slideFragmentProgress);
+            final float translationX = (isDrawerTransition ? dp(4) : -dp(4)) * (1f - slideFragmentProgress);
             final float s = 1f - 0.05f * (1f - slideFragmentProgress);
             if (dialogStoriesCell != null) {
                 dialogStoriesCell.setScaleX(s);
                 dialogStoriesCell.setScaleY(s);
                 dialogStoriesCell.setTranslationX(translationX);
-                dialogStoriesCell.setPivotX(0);
+                dialogStoriesCell.setPivotX(isDrawerTransition ? dialogStoriesCell.getMeasuredWidth() : 0);
                 dialogStoriesCell.setPivotY(0);
             }
             if (fragmentSearchField != null) {
@@ -13082,10 +13090,31 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     rightSlidingDialogContainer.getFragmentView().setScaleY(s);
                     rightSlidingDialogContainer.getFragmentView().setTranslationX(translationX);
                 }
-                rightSlidingDialogContainer.getFragmentView().setPivotX(0);
+                rightSlidingDialogContainer.getFragmentView().setPivotX(isDrawerTransition ? rightSlidingDialogContainer.getMeasuredWidth() : 0);
                 rightSlidingDialogContainer.getFragmentView().setPivotY(0);
             }
         }
+    }
+
+    @Override
+    public void setProgressToDrawerOpened(float progress) {
+        // [classic] #4: drive the classic rightward translate + slight scale while the drawer opens.
+        if (isSlideBackTransition) {
+            return;
+        }
+        boolean drawerTransition = progress > 0;
+        if (searchIsShowed) {
+            drawerTransition = false;
+            progress = 0;
+        }
+        if (drawerTransition != isDrawerTransition) {
+            isDrawerTransition = drawerTransition;
+            setFragmentIsSliding(isDrawerTransition);
+            if (fragmentView != null) {
+                fragmentView.requestLayout();
+            }
+        }
+        setSlideTransitionProgress(1f - progress);
     }
 
     @Override

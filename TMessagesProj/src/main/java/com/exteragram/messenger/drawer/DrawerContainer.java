@@ -89,7 +89,6 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
     private static final long FAST_ANIMATION_BASE_DURATION_MS = 250L;
     private static final long FAST_ANIMATION_MIN_DURATION_MS = 100L;
     private static final long PROFILE_NAVIGATION_DELAY_MS = 200L;
-    private static final float NAV_TRANSLATION_FACTOR = 0.3f;
     private static final float OPEN_TOUCH_SLOP_CM = 0.2f;
     private static final float CLOSE_TOUCH_SLOP_CM = 0.4f;
     private static final int MAX_ALPHA_DEFAULT = 0x66;
@@ -108,6 +107,7 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
     private boolean isOpen;
     private boolean isAnimating;
     private int drawerWidth;
+    private BaseFragment drawerParallaxFragment;
 
     private final Paint scrimPaint = new Paint();
 
@@ -582,6 +582,7 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
         }
         drawerPanel.setTranslationX(-drawerWidth * (1f - progress));
         translateNavigationLayout(progress <= PROGRESS_EPSILON ? 0f : getNavigationLayoutTranslation(progress));
+        updateDrawerParallax(progress);
         if (getVisibility() != VISIBLE) {
             super.setVisibility(VISIBLE);
         }
@@ -591,6 +592,7 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
         progress = 0f;
         drawerPanel.setTranslationX(-drawerWidth);
         translateNavigationLayout(0f);
+        updateDrawerParallax(0f);
         if (getVisibility() != GONE) {
             super.setVisibility(GONE);
         }
@@ -610,7 +612,28 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
         if (ExteraConfig.getImmersiveDrawerAnimation()) {
             return drawerWidth * progress;
         }
-        return drawerWidth * progress * NAV_TRANSLATION_FACTOR;
+        // [classic] #4: non-immersive drawer uses the classic chat-list parallax instead.
+        return 0f;
+    }
+
+    // [classic] #4: drive the chat-list drawer-open parallax on the top fragment.
+    private void updateDrawerParallax(float p) {
+        BaseFragment target = null;
+        if (p > PROGRESS_EPSILON && !ExteraConfig.getImmersiveDrawerAnimation()
+                && getParent() instanceof DrawerLayoutContainer drawerLayoutContainer) {
+            INavigationLayout nav = drawerLayoutContainer.getParentActionBarLayout();
+            if (nav != null) {
+                target = nav.getLastFragment();
+            }
+        }
+        if (drawerParallaxFragment != null && drawerParallaxFragment != target) {
+            drawerParallaxFragment.setProgressToDrawerOpened(0f);
+            drawerParallaxFragment = null;
+        }
+        if (target != null) {
+            drawerParallaxFragment = target;
+            target.setProgressToDrawerOpened(p);
+        }
     }
 
     private void translateNavigationLayout(float tx) {
@@ -1213,6 +1236,7 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
         recycleVelocityTracker();
         accountPickerView.dispose();
         unregisterNotifications();
+        updateDrawerParallax(0f);
         resetNavigationTranslationTarget();
     }
 

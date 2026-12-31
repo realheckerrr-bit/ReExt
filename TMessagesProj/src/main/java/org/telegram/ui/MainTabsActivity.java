@@ -1481,6 +1481,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     @Override
+    public void setProgressToDrawerOpened(float v) {
+        // [classic] #4: forward drawer progress to the nested chat list.
+        if (dialogsActivity != null) {
+            dialogsActivity.setProgressToDrawerOpened(v);
+        }
+    }
+
+    @Override
     public Animator getCustomSlideTransition(boolean topFragment, boolean backAnimation, float distanceToMove) {
         final BaseFragment fragment = getCurrentVisibleFragment();
         return fragment != null ? fragment.getCustomSlideTransition(topFragment, backAnimation, distanceToMove) : null;
