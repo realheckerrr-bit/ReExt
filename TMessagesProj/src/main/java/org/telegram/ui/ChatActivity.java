@@ -3257,6 +3257,8 @@ public class ChatActivity extends BaseFragment implements
             .add(NotificationCenter.loadingMessagesFailed)
             .add(NotificationCenter.didUpdateConnectionState)
             .add(NotificationCenter.updateInterfaces)
+            // ReExt9 classic: admin tags read the admins cache, which can arrive after rows are built.
+            .add(NotificationCenter.didLoadChatAdmins)
             .add(NotificationCenter.updateDefaultSendAsPeer)
             .add(NotificationCenter.userIsPremiumBlockedUpadted)
             .add(NotificationCenter.didLoadSendAsPeers)
@@ -24424,6 +24426,12 @@ public class ChatActivity extends BaseFragment implements
         } else if (id == NotificationCenter.userIsPremiumBlockedUpadted) {
             if (chatActivityEnterView != null) {
                 chatActivityEnterView.updateSendButtonPaid();
+            }
+        } else if (id == NotificationCenter.didLoadChatAdmins) {
+            // ReExt9 classic: admin tags in the chat read the admins cache, which loads after
+            // message layouts are built; rebind the visible rows once it lands.
+            if (currentChat != null && args.length > 0 && args[0] instanceof Long && (Long) args[0] == currentChat.id) {
+                updateVisibleRows();
             }
         } else if (id == NotificationCenter.updateInterfaces) {
             int updateMask = (Integer) args[0];
