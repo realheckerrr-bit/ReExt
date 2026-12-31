@@ -738,8 +738,8 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
             }
             parentAlert.setAllowNestedScroll(true);
         }
-        // classic: no status-bar top inset
-        listView.setPaddingWithoutRequestLayout(0, padding, 0, listPaddingBottom);
+        // classic: no status-bar top inset, 48dp bottom padding inside the sheet
+        listView.setPaddingWithoutRequestLayout(0, padding, 0, listPaddingBottom + AndroidUtilities.dp(48));
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) filtersView.getLayoutParams();
         layoutParams.topMargin = ActionBar.getCurrentActionBarHeight();
     }

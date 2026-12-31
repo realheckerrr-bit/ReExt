@@ -1668,7 +1668,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
     @SuppressLint("ClickableViewAccessibility")
     public ChatAttachAlert(Context context, final @Nullable BaseFragment parentFragment, boolean forceDarkTheme, boolean showingFromDialog, boolean needCamera, Theme.ResourcesProvider resourcesProvider) {
         super(context, false, resourcesProvider);
-        occupyNavigationBarWithoutKeyboard = true;
 
         if (parentFragment instanceof ChatActivity) {
             // setImageReceiverNumLevel(0, 4);
@@ -1724,7 +1723,8 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
         this.forceDarkTheme = forceDarkTheme;
         this.showingFromDialog = showingFromDialog;
-        // drawNavigationBar = true;
+        // [classic] classic BottomSheet sizes the sheet above the navigation bar and paints it separately
+        drawNavigationBar = true;
         inBubbleMode = parentFragment instanceof ChatActivity && parentFragment.isInBubbleMode();
         openInterpolator = new OvershootInterpolator(0.7f);
         baseFragment = parentFragment;
@@ -1944,24 +1944,18 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                         emojiPadding = getEmojiPadding();
                     }
 
-                    final int keyboardH = getRootBottomInset(WindowInsetsCompat.Type.ime());
-                    final int bottomInsetWithEmoji = Math.max(getRootBottomInset(WindowInsetsCompat.Type.ime() | WindowInsetsCompat.Type.systemBars()), emojiPadding);
-                    final int p2 = Math.max(keyboardH > 0 ? 0 : AndroidUtilities.navigationBarHeight, emojiPadding);
-
                     ignoreLayout = true;
+                    currentAttachLayout.listPaddingBottom = 0;
                     if (currentAttachLayout.occupyNavigationBar) {
-                        currentAttachLayout.listPaddingBottom = p2 + dp(48 + 7 + 7);
                         currentAttachLayout.onPreMeasure(widthSize, heightSize);
                     } else {
-                        currentAttachLayout.listPaddingBottom = AndroidUtilities.navigationBarHeight;
                         currentAttachLayout.onPreMeasure(widthSize, heightSize - emojiPadding);
                     }
                     if (nextAttachLayout != null) {
+                        nextAttachLayout.listPaddingBottom = 0;
                         if (nextAttachLayout.occupyNavigationBar) {
-                            nextAttachLayout.listPaddingBottom = p2 + dp(48 + 7 + 7);
                             nextAttachLayout.onPreMeasure(widthSize, heightSize);
                         } else {
-                            nextAttachLayout.listPaddingBottom = AndroidUtilities.navigationBarHeight;
                             nextAttachLayout.onPreMeasure(widthSize, heightSize - emojiPadding);
                         }
                     }
@@ -1981,14 +1975,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     }
 
                     int paddingTop = AndroidUtilities.statusBarHeight;
-                    int paddingBottom = AndroidUtilities.navigationBarHeight;
                     if (child instanceof AttachAlertLayout) {
                         AttachAlertLayout alertLayout = (AttachAlertLayout) child;
                         if (alertLayout.occupyStatusBar) {
                             paddingTop = 0;
-                        }
-                        if (alertLayout.occupyNavigationBar) {
-                            paddingBottom = 0;
                         }
                     }
 
@@ -2005,7 +1995,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                             child.measure(MeasureSpec.makeMeasureSpec(widthSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(child.getLayoutParams().height, MeasureSpec.EXACTLY));
                         }
                     } else {
-                        measureChildWithMargins(child, widthMeasureSpec, 0, heightMeasureSpec, paddingTop + paddingBottom);
+                        measureChildWithMargins(child, widthMeasureSpec, 0, heightMeasureSpec, paddingTop);
                     }
                 }
             }
@@ -2061,14 +2051,11 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                         continue;
                     }
                     int paddingTop = AndroidUtilities.statusBarHeight;
-                    int paddingBottom2 = keyboardSize == 0 ? Math.max(AndroidUtilities.navigationBarHeight, paddingBottom) : 0;
+                    int paddingBottom2 = keyboardSize == 0 ? paddingBottom : 0;
                     if (child instanceof AttachAlertLayout) {
                         AttachAlertLayout alertLayout = (AttachAlertLayout) child;
                         if (alertLayout.occupyStatusBar) {
                             paddingTop = 0;
-                        }
-                        if (alertLayout.occupyNavigationBar) {
-                            paddingBottom2 = 0;
                         }
                     }
                     final LayoutParams lp = (LayoutParams) child.getLayoutParams();
@@ -3498,11 +3485,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     emojiView.shouldLightenBackground = false;
                     emojiView.fixBottomTabContainerTranslation = false;
                     emojiView.setShouldDrawBackground(false);
-                    emojiView.setBottomInset(AndroidUtilities.navigationBarHeight);
                 }
             }
         };
-        commentTextView.includeNavigationBar = true;
         commentTextView.allowEmojisForNonPremium(LocaleUtils.canUseLocalPremiumEmojis(currentAccount));
         commentTextView.setHint(getString("AddCaption", R.string.AddCaption));
         commentTextView.onResume();
@@ -3646,11 +3631,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                     emojiView.shouldLightenBackground = false;
                     emojiView.fixBottomTabContainerTranslation = false;
                     emojiView.setShouldDrawBackground(false);
-                    emojiView.setBottomInset(AndroidUtilities.navigationBarHeight);
                 }
             }
         };
-        topCommentTextView.includeNavigationBar = true;
         topCommentTextView.getEditText().addTextChangedListener(new TextWatcher() {
 
             private boolean processChange;
@@ -4800,8 +4783,9 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         updateDoneItemEnabled();
         openTransitionFinished = false;
         if (Build.VERSION.SDK_INT >= 30) {
+            // [classic] start from the underlying screen color, like the classic picker
+            navBarColor = baseFragment != null ? baseFragment.getNavigationBarColor() : getThemedColor(Theme.key_dialogBackground);
             navBarColorKey = -1;
-            navBarColor = ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), 0);
             AndroidUtilities.setNavigationBarColor(this, navBarColor, false);
             AndroidUtilities.setLightNavigationBar(this, AndroidUtilities.computePerceivedBrightness(navBarColor) > 0.721);
         }
@@ -5887,7 +5871,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
     }
 
     private void setNavBarAlpha(float alpha) {
-        navBarColor = ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), Math.min(255, Math.max(0, (int) (255 * alpha))));
+        if (baseFragment == null) {
+            return;
+        }
+        navBarColor = ColorUtils.blendARGB(baseFragment.getNavigationBarColor(), getThemedColor(Theme.key_dialogBackground), alpha);
         AndroidUtilities.setNavigationBarColor(this, navBarColor, false);
         AndroidUtilities.setLightNavigationBar(this, AndroidUtilities.computePerceivedBrightness(navBarColor) > 0.721);
         getContainer().invalidate();
@@ -7620,7 +7607,7 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 layouts[a].onDismiss();
             }
         }
-        AndroidUtilities.setNavigationBarColor(this, ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), 0), true, tcolor -> {
+        AndroidUtilities.setNavigationBarColor(this, ColorUtils.setAlphaComponent(baseFragment != null ? baseFragment.getNavigationBarColor() : getThemedColor(Theme.key_dialogBackground), 0), true, tcolor -> {
             navBarColorKey = -1;
             navBarColor = tcolor;
             containerView.invalidate();

@@ -623,7 +623,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             Theme.chat_replyNamePaint.setColor(ColorUtils.blendARGB(replayFromColor, replyOwnerMessageColor, progress));
 
             if (messageView.needReplyImage) {
-                fromReplayX -= dp(48);
+                fromReplayX -= dp(44);
             }
             float replyX = lerp(fromReplayX, toReplayX, progressX);
             float replyY = lerp(fromReplayY + dp(12) * progress, toReplayY, progress);
@@ -675,22 +675,17 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             float replyToMessageX = toReplayX - messageView.replyTextOffset + offsetX;
             float replyToNameX = toReplayX - replyNameDx + offsetX;
 
-            float replyMessageX = lerp(fromReplayX - messageView.replyTextOffset, replyToMessageX, progressX);
-            float replyNameX = lerp(fromReplayX, replyToNameX, progressX) + (messageView.needReplyImage ? replyImageSz + dp(3) : 0);
+            final float replyImageOffset = messageView.needReplyImage ? dp(44) : 0;
+            float replyNameX = lerp(
+                fromReplayX + replyImageOffset,
+                replyToNameX + (messageView.needReplyImage ? replyImageSz + dp(3) : 0),
+                progressX
+            );
 
             if (messageView.replyNameLayout != null) {
                 canvas.save();
                 canvas.translate(replyNameX, replyY + offsetY * progressX);
-                int wasAlpha = Theme.chat_replyNamePaint.getAlpha();
-                Theme.chat_replyNamePaint.setAlpha((int) (wasAlpha * progressX));
                 messageView.replyNameLayout.draw(canvas);
-                Theme.chat_replyNamePaint.setAlpha(wasAlpha);
-                final SimpleTextView uiText = chatActivity.getReplyNameTextView();
-                canvas.saveLayerAlpha(0, 0, uiText.getWidth(), uiText.getHeight(), (int) (0xFF * (1f - progressX)), Canvas.ALL_SAVE_FLAG);
-                uiText.setAlpha(1f);
-                uiText.draw(canvas);
-                uiText.setAlpha(0f);
-                canvas.restore();
                 canvas.restore();
             }
 
@@ -719,7 +714,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
                     left += replyImageSz + dp(3);
                 }
                 if (messageView.isReplyTaskOrPollOption && messageView.replyTaskCheckbox != null) {
-                    final float x = lerp(fromReplayX - messageView.replyTextOffset, left, progressX);
+                    final float x = lerp(fromReplayX + replyImageOffset - messageView.replyTextOffset, left, progressX);
                     final int sz = 12;
                     messageView.replyTaskCheckbox.setBounds((int) x, (int) top + dp(2), dp(sz), dp(sz));
                     Theme.chat_instantViewRectPaint.setColor(getThemedColor(currentMessageObject.isOutOwner() ? Theme.key_chat_outMenu : Theme.key_chat_inMenu));
@@ -735,7 +730,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
                     left = replySelectorRect.right - dp(8) - messageView.replyTextLayout.getWidth() - offset * progressX;
                 }
                 canvas.translate(
-                    lerp(fromReplayX - messageView.replyTextOffset, left, progressX),
+                    lerp(fromReplayX + replyImageOffset - messageView.replyTextOffset, left, progressX),
                     top
                 );
 

@@ -1432,7 +1432,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             if (isEmojiSearchOpened) {
                 newHeight += AndroidUtilities.dp(120);
             }
-            newHeight += AndroidUtilities.navigationBarHeight;
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) emojiView.getLayoutParams();
             if (layoutParams.width != AndroidUtilities.displaySize.x || layoutParams.height != newHeight || wasEmojiSearchOpened != isEmojiSearchOpened) {
                 layoutParams.width = AndroidUtilities.displaySize.x;
@@ -1555,7 +1554,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             int currentHeight = (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y ? keyboardHeightLand : keyboardHeight);
 
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) currentView.getLayoutParams();
-            layoutParams.height = currentHeight + AndroidUtilities.navigationBarHeight;
+            layoutParams.height = currentHeight;
             currentView.setLayoutParams(layoutParams);
             if (!AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet() && currentCell != null) {
                 AndroidUtilities.hideKeyboard(currentCell.getEditField());
@@ -1812,7 +1811,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             }
         });
         parentAlert.sizeNotifierFrameLayout.addView(emojiView);
-        emojiView.setBottomInset(AndroidUtilities.navigationBarHeight);
     }
 
     private void animateEmojiViewTranslationY(float fromY, float toY) {

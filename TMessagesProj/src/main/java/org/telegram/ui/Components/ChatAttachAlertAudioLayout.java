@@ -271,7 +271,8 @@ public class ChatAttachAlertAudioLayout extends ChatAttachAlert.AttachAlertLayou
         padding += AndroidUtilities.statusBarHeight;
         padding += dp(56);
         padding += topPanelLayout.getAnimatedHeightWithPadding(0);
-        listView.setPadding/*WithoutRequestLayout*/(0, padding, 0, listPaddingBottom);
+        // classic: 48dp of list bottom padding inside the sheet
+        listView.setPadding/*WithoutRequestLayout*/(0, padding, 0, listPaddingBottom + AndroidUtilities.dp(48));
     }
 
     private void convertProfileMusicToEntries() {

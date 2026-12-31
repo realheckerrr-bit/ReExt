@@ -821,8 +821,10 @@ public class ChatAttachAlertPhotoLayoutPreview extends ChatAttachAlert.AttachAle
             paddingTop = 0;
         }
 //        paddingTop -= AndroidUtilities.dp(9);
-        if (listView.getPaddingTop() != paddingTop || listView.getPaddingBottom() != listPaddingBottom) {
-            listView.setPaddingWithoutRequestLayout(listView.getPaddingLeft(), paddingTop, listView.getPaddingRight(), listPaddingBottom);
+        // classic: 46dp of list bottom padding inside the sheet
+        final int paddingBottom = listPaddingBottom + AndroidUtilities.dp(46);
+        if (listView.getPaddingTop() != paddingTop || listView.getPaddingBottom() != paddingBottom) {
+            listView.setPaddingWithoutRequestLayout(listView.getPaddingLeft(), paddingTop, listView.getPaddingRight(), paddingBottom);
             invalidate();
         }
 
