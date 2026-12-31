@@ -1,11 +1,14 @@
-# ReExt9 — Handover (as of 2026-12-30)
+# ReExt9 - Handover (as of 2026-12-31)
 
 > Full 9.6.6-UI exteraGram-style app is being built as **ReExt9 v13.2.2** = exteraGram **13.2.2 source + classic 9.6.6 UI**.
 
 ## Current position
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #88 (classic attach bottom strip, issue #82, `312e5cce`) on top of PR #86
+- HEAD: merge of PR #96 (classic flat ScrollView layouts for ChatEditType, ProxySettings and
+  LinkEdit, issue #94, `b2679a7b`) on top of PR #95 (collapsed bio bottom fade, issue #93,
+  `c77b49bb`), PR #91 (Members tab in-place row refresh, issue #90, `66bc3faa`), docs PR #89
+  (`22eee0a8`), and PR #88 (classic attach bottom strip, issue #82, `312e5cce`) on top of PR #86
   (classic archive pull refresh, issue #85, `17f0075f`), PR #87 (updater installer crash fix,
   `937d0cc8`), PR #84 (classic location attach strip inset, issue #83, `31676147`), PR #80 (classic
   42dp side controls, final #45 slice, `7a2a4da8`), PR #79 (classic solid action-mode bar and button
@@ -14,7 +17,8 @@
   #74, `2a013f29`), PR #70 (dynamic remote config, issue #69), PR #72 (docs refresh), PR #68
   (updater/channels/beta, issue #67, merged `3cf07e6c`), PR #64 (classic bottom channel bar, #63)
   and PR #66 (official source badges, #65). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62
-  are merged into it. Issues #45, #82, #83 and #85 are closed; see the 2026-12-27/30 sections below
+  are merged into it, along with PRs #89, #91, #95 and #96. Issues #45, #82, #83, #85,
+  #90, #93 and #94 are closed; #92 was closed as not planned; see the 2026-12-27/31 sections below
   for the full details.
 - Release channel on main: repo variable `REEXT_RELEASE_CHANNEL=beta` (fallback `beta`);
   `workflow_dispatch` accepts `channel=auto|beta|stable`. Main-branch pushes publish releases;
@@ -23,17 +27,22 @@
   prerelease / renamed `Beta`. Main run `52154005709` published Build #63 (`v13.2.2-reext-63`,
   release id `499905598`), kept non-prerelease as the one-time legacy bridge (#71) while its title
   still contains `Beta`; Build #60 (release id `499871766`) was restored to `prerelease=true`.
-  Pre-#67 `/releases/latest` clients now get Build #63 with HTTP 200 instead of 404; new updater
-  code classifies any `Beta` name/tag as beta anyway.
-- Last green main run `52774944339` on `312e5cce` (merge of PR #88 for issue #82) finished green
-  and published `v13.2.2-reext-81` (`Re:Ext v13.2.2 Beta (Build #81)`, prerelease Beta, release id
-  `504113231`, APK `ReExt-13.2.2-full-arm64-v8a.apk`, size `87723137`, sha256
-  `115ea365931a77da8d108b9708e27b266fafd311ed8c87b874dc3d8e93e39a9b`). Earlier main runs for this
-  batch are recorded in the 2026-12-27/30 sections below.
+  Build #71 (`v13.2.2-reext-71`, release id `502352934`, published 2026-12-29) is also currently
+  marked non-prerelease, so `/releases/latest` now returns Build #71 with HTTP 200 instead of 404
+  (Build #63 remains the non-prerelease legacy bootstrap); new updater code classifies any `Beta`
+  name/tag as beta anyway, and the newest release is Build #89 (prerelease).
+- Last green main run `52822227759` on `b2679a7b` (merge of PR #96 for issue #94) finished green
+  and published `v13.2.2-reext-89` (`Re:Ext v13.2.2 Beta (Build #89)`, prerelease Beta, release id
+  `504430051`, APK `ReExt-13.2.2-full-arm64-v8a.apk`, size `87724057`, sha256
+  `5a65ca886976dc1dbcfbe9e8bbf191d1d36ad9aacfbd618f6ebc01bd715efacb`). Main push runs for PR #91
+  (`52822127828`) and PR #95 (`52822177968`) were cancelled by the concurrency group. Earlier main
+  runs for this batch are recorded in the 2026-12-27/31 sections below.
 - Final build check #19 and audit issue #53 are closed, and #45 (deeper classic `ChatActivity`
   chrome architecture parity) is closed after slices 1 (#63), 2 (PR #77), 3 (PR #79) and 4
-  (PR #80). Issues #65, #67, #69, #71, #74, #82, #83 and #85 are fixed, verified on main, and
-  closed. The only open follow-up is #18 (device visual QA + over-the-top update check).
+  (PR #80). Issues #65, #67, #69, #71, #74, #82, #83, #85, #90, #93 and #94 are fixed, verified on
+  main, and closed; #92 (PasscodeView keypad) was closed as not planned because the existing
+  `PasscodeView` already matches 9.6.6. The only open follow-up is #18 (device visual QA +
+  over-the-top update check).
 - Agent branches from the first batch (merged via PRs #1-#3): `reext-13.2.2-ui-agent1`,
   `-agent2`, `-agent3`. All issue branch worktrees/branches from the classic backlog batch,
   follow-up cuts, #65, #67, #69 and #74 were removed/deleted after merge. The orphan `reext-config`
@@ -196,9 +205,11 @@ without any app-side logging.
 ## Open items / next actions (for the next agent)
 
 1. CI remains the only build path (the workflow builds pushes to `reext-13.2.2-ui`, except
-   docs-only pushes, and `workflow_dispatch` runs on feature branches; every successful run
-   publishes `v13.2.2-reext-<run_number>`). Verify a branch with dispatch, merge, then confirm the
-   main push run is green and its release is `releases/latest`.
+   docs-only pushes, and `workflow_dispatch` runs on feature branches; main-branch successful runs
+   publish `v13.2.2-reext-<run_number>`, feature-branch runs are artifact-only). Verify a branch
+   with dispatch, merge, then confirm the main push run is green and its release is published;
+   `/releases/latest` currently resolves to Build #71 (non-prerelease) while the newest release is
+   Build #89 (prerelease).
 2. Remaining UI verification is tracked in #18 (device visual QA + over-the-top update check);
    #53's follow-up audit and #45 (classic `ChatActivity` chrome) are closed.
 3. Visual QA on device: drawer mode vs bottom tabs, solar icon coverage, flat sections, no glass outlines.
@@ -793,15 +804,60 @@ CI, PRs and main-branch CI, with worktrees/branches removed after merge.
 - Remaining work is #18 (device visual QA and over-the-top update check). CI continues to verify
   compilation, signing, and artifact/release upload only.
 
+### Classic flat UI follow-ups, Members refresh, About bio fade and docs (#89, #90, #92-#94; PRs #89/#91/#95/#96)
+
+- PR #89 (docs, merged `22eee0a8`): refreshed `README.md` and `REEXT9.md` for the PR #84/#86/#87/#88
+  batch and Build #81; the docs-only main push was skipped by `paths-ignore`; branch CI run
+  `52783636658` green (artifact-only, 18m45s).
+- PR #91 (branch `reext-13.2.2-ui-issue90-membersrefresh`, branch commit `825bbd06`, merged
+  `66bc3faa`, issue #90): `SharedMediaLayout` re-binds visible Members tab rows in place via
+  `AndroidUtilities.updateVisibleRows(...)` when the same `chatInfo` refreshes with the same nonzero
+  member count, so a tap spanning `UPDATE_MASK_STATUS` is not cancelled by a full adapter reset;
+  real joins/leaves/empty states still call `AndroidUtilities.notifyDataSetChanged(...)`. Branch CI
+  run `52792255685` green (artifact-only, 23m29s). Main push run `52822127828` was cancelled by the
+  concurrency group when #95 merged; PR #91 merged and #90 auto-closed.
+- PR #95 (branch `reext-13.2.2-ui-issue93-aboutfade`, branch commit `a1d35475`, merged `c77b49bb`,
+  issue #93): `AboutLinkCell` restored the classic collapsed-bio bottom fade: a 12dp
+  `gradient_bottom` shadow tinted with `Theme.key_windowBackgroundWhite` via `ThemeBind` and
+  `updateColors()`, alpha `(1 - expandT)^2` while expanding, drawn before the bio container. Branch
+  CI run `52797767646` green (artifact-only, 26m43s). Main push run `52822177968` was cancelled by
+  the concurrency group when #96 merged; PR #95 merged and #93 auto-closed.
+- PR #96 (branch `reext-13.2.2-ui-issue94-flatscroll`, branch commit `4a9a3b26`, merged `b2679a7b`,
+  issue #94): converted `ChatEditTypeActivity`, `ProxySettingsActivity` and `LinkEditActivity` from
+  `SectionsScrollView` cards to classic flat plain `ScrollView` layouts with manual classic solid
+  headers (protected `getScrollViewForSimpleGlass()` override signatures preserved and returning
+  `null`). ChatEditType restores white/gray containers, selector rows, join/save row backgrounds and
+  the classic info/help divider updates in `updatePrivatePublic()`/`checkUserName()`. ProxySettings
+  restores the white flat input card with all six existing fields (including field name), 64dp
+  rows, `EditTextBoldCursor` hint/line/focus styling, while preserving validation, secret toggle,
+  paste/share and proxy type switching. LinkEdit restores classic row/divider backgrounds, the
+  dynamic uses/approve divider, approve-cell colours/ripple/height/typeface and checked/unchecked
+  background animation while preserving all rows and subscription pricing. Only those three files
+  changed (+217/-140); no public/protected classes, methods, fields or signatures were removed, and
+  no unrelated screens, `ChatMessageCell`, `Theme.fallbackKeys` or docs were touched. Branch CI run
+  `52814655711` green (artifact-only, 25m09s); main CI run `52822227759` green (21m57s) and
+  published `v13.2.2-reext-89` (`Re:Ext v13.2.2 Beta (Build #89)`, prerelease Beta, release id
+  `504430051`, APK `ReExt-13.2.2-full-arm64-v8a.apk`, size `87724057`, sha256
+  `5a65ca886976dc1dbcfbe9e8bbf191d1d36ad9aacfbd618f6ebc01bd715efacb`). PR #96 merged and #94
+  auto-closed.
+- Issue #92 (PasscodeView keypad, `[classic] #134`): closed as `NOT_PLANNED` after checking the
+  authoritative 9.6.6 source; the current `PasscodeView` already matches 9.6.6
+  (`bar_selector_lock` ripple keys). The abandoned attempt on `reext-13.2.2-ui-passcode134`
+  (`be7821b9`) had its branch CI run `52796654217` cancelled and was never merged.
+- No device visual QA was performed for this batch; #18 remains the only open item.
+
 ### Verification status
 
 - Device QA remains unavailable (#18 open). CI verifies compile/sign/release and artifact upload
   only; update banner/install permission flow and remote-config refresh were not run on a device.
 - Main runs: after PR #70 merge `52489638522` on `5c0b8baa` published Build #65; after PR #75 merge
   `52497781056` on `2a013f29` published Build #67; after PR #77 merge `52512141592` on `d583a9ad`
-  published Build #69; after PR #79 merge `52515646873` on `5e30e5a8` published Build #71; after
-  PR #80 merge `52520813615` on `7a2a4da8` published Build #73; after PR #84 merge
-  `52741595826` on `31676147` published Build #75; after PR #86 merge `52750097432` on
-  `17f0075f` published Build #79; after PR #88 merge `52774944339` on `312e5cce` published
-  Build #81 as prerelease Beta releases. `/releases/latest` still resolves to the Build #63
-  legacy bootstrap. Docs-only pushes are skipped by `paths-ignore` and do not trigger a build.
+  published Build #69; after PR #79 merge `52515646873` on `5e30e5a8` published Build #71 (now
+  non-prerelease, release id `502352934`); after PR #80 merge `52520813615` on `7a2a4da8` published
+  Build #73; after PR #84 merge `52741595826` on `31676147` published Build #75; after PR #86 merge
+  `52750097432` on `17f0075f` published Build #79; after PR #88 merge `52774944339` on `312e5cce`
+  published Build #81; main push runs for PR #91 (`52822127828`) and PR #95 (`52822177968`) were
+  cancelled by concurrency; after PR #96 merge `52822227759` on `b2679a7b` published Build #89 as a
+  prerelease Beta release. `/releases/latest` currently resolves to Build #71 (non-prerelease);
+  Build #63 remains the legacy non-prerelease bootstrap. Docs-only pushes are skipped by
+  `paths-ignore` and do not trigger a build.

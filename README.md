@@ -31,16 +31,20 @@ Releases are published on GitHub: <https://github.com/realheckerrr-bit/ReExt> (a
 This README is a handover for the next agent. The full handover is [REEXT9.md](REEXT9.md).
 
 - Branch: `reext-13.2.2-ui`
-- HEAD: merge of PR #88 (classic attach bottom strip, issue #82, `312e5cce`) on top of PR #86
-  (classic archive pull refresh, issue #85, `17f0075f`), PR #87 (updater installer crash fix,
-  `937d0cc8`), PR #84 (classic location attach strip inset, issue #83, `31676147`), PR #80 (classic
-  42dp side controls, final #45 slice, `7a2a4da8`), PR #79 (classic solid action-mode bar and button
-  anchors, #45 slice 3, `5e30e5a8`), PR #77 (classic bottom action bar collapse, hide-bottom-button/
-  channel-mute prefs and suggestions-in-menu, #45 slice 2, `d583a9ad`), PR #75 (remote official-user
-  badges, #74), PR #70 (dynamic remote config, #69), PR #72 (docs refresh), PR #68 (in-app updater
-  fixes, stable/unstable channels, beta marking, #67), PR #64 (#63 classic bottom channel bar) and
-  PR #66 (#65 official source badges). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are
-  merged into it. Issues #45, #82, #83 and #85 are closed.
+- HEAD: merge of PR #96 (classic flat scroll layouts for ChatEditType, ProxySettings and LinkEdit,
+  issue #94, `b2679a7b`) on top of PR #95 (collapsed bio bottom fade, issue #93, `c77b49bb`), PR #91
+  (Members tab in-place row refresh, issue #90, `66bc3faa`), docs PR #89 (`22eee0a8`), and PR #88
+  (classic attach bottom strip, issue #82, `312e5cce`) on top of PR #86 (classic archive pull
+  refresh, issue #85, `17f0075f`), PR #87 (updater installer crash fix, `937d0cc8`), PR #84 (classic
+  location attach strip inset, issue #83, `31676147`), PR #80 (classic 42dp side controls, final #45
+  slice, `7a2a4da8`), PR #79 (classic solid action-mode bar and button anchors, #45 slice 3,
+  `5e30e5a8`), PR #77 (classic bottom action bar collapse, hide-bottom-button/channel-mute prefs and
+  suggestions-in-menu, #45 slice 2, `d583a9ad`), PR #75 (remote official-user badges, #74), PR #70
+  (dynamic remote config, #69), PR #72 (docs refresh), PR #68 (in-app updater fixes,
+  stable/unstable channels, beta marking, #67), PR #64 (#63 classic bottom channel bar) and PR #66
+  (#65 official source badges). Classic backlog PRs #22-#50, #55, #57, #59, #61 and #62 are merged
+  into it, along with PRs #89, #91, #95 and #96. Issues #45, #82, #83, #85, #90, #93 and #94 are
+  closed; #92 was closed as not planned.
 - CI: `.github/workflows/build-reext9-1322.yml`. Pushes to `reext-13.2.2-ui` build and publish
   GitHub releases (docs-only pushes are skipped). Feature-branch `workflow_dispatch` runs are
   artifact-only and never publish a release. The build step passes `GH_TOKEN` (from `github.token`)
@@ -54,23 +58,29 @@ This README is a handover for the next agent. The full handover is [REEXT9.md](R
   `52154005709`, release id `499905598`) is kept as a non-prerelease release titled
   `Re:Ext v13.2.2 Beta (Build #63)` as a one-time legacy bootstrap (#71); Build #60 was restored to
   `prerelease=true` once #63 existed. The new updater still classifies #63 as beta from the `Beta`
-  title/tag, so the stable channel hides it. `/releases/latest` returns Build #63 with HTTP 200.
+  title/tag, so the stable channel hides it. Build #71 (`v13.2.2-reext-71`, release id `502352934`,
+  published 2026-12-29) is also currently non-prerelease, so `/releases/latest` now returns Build #71
+  with HTTP 200 while the newest release is Build #89 (prerelease).
 - Concurrency group `reext9-1322-<ref>` cancels in-progress runs when a newer push arrives.
-- Last fully green main run: `52774944339` on `312e5cce` (merge of PR #88 for issue #82),
-  which published **`v13.2.2-reext-81`** (`Re:Ext v13.2.2 Beta (Build #81)`, release id
-  `504113231`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, size `87723137`, sha256
-  `115ea365931a77da8d108b9708e27b266fafd311ed8c87b874dc3d8e93e39a9b`). Previous main runs:
+- Last fully green main run: `52822227759` on `b2679a7b` (merge of PR #96 for issue #94),
+  which published **`v13.2.2-reext-89`** (`Re:Ext v13.2.2 Beta (Build #89)`, release id
+  `504430051`, prerelease; APK `ReExt-13.2.2-full-arm64-v8a.apk`, size `87724057`, sha256
+  `5a65ca886976dc1dbcfbe9e8bbf191d1d36ad9aacfbd618f6ebc01bd715efacb`). The preceding main pushes
+  for PR #91 (`52822127828` on `66bc3faa`) and PR #95 (`52822177968` on `c77b49bb`) were cancelled
+  by the concurrency group before they could publish. Previous green main run: `52774944339` on
+  `312e5cce` (PR #88 / #82) published `v13.2.2-reext-81` (Build #81). Earlier runs:
   `52750097432` on `17f0075f` (PR #86 / #85) published `v13.2.2-reext-79` (Build #79);
   `52741595826` on `31676147` (PR #84 / #83) published `v13.2.2-reext-75` (Build #75);
   `52520813615` on `7a2a4da8` (PR #80 / #45) published `v13.2.2-reext-73` (Build #73).
-  `/releases/latest` still returns Build #63 (legacy bootstrap, #71) while the newest release is
-  Build #81.
+  `/releases/latest` returns Build #71 (non-prerelease) while the newest release is Build #89
+  (prerelease beta).
 - Known remaining tasks: issue #18 (device visual QA + over-the-top update check) and the
   handover notes in [REEXT9.md](REEXT9.md). Issue #45 (deeper classic `ChatActivity` chrome
   parity) is closed after slices 1 (#63), 2 (PR #77), 3 (PR #79) and 4 (PR #80); #65, #67, #69,
-  #71, #74, #82, #83 and #85 are fixed, verified on main, and closed. Closed classic-cut issues:
-  #4-#17, #33, #36-#40, #45, #47, #49, #54, #56, #58, #60, #63, #82, #83, #85; closed tracking
-  audit #53 and final build check #19 (closed once the main builds went green).
+  #71, #74, #82, #83, #85, #90, #93 and #94 are fixed, verified on main, and closed; #92 was closed
+  as not planned because `PasscodeView` already matches 9.6.6. Closed classic-cut issues:
+  #4-#17, #33, #36-#40, #45, #47, #49, #54, #56, #58, #60, #63, #82, #83, #85, #90, #93, #94; closed
+  tracking audit #53 and final build check #19 (closed once the main builds went green).
 
 ## In-app updater and release channels
 
@@ -127,7 +137,9 @@ The app updates itself from the developer's GitHub releases (repo `realheckerrr-
   patched to `prerelease=false` while keeping the `Beta` title, so old clients stop getting 404
   and are offered the fixed build; Build #60 (release id `499871766`) was restored to
   `prerelease=true`. New updater code treats `Beta` in name/tag as beta (`looksLikeBetaRelease`
-  in `parseRelease`), so stable channel filtering stays correct.
+  in `parseRelease`), so stable channel filtering stays correct. `/releases/latest` currently
+  resolves to Build #71 (`v13.2.2-reext-71`, release id `502352934`, also currently non-prerelease)
+  rather than Build #63; the newest release is Build #89 (prerelease).
 
 ## Official badges and dynamic remote config
 
@@ -296,13 +308,29 @@ forkgram-classic reference (https://github.com/forkgram/forkgram-classic). forkg
     `AttachBotButton` rendering, seven canonical attach lotties, and classic `Theme` attach
     drawables/aliases. All Re:Ext/Extera tabs, counters, premium badges, attach bots, poll-attach
     mode, camera FAB behavior, preferences and public/protected API signatures are preserved.
+  - PR #91 (`66bc3faa`, issue #90): `SharedMediaLayout` re-binds visible Members tab rows in place
+    via `AndroidUtilities.updateVisibleRows()` when the same `chatInfo` refreshes with the same
+    nonzero member count, so taps survive `UPDATE_MASK_STATUS`; real member-count changes still use
+    `AndroidUtilities.notifyDataSetChanged()`.
+  - PR #95 (`c77b49bb`, issue #93): `AboutLinkCell` restored the classic 12dp `gradient_bottom`
+    shadow under collapsed bios, fading with `(1 - expandT)^2` while expanding and following the
+    theme colour through `ThemeBind` and `updateColors()`.
+  - PR #96 (`b2679a7b`, issue #94): converted `ChatEditTypeActivity`, `ProxySettingsActivity` and
+    `LinkEditActivity` from `SectionsScrollView` cards to classic flat plain `ScrollView` layouts
+    with manual classic solid headers (the protected `getScrollViewForSimpleGlass()` override
+    signatures are preserved and return `null`). Restored classic white/gray containers, selector
+    rows, dividers, flat 64dp ProxySettings input rows, and the LinkEdit approve-cell
+    checked/unchecked animation while preserving all existing fields, validation, secret toggle,
+    paste/share, proxy type switching, join/save/link/subscription rows and public/protected
+    signatures.
 
 ### Remaining classic cuts
 
 All original classic-cut issues #7-#17, #33-#40, #45, #47 and #49 are closed, as are the
-follow-up cuts #54, #56, #58, #60, #63, #82, #83 and #85 (PRs #55, #57, #59, #61, #64, #84, #86
-and #88), and the final build check #19. Tracking audit issue #53 is closed; the only remaining
-open item is:
+follow-up cuts #54, #56, #58, #60, #63, #82, #83, #85, #90, #93 and #94 (PRs #55, #57, #59, #61,
+#64, #84, #86, #88, #91, #95 and #96), and the final build check #19. Issue #92 (PasscodeView
+keypad) was closed as not planned because the existing `PasscodeView` already matches 9.6.6.
+Tracking audit issue #53 is closed; the only remaining open item is:
 
 - **#18**: device visual QA and over-the-top update check (CI verifies compilation only).
 
