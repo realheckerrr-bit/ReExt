@@ -4457,14 +4457,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     viewsH += viewPage.dialogsAdapter.getItemHeight(i);
                                 }
                                 int canScrollDy = -(view.getTop() - pTop) + viewsH;
-                                if (!rightSlidingDialogContainer.hasFragment() && !(actionBar != null && actionBar.isActionModeShowed())) {
-                                    canScrollDy -= getSearchFieldHeight();
-                                }
+                                // [classic] #47: search is button-only, so there is no inline search band
+                                // to reserve scroll room for. Only the stories re-add belongs here.
                                 if (storiesAffectScroll && (viewPage.scroller.isRunning() || dialogStoriesCell.isExpanded())) {
                                     canScrollDy += dp(DialogStoriesCell.HEIGHT_IN_DP);
-                                }
-                                if (storiesAffectScroll && (viewPage.scroller.isRunning() || dialogStoriesCell.isExpanded()) && !rightSlidingDialogContainer.hasFragment() && !fixScrollYAfterArchiveOpened && !(actionBar != null && actionBar.isActionModeShowed())) {
-                                    canScrollDy += getSearchFieldHeight();
                                 }
                                 int positiveDy = Math.abs(dy);
                                 if (canScrollDy < positiveDy) {
