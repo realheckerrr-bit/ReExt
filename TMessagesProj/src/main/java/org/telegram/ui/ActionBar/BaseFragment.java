@@ -918,6 +918,11 @@ public abstract class BaseFragment {
 
     }
 
+    // [classic] #4: the navigation drawer reports its open progress to the top fragment.
+    public void setProgressToDrawerOpened(float v) {
+
+    }
+
     public void onTransitionAnimationProgress(boolean isOpen, float progress) {
 
     }
