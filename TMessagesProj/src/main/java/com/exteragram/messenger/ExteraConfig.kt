@@ -249,14 +249,16 @@ var hideActionBarStatus by BooleanPref(false)
 var centerTitle by BooleanPref(false)
 var hideStories by BooleanPref(false)
 var hideFloatingButton by BooleanPref(false)
-var hideDialogsSearchBar by BooleanPref(false)
+// ReExt9 classic: 9.6.6 uses a button-only dialogs search, with no inline search bar at rest.
+var hideDialogsSearchBar by BooleanPref(true)
 var senderMiniAvatars by BooleanPref(false)
 var titleText by IntegerPref(0)
 var tabIcons by EnumPref(TITLES_ONLY)
 var tabCounterMode by EnumPref(TabCounterMode.ALL)
 var hideAllChats by BooleanPref(false)
 
-var squareFab by BooleanPref(true)
+// ReExt9 classic: 9.6.6 floating action buttons are circular, not rounded squares.
+var squareFab by BooleanPref(false)
 var sectionRadius by FloatPref(0f)
 private var sectionsSeparatedHeadersPreference by BooleanPref(true, "sectionsSeparatedHeaders")
 var sectionsSeparatedHeaders: Boolean
