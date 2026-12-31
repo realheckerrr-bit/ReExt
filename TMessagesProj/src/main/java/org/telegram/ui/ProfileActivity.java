@@ -170,7 +170,6 @@ import com.exteragram.messenger.utils.ui.tabs.HideOnScrollTracker;
 import com.exteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
 import com.exteragram.messenger.utils.ui.ProfileUiHelper;
 import com.exteragram.messenger.utils.ui.tabs.TabsVisibilityAnimator;
-import com.exteragram.messenger.utils.ui.UIUtil;
 import com.exteragram.messenger.utils.chats.ChatUtils;
 import com.exteragram.messenger.translator.TranslatorUtils;
 import com.exteragram.messenger.utils.network.RemoteUtils;
@@ -6000,7 +5999,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
-        avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        // ReExt9 classic: flat gifts layer directly above the avatar, below the header labels/controls.
+        avatarContainer2.addView(giftsView, avatarContainer2.indexOfChild(avatarContainer) + 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         updateProfileData(true);
 
         writeButton = new RLottieImageView(context);
@@ -6011,7 +6011,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         writeButtonSetBackground();
         if (userId != 0) {
             if (imageUpdater != null) {
-                cameraDrawable = new RLottieDrawable(R.raw.camera, AndroidUtilities.dp(56), AndroidUtilities.dp(56), false, null);
+                // ReExt9 classic: outline camera glyph like 9.6.6, not the modern filled camera.
+                cameraDrawable = new RLottieDrawable(R.raw.camera_outline, AndroidUtilities.dp(56), AndroidUtilities.dp(56), false, null);
                 cellCameraDrawable = new RLottieDrawable(R.raw.camera_outline, AndroidUtilities.dp(42), AndroidUtilities.dp(42), false, null);
                 if (actionsView != null) {
                     actionsView.beginApplyingActions();
@@ -6022,27 +6023,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     writeButton.setAnimation(cameraDrawable);
                     writeButton.setContentDescription(LocaleController.getString(R.string.AccDescrChangeProfilePicture));
-                    writeButton.setPadding(0, 0, 0, AndroidUtilities.dp(1));
+                    // ReExt9 classic: 2dp side padding matches the 60dp classic write button circle.
+                    writeButton.setPadding(AndroidUtilities.dp(2), 0, 0, AndroidUtilities.dp(2));
                 }
             } else {
                 if (actionsView != null) {
                     actionsView.set(ProfileActionsView.KEY_MESSAGE, true);
                 }
-                writeButton.setImageResource(R.drawable.profile_newmsg_filled);
+                // ReExt9 classic: outline message glyph (classic 9.6.6), not the redesigned filled one.
+                writeButton.setImageResource(R.drawable.profile_newmsg);
                 writeButton.setContentDescription(LocaleController.getString(R.string.AccDescrOpenChat));
             }
         } else {
-            if (currentChat.megagroup) {
-                writeButton.setImageResource(R.drawable.msg_channel_filled);
-                writeButton.setContentDescription(LocaleController.getString(R.string.OpenChannel2));
-            } else {
-                writeButton.setImageResource(R.drawable.profile_discuss);
-                writeButton.setContentDescription(LocaleController.getString(R.string.ViewDiscussion));
-            }
+            // ReExt9 classic: a linked chat points both ways; only the glyph/label changes.
+            final boolean linkedIsChannel = currentChat != null && currentChat.megagroup;
+            writeButton.setImageResource(linkedIsChannel ? R.drawable.msg_channel : R.drawable.profile_discuss);
+            writeButton.setContentDescription(LocaleController.getString(linkedIsChannel ? R.string.ViewChannel : R.string.ViewDiscussion));
         }
         writeButton.setScaleType(ImageView.ScaleType.CENTER);
 
-        frameLayout.addView(writeButton, LayoutHelper.createFrame(56, 56, Gravity.RIGHT | Gravity.TOP, 0, 0, 16, 0));
+        // ReExt9 classic: 60dp hit target around the 56dp classic circle.
+        frameLayout.addView(writeButton, LayoutHelper.createFrame(60, 60, Gravity.RIGHT | Gravity.TOP, 0, 0, 16, 0));
         writeButton.setOnClickListener(v -> {
             if (writeButton.getTag() != null) {
                 return;
@@ -9219,7 +9220,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (avatarContainer != null) {
             if (actionsView != null) {
                 if (chatId != 0) {
-                    boolean discuss = ChatObject.isChannel(currentChat) && !currentChat.megagroup && chatInfo != null && chatInfo.linked_chat_id != 0;
+                    // ReExt9 classic: linked chats point both ways, so every linked chat gets the action.
+                    boolean discuss = ChatObject.isChannel(currentChat) && chatInfo != null && chatInfo.linked_chat_id != 0 && (infoHeaderRow != -1 || infoHeaderRowEmpty != -1);
                     actionsView.set(ProfileActionsView.KEY_DISCUSS, discuss);
                 }
             }
@@ -16579,9 +16581,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void writeButtonSetBackground() {
         if (writeButton == null) return;
         try {
-            int color1 = getThemedColor(Theme.key_chats_actionBackground);
-            int color2 = getThemedColor(Theme.key_chats_actionPressedBackground);
-            int iconColor = getThemedColor(Theme.key_chats_actionIcon);
+            // ReExt9 classic: white profile action circle and outline icon, not the chats blue FAB palette.
+            int color1 = getThemedColor(Theme.key_profile_actionBackground);
+            int color2 = getThemedColor(Theme.key_profile_actionPressedBackground);
+            int iconColor = getThemedColor(Theme.key_profile_actionIcon);
             if (peerColor != null && Theme.hasHue(color1)) {
                 color1 = Theme.adaptHSV(peerColor.getBgColor1(false), +.05f, -.04f);
                 color2 = applyPeerColor2(color2);
@@ -16597,7 +16600,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             Drawable shadowDrawable = fragmentView.getContext().getResources().getDrawable(R.drawable.floating_shadow_profile).mutate();
             shadowDrawable.setColorFilter(new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.MULTIPLY));
             CombinedDrawable combinedDrawable = new CombinedDrawable(shadowDrawable,
-                    UIUtil.createFabBackground(56, color1, color2),
+                    Theme.createSimpleSelectorCircleDrawable(AndroidUtilities.dp(56), color1, color2),
                     0, 0);
             combinedDrawable.setIconSize(AndroidUtilities.dp(56), AndroidUtilities.dp(56));
             writeButton.setBackground(combinedDrawable);
