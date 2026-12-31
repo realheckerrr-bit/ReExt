@@ -104,6 +104,7 @@ import com.exteragram.messenger.config.BottomNavigationBar;
 import com.exteragram.messenger.TabCounterMode;
 import com.exteragram.messenger.TabIconsMode;
 import com.exteragram.messenger.drawer.DrawerContainer;
+import com.exteragram.messenger.drawer.MainMenuItem;
 import com.exteragram.messenger.utils.folders.FolderCounters;
 import com.exteragram.messenger.drawer.MainMenuHelper;
 import com.exteragram.messenger.components.TranslateBeforeSendWrapper;
@@ -14194,7 +14195,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             });
         });
         io.addGap();
-        MainMenuHelper.addConfiguredItemOptions(io, mainMenuContext);
+        // [classic] #61: New Message lives in the drawer menu, not the top-right overflow.
+        MainMenuHelper.addConfiguredItemOptions(io, mainMenuContext, id -> id == MainMenuItem.NEW_MESSAGE.getId());
 
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
