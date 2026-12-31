@@ -39,7 +39,9 @@ enum class MainMenuItem(val id: Int) {
     BROWSER(101),
     QR(17),
     FEED(106),
-    WALLET(107);
+    WALLET(107),
+    // [classic] #61: New Message drawer entry (classic id 18 is PROFILE here).
+    NEW_MESSAGE(108);
 
     companion object {
         @JvmStatic fun getById(id: Int): MainMenuItem? = entries.find { it.id == id }
@@ -95,6 +97,22 @@ internal fun loadMainMenuLayout() {
         saveMainMenuLayout()
     }
 
+    // [classic] #61: default the New Message entry to visible for existing menu layouts.
+    val newMessageId = MainMenuItem.NEW_MESSAGE.id
+    if (!mainMenuLayout.contains(newMessageId) && !mainMenuHiddenItems.contains(newMessageId)) {
+        val newGroupIndex = mainMenuLayout.indexOf(MainMenuItem.NEW_GROUP.id)
+        val contactsIndex = mainMenuLayout.indexOf(MainMenuItem.CONTACTS.id)
+        val archiveIndex = mainMenuLayout.indexOf(MainMenuItem.ARCHIVE.id)
+        val insertIndex = when {
+            newGroupIndex >= 0 -> newGroupIndex
+            contactsIndex >= 0 -> contactsIndex
+            archiveIndex >= 0 -> archiveIndex + 1
+            else -> 0
+        }
+        mainMenuLayout.add(insertIndex, newMessageId)
+        saveMainMenuLayout()
+    }
+
     mainMenuLayout.removeAll(mainMenuHiddenItems.toSet())
     ensureSettingsVisibility()
     sanitizeMenu()
@@ -109,6 +127,8 @@ fun saveMainMenuLayout() {
 fun getDefaultMainMenuLayout(): ArrayList<Int> = ArrayList<Int>().apply {
     add(MainMenuItem.ARCHIVE.id)
     addIf(hidden(), MainMenuItem.PROFILE.id)
+    // [classic] #61: New Message entry sits above the other compose entries.
+    add(MainMenuItem.NEW_MESSAGE.id)
     add(MainMenuItem.NEW_GROUP.id)
     addIf(hidden(), MainMenuItem.CONTACTS.id)
     add(MainMenuItem.SAVED.id)

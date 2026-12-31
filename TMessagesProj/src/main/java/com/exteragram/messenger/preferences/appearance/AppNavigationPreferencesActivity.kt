@@ -114,6 +114,8 @@ class AppNavigationPreferencesActivity : BasePreferencesActivity() {
     private fun initItemDetails() {
         itemDetails[MainMenuItem.PROFILE.id] = ItemInfo(getString(R.string.MyProfile), R.drawable.left_status_profile)
         itemDetails[MainMenuItem.ARCHIVE.id] = ItemInfo(getString(R.string.ArchivedChats), R.drawable.msg_archive)
+        // [classic] #61: New Message drawer entry.
+        itemDetails[MainMenuItem.NEW_MESSAGE.id] = ItemInfo(getString(R.string.NewMessageTitle), R.drawable.msg_msgbubble3)
 
         itemDetails[MainMenuItem.BOTS.id] = ItemInfo(getString(R.string.FilterBots), R.drawable.msg_bot)
         itemDetails[MainMenuItem.WALLET.id] = ItemInfo(getString(R.string.WalletTitle), R.drawable.ic_gram)

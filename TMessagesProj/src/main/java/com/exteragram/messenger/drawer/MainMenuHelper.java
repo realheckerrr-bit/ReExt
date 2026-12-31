@@ -160,6 +160,12 @@ public class MainMenuHelper {
                     },
                     null
             );
+            // [classic] #61: New Message opens the contact picker, matching DialogsActivity.openWriteContacts().
+            case NEW_MESSAGE -> new MenuItemInfo(R.drawable.msg_msgbubble3, getString(R.string.NewMessageTitle), () -> {
+                var args = new Bundle();
+                args.putBoolean("destroyAfterSelect", true);
+                fragment.presentFragment(new ContactsActivity(args));
+            }, null);
             case NEW_GROUP -> new MenuItemInfo(R.drawable.msg_groups, getString(R.string.NewGroup), () -> {
                 var args = new Bundle();
                 fragment.presentFragment(new GroupCreateActivity(args));
