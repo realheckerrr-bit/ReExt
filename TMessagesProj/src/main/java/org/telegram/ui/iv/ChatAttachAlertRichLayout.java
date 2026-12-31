@@ -558,7 +558,8 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
     private boolean keyboardVisible;
 
     private int bottomNavInset() {
-        return keyboardVisible || emojiPadding > 0 ? 0 : AndroidUtilities.navigationBarHeight;
+        // [classic] the sheet container already ends above the navigation bar
+        return 0;
     }
 
     private int emojiVisibleHeight() {
@@ -1199,7 +1200,7 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
                 AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y ? "kbd_height_land3" : "kbd_height", dp(200));
         }
         if (h <= 0) h = dp(200);
-        return h + AndroidUtilities.navigationBarHeight;
+        return h;
     }
 
     private void createEmojiView() {
@@ -1211,7 +1212,6 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
         emojiView.allowEmojisForNonPremium(localPremiumEmojis, false);
         emojiView.setVisibility(GONE);
         emojiView.fixBottomTabContainerTranslation = false;
-        emojiView.setBottomInset(AndroidUtilities.navigationBarHeight);
         emojiView.hideBottomTabContainerBackground();
         emojiView.setDelegate(new EmojiView.EmojiViewDelegate() {
             @Override

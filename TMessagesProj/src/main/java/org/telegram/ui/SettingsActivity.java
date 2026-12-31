@@ -284,6 +284,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        useClassicSimpleActionBar(true); // [classic] classic solid header
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         setHasOwnBackground(true);
         contentView = new SizeNotifierFrameLayout(context) {
@@ -327,8 +328,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 }
             }
         });
-        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider()); // [classic] opaque flat settings bar
-
         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
         searchItem = menu.addItem(0, R.drawable.outline_header_search, resourceProvider).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
 
@@ -373,7 +372,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.adapter.setApplyBackground(false);
         listView.setSections(0, 0, false); // [classic] #5
         updateListInsets(AndroidUtilities.statusBarHeight, AndroidUtilities.navigationBarHeight);
-        listView.setClipToPadding(true);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -402,7 +400,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         // [classic] #136: keep the avatar, camera button and title in the same scrolling row.
         avatarTouchView = new FrameLayout(context);
-        topView.addView(avatarTouchView, LayoutHelper.createFrame(120, 120, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 23 - 12, 0, 0));
+        topView.addView(avatarTouchView, LayoutHelper.createFrame(120, 120, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 23, 0, 0));
         avatarTouchView.setOnClickListener(v -> {
             TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
             if (user == null) {
@@ -469,7 +467,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         titleView.setGravity(Gravity.CENTER);
         titleView.setSingleLine();
         titleView.setEllipsize(TextUtils.TruncateAt.END);
-        topView.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f - 12, 16, 0));
+        topView.addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 16, 138.333f, 16, 0));
 
         subtitleView = new TextView(context);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -478,7 +476,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         subtitleView.setSingleLine();
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         subtitleView.setTextIsSelectable(true);
-        topView.addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 168 - 12, 0, 0));
+        topView.addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 168, 0, 0));
 
         versionView = new TextView(context);
         versionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -509,7 +507,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         updateColors();
         checkUi_menuItems();
 
-        ThemeBind.backgroundColor(simpleActionBar, Theme.key_windowBackgroundGray, getResourceProvider()); // [classic] opaque flat settings bar
         updateActionBarVisible(true, false);
 
         ViewCompat.setOnApplyWindowInsetsListener(contentView, this::onApplyWindowInsets);
@@ -607,7 +604,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
     private void updateActionBarVisible(boolean force, boolean animated) {
         final boolean visible;
-        if (searchItem.isSearchFieldVisible2()) {
+        if (simpleActionBar.hasClassicSolidHeader()) {
+            visible = true; // [classic] the solid header keeps its title
+        } else if (searchItem.isSearchFieldVisible2()) {
             visible = true;
         } else if (listView.getChildCount() > 0) {
             final View firstChild = listView.getChildAt(0);
@@ -644,7 +643,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private void updateListInsets(int top, int bottom) {
-        listView.setPadding(0, top + ActionBar.getCurrentActionBarHeight() + dp(12), 0, bottom + additionNavigationBarHeight);
+        // [classic] rows sit directly below the solid header and scroll flush under it
+        setSimpleActionBarListParams(listView, top, bottom, additionNavigationBarHeight);
     }
 
     private ArrayList<Integer> accountNumbers = new ArrayList<>();
@@ -655,7 +655,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
 
-        items.add(UItem.asCustomShadow(topView, 200 - 12));
+        items.add(UItem.asCustomShadow(topView, 200));
 
         final Set<String> suggestions = getMessagesController().pendingSuggestions;
         if (suggestions.contains("PREMIUM_GRACE")) {

@@ -276,7 +276,9 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
 
         final int blurTop = getMeasuredHeight() - currentBlurredHeight;
 
-        tmpRect.set(0, 0, getMeasuredWidth(), inputBubbleHeightRound);
+        // ReExt9 classic: the compose panel background runs through the bottom inset (navigation bar),
+        // like ChatActivityEnterView did in classic, while the input controls stay above it.
+        tmpRect.set(0, 0, getMeasuredWidth(), currentBlurredHeight);
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);

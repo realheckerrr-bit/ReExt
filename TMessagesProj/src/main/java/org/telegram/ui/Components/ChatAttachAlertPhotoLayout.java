@@ -4100,7 +4100,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         }
 
         final int insetsTop = ActionBar.getCurrentActionBarHeight(); // + AndroidUtilities.statusBarHeight;
-        final int insetsBottom = AndroidUtilities.navigationBarHeight;
+        // [classic] availableHeight already excludes the navigation bar
+        final int insetsBottom = 0;
 
         int newSize = Math.max(0, availableHeight - contentSize - insetsTop - insetsBottom - dp(12) + dp(6));
         if (gridExtraSpace != newSize) {
@@ -4119,8 +4120,9 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         if (paddingTop < 0) {
             paddingTop = 0;
         }
-        if (gridView.getPaddingTop() != paddingTop || gridView.getPaddingBottom() != listPaddingBottom) {
-            gridView.setPadding(dp(PADDING), paddingTop, dp(PADDING), listPaddingBottom + dp(48));
+        final int paddingBottom = listPaddingBottom + dp(48);
+        if (gridView.getPaddingTop() != paddingTop || gridView.getPaddingBottom() != paddingBottom) {
+            gridView.setPadding(dp(PADDING), paddingTop, dp(PADDING), paddingBottom);
         }
         dropDown.setTextSize(17);
         ignoreLayout = false;
@@ -4228,7 +4230,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
             if (cameraOpened && !cameraAnimationInProgress) {
                 // width comes without the side insets, but the camera is laid out from x = 0 and must cover them too
                 final int fullWidth = width + parentAlert.getLeftInset() + parentAlert.getRightInset();
-                cameraView.measure(View.MeasureSpec.makeMeasureSpec(fullWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+                // [classic] cover the navigation bar area while the camera is expanded
+                cameraView.measure(View.MeasureSpec.makeMeasureSpec(fullWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height + parentAlert.getBottomInset(), View.MeasureSpec.EXACTLY));
                 return true;
             }
         } else if (view == cameraPanel) {
@@ -4273,34 +4276,34 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         int width = (right - left);
         int height = (bottom - top);
         boolean isPortrait = width < height;
-        int navbar = AndroidUtilities.navigationBarHeight;
+        // [classic] BottomSheet already passes the bottom edge above the navigation bar
         if (view == cameraPanel) {
             if (isPortrait) {
                 if (cameraPhotoRecyclerView.getVisibility() == View.VISIBLE) {
-                    cameraPanel.layout(0, bottom - dp(126 + 96) - navbar, width, bottom - dp(96) - navbar);
+                    cameraPanel.layout(0, bottom - dp(126 + 96), width, bottom - dp(96));
                 } else {
-                    cameraPanel.layout(0, bottom - dp(126) - navbar, width, bottom - navbar);
+                    cameraPanel.layout(0, bottom - dp(126), width, bottom);
                 }
             } else {
                 if (cameraPhotoRecyclerView.getVisibility() == View.VISIBLE) {
-                    cameraPanel.layout(right - dp(126 + 96) - navbar, 0, right - dp(96), height - navbar);
+                    cameraPanel.layout(right - dp(126 + 96), 0, right - dp(96), height);
                 } else {
-                    cameraPanel.layout(right - dp(126) - navbar, 0, right, height - navbar);
+                    cameraPanel.layout(right - dp(126), 0, right, height);
                 }
             }
             return true;
         } else if (view == zoomControlView) {
             if (isPortrait) {
                 if (cameraPhotoRecyclerView.getVisibility() == View.VISIBLE) {
-                    zoomControlView.layout(0, bottom - dp(126 + 96 + 38 + 50) - navbar, width, bottom - dp(126 + 96 + 38) - navbar);
+                    zoomControlView.layout(0, bottom - dp(126 + 96 + 38 + 50), width, bottom - dp(126 + 96 + 38));
                 } else {
-                    zoomControlView.layout(0, bottom - dp(126 + 50) - navbar, width, bottom - dp(126) - navbar);
+                    zoomControlView.layout(0, bottom - dp(126 + 50), width, bottom - dp(126));
                 }
             } else {
                 if (cameraPhotoRecyclerView.getVisibility() == View.VISIBLE) {
-                    zoomControlView.layout(right - dp(126 + 96 + 38 + 50) - navbar, 0, right - dp(126 + 96 + 38), height - navbar);
+                    zoomControlView.layout(right - dp(126 + 96 + 38 + 50), 0, right - dp(126 + 96 + 38), height);
                 } else {
-                    zoomControlView.layout(right - dp(126 + 50) - navbar, 0, right - dp(126), height - navbar);
+                    zoomControlView.layout(right - dp(126 + 50), 0, right - dp(126), height);
                 }
             }
             return true;
@@ -4314,7 +4317,6 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 if (cameraPhotoRecyclerView.getVisibility() == View.VISIBLE) {
                     cy -= dp(96);
                 }
-                cy -= navbar;
             } else {
                 cx = right - dp(113 + 16 + 38);
                 cy = height / 2 + counterTextView.getMeasuredWidth() / 2;
@@ -4327,7 +4329,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
             return true;
         } else if (view == cameraPhotoRecyclerView) {
             if (isPortrait) {
-                int cy = height - dp(88) - navbar;
+                int cy = height - dp(88);
                 view.layout(0, cy, view.getMeasuredWidth(), cy + view.getMeasuredHeight());
             } else {
                 int cx = left + width - dp(88);
